@@ -7,9 +7,16 @@ import {
   CHAT_HOURLY_LIMIT,
   CHAT_LIMIT_WINDOW_MS,
   CHAT_MAX_TURNS,
+  type ChatTiming,
 } from "@/lib/chat";
 import { createChatLimiter } from "@/lib/chatLimiter";
-import { civilFromDate } from "@/lib/forecast";
+import { computeEventLords } from "@/lib/eventLords";
+import {
+  civilFromDate,
+  computeWesternPeriodSummary,
+  formatCivil,
+  periodFor,
+} from "@/lib/forecast";
 import { listLifeEvents } from "@/lib/lifeEvents";
 import { birthDataFromProfile } from "@/lib/promptData";
 import { getProfileView } from "@/lib/snapshots";
@@ -120,6 +127,31 @@ export async function POST(
   // Full personal context (personal-data policy, lib/promptData.ts): birth
   // data, numerology, and any recorded life events.
   const events = (await listLifeEvents(id)) ?? [];
+  // What today is doing to this chart — reckoned on the stored (tropical)
+  // chart, like the Transits tab. Context, not a dependency: if it cannot
+  // be computed the chat simply goes without it.
+  let timing: ChatTiming | null = null;
+  try {
+    const natal = toWheelChart(view.astro);
+    const now = new Date();
+    const today = civilFromDate(now);
+    const summary = computeWesternPeriodSummary(
+      natal,
+      view.astro.version,
+      periodFor("day", "western", today),
+    );
+    timing = {
+      date: formatCivil(today),
+      transits: summary.topAspects
+        .map((w) => ({ a: w.a, b: w.b, type: w.type, orb: w.minOrb }))
+        .sort((x, y) => x.orb - y.orb),
+      moonSign: summary.moonBySign[0]?.sign ?? null,
+      lords: computeEventLords(natal, now),
+    };
+  } catch {
+    timing = null;
+  }
+
   // The chat continues the stored reading, so it sees the chart in the same
   // zodiac that reading was written for.
   const system = buildChatSystemPrompt(
@@ -139,6 +171,7 @@ export async function POST(
       : null,
     view.astro.llmReading.bodyMd,
     await loadUiLanguage(),
+    timing,
   );
 
   return streamGenerationResponse({

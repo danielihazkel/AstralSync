@@ -108,7 +108,7 @@ export default function ChatPanel({ profileId }: { profileId: number }) {
   }
 
   return (
-    <section className={styles.chat} aria-label={t("Ask about your chart")}>
+    <section id="reading-chat" className={styles.chat} aria-label={t("Ask about your chart")}>
       <h4 className={styles.sectionTitle}>{t("Ask about your chart")}</h4>
       <p className={styles.hint}>
         {t(

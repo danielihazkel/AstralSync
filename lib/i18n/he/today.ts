@@ -126,4 +126,16 @@ export const today: Record<string, string> = {
   "Save note": "שמירת הרשומה",
   "Mark one chart as yours and this screen opens on your own day: the transits to your chart, your personal numbers, and a note for today.":
     "סמנו מפה אחת כשלכם, והמסך הזה ייפתח על היום שלכם: הטרנזיטים למפה שלכם, המספרים האישיים שלכם ורשומה להיום.",
+
+  // --- MyDay: the daily AI brief ---
+  "Write today’s brief": "כתבו את התקציר של היום",
+  "Writing today’s brief…": "כותב את התקציר של היום…",
+  "Write it automatically when I open the app each day":
+    "לכתוב אותו אוטומטית כשאני פותח את האפליקציה בכל יום",
+  "Too many generations in a short time — try again in a little while.":
+    "יותר מדי יצירות בזמן קצר — נסו שוב בעוד זמן מה.",
+  "Could not write today’s brief — the language model isn’t reachable right now.":
+    "לא ניתן היה לכתוב את התקציר של היום — מודל השפה אינו זמין כרגע.",
+
+  "Ask about today": "שאלו על היום",
 };

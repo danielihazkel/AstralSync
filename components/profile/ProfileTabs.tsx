@@ -69,6 +69,7 @@ const TransitsPanel = dynamic(() => import("@/components/transits/TransitsPanel"
 const ReadingPanel = dynamic(() => import("./ReadingPanel"), { loading: panelLoading });
 import DetailsPanel, { type SnapshotVersionInfo } from "./DetailsPanel";
 import { NakshatraTable, ZodiacNote } from "@/components/chart/ZodiacNote";
+import { profileHref } from "@/lib/routes";
 import type { NakshatraRow, ZodiacSettings } from "@/lib/zodiac";
 import { useRef, useState } from "react";
 import { TAB_GROUPS, groupOf, paramFromTab, tabFromParam, type Tab } from "./tabParam";
@@ -197,6 +198,12 @@ export default function ProfileTabs({
     if (nav && nav.getBoundingClientRect().top < 0) nav.scrollIntoView({ block: "start" });
   });
 
+  // The chat answers from the stored reading and knows the timing of the
+  // day; offer it where timing is on the screen, once there is a reading.
+  const askHref =
+    llmEnabled && astro.llmReading && isLatest
+      ? `${profileHref(profile.id, { tab: "reading" })}#reading-chat`
+      : null;
   return (
     <div>
       <nav ref={navRef} aria-label={t("Profile sections")} className={styles.tabGroups}>
@@ -289,6 +296,11 @@ export default function ProfileTabs({
       {tab === "Transits" && (
         <div {...panelProps}>
           <ZodiacNote zodiac={zodiac} tropical />
+          {askHref && (
+            <p className={styles.askLink}>
+              <a href={askHref}>{t("Ask the reading chat about these transits")}</a>
+            </p>
+          )}
           <TransitsPanel
             profileId={profile.id}
             chart={chart}
@@ -302,6 +314,11 @@ export default function ProfileTabs({
       {tab === "Cycles" && (
         <div {...panelProps}>
           <ZodiacNote zodiac={zodiac} tropical />
+          {askHref && (
+            <p className={styles.askLink}>
+              <a href={askHref}>{t("Ask the reading chat about this period")}</a>
+            </p>
+          )}
           <CyclesPanel
             profileId={profile.id}
             chart={chart}

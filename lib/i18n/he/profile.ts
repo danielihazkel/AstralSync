@@ -240,4 +240,8 @@ export const profile: Record<string, string> = {
   "Reading moved to the Trash.": "הקריאה הועברה לסל המחזור.",
   "Discard this AI reading": "הסרת קריאת ה-AI הזו",
   "Discard this reading? It moves to the Trash and a new one can be generated.": "להסיר את הקריאה? היא תועבר לסל המחזור ואפשר יהיה להפיק קריאה חדשה.",
+
+  // --- ProfileTabs: ways into the reading chat ---
+  "Ask the reading chat about these transits": "שאלו את צ׳אט הקריאה על הטרנזיטים האלה",
+  "Ask the reading chat about this period": "שאלו את צ׳אט הקריאה על התקופה הזאת",
 };

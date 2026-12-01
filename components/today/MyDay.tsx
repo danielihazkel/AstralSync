@@ -1,13 +1,22 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import Markdown from "@/components/Markdown";
 import { PLANET_GLYPH_CHARS } from "@/components/chart/glyphs";
 import { ASPECT_NAMES, PLANET_NAMES } from "@/components/format";
 import { useT } from "@/components/i18n/useT";
 import { MOOD_LABELS } from "@/components/journal/moodLabels";
+import { useStreamedGeneration } from "@/components/useStreamedGeneration";
 import { useRefreshView } from "@/components/view/useView";
+import {
+  autoBriefDue,
+  loadAutoBrief,
+  loadLastAttempt,
+  saveAutoBrief,
+  saveLastAttempt,
+} from "@/lib/dayBrief";
+import { hasAcknowledgedLlm } from "@/lib/llmDisclosure";
 import { apiError } from "@/lib/connectivity";
 import { JOURNAL_MOODS, type JournalMood } from "@/lib/journalMeta";
 import type { MyDay as MyDayData, MyDayNumber } from "@/lib/personalDay";
@@ -107,6 +116,12 @@ export default function MyDay({ day }: { day: MyDayData }) {
         <Link href={tab("transits")}>
           {more > 0 ? t("All transits ({count} more)", { count: more }) : t("All transits")}
         </Link>
+        {day.llmEnabled && (
+          <>
+            {" · "}
+            <Link href={`${tab("reading")}#reading-chat`}>{t("Ask about today")}</Link>
+          </>
+        )}
       </p>
 
       <h3 className={styles.myDayHeading}>{t("Forecast")}</h3>
@@ -115,11 +130,11 @@ export default function MyDay({ day }: { day: MyDayData }) {
           <summary>{t("Today’s AI forecast")}</summary>
           <Markdown md={day.forecast.bodyMd} />
         </details>
+      ) : day.llmEnabled ? (
+        <DayBrief profileId={day.profileId} date={day.date} forecastHref={tab("forecast")} />
       ) : (
         <p className={styles.muted}>
-          {day.llmEnabled
-            ? t("No AI forecast has been generated for today yet.")
-            : t("The computed forecast for the day, week and month is on the Forecast tab.")}{" "}
+          {t("The computed forecast for the day, week and month is on the Forecast tab.")}{" "}
           <Link href={tab("forecast")}>{t("Open the forecast")}</Link>
         </p>
       )}
@@ -145,6 +160,105 @@ export default function MyDay({ day }: { day: MyDayData }) {
         <QuickNote profileId={day.profileId} date={day.date} />
       )}
     </section>
+  );
+}
+
+/**
+ * Today's AI brief, when there is none yet: one tap writes it — the same
+ * stored day forecast the Forecast tab shows, so it is paid for once — and a
+ * switch has it written unasked each day the app is opened (off by default;
+ * lib/dayBrief.ts holds the rules).
+ */
+function DayBrief({
+  profileId,
+  date,
+  forecastHref,
+}: {
+  profileId: number;
+  date: string;
+  forecastHref: string;
+}) {
+  const t = useT();
+  const refreshView = useRefreshView();
+  const { busy, streamText, generate, reset } = useStreamedGeneration();
+  const [error, setError] = useState<string | null>(null);
+  const [auto, setAuto] = useState(false);
+
+  const write = useCallback(async () => {
+    setError(null);
+    const result = await generate(`/api/profiles/${profileId}/forecast?stream=1`, {
+      mode: "western",
+      kind: "day",
+      date,
+    });
+    if (result.ok || result.status === 409 || result.errorCode === "already_generated") {
+      refreshView();
+      return;
+    }
+    reset();
+    // A declined disclosure comes back as a plain "didn't happen".
+    if (result.status === undefined && result.errorCode === undefined) return;
+    setError(
+      result.status === 429
+        ? t("Too many generations in a short time — try again in a little while.")
+        : t("Could not write today’s brief — the language model isn’t reachable right now."),
+    );
+  }, [date, generate, profileId, refreshView, reset, t]);
+
+  // The switch loads after mount (localStorage); an unasked write happens at
+  // most once per date and only with the disclosure already accepted.
+  useEffect(() => {
+    const enabled = loadAutoBrief();
+    setAuto(enabled);
+    if (
+      autoBriefDue({
+        enabled,
+        disclosed: hasAcknowledgedLlm(),
+        lastAttempt: loadLastAttempt(),
+        date,
+      })
+    ) {
+      saveLastAttempt(date);
+      void write();
+    }
+    // Once per mount of a given date: `write` is stable across renders.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [date]);
+
+  if (busy || streamText !== null) {
+    return (
+      <div className={styles.fold} aria-live="polite">
+        <p className={styles.muted}>{t("Writing today’s brief…")}</p>
+        {streamText && <Markdown md={streamText} />}
+      </div>
+    );
+  }
+
+  return (
+    <div>
+      <p className={styles.briefRow}>
+        <button type="button" className={styles.quickNoteSave} onClick={() => void write()}>
+          {t("Write today’s brief")}
+        </button>
+        <Link href={forecastHref}>{t("Open the forecast")}</Link>
+      </p>
+      <label className={styles.briefAuto}>
+        <input
+          type="checkbox"
+          checked={auto}
+          onChange={(e) => {
+            setAuto(e.target.checked);
+            saveAutoBrief(e.target.checked);
+          }}
+        />{" "}
+        {t("Write it automatically when I open the app each day")}
+      </label>
+      {error && (
+        <p className={styles.muted} role="status">
+          {error}
+        </p>
+      )}
+    </div>
   );
 }
 

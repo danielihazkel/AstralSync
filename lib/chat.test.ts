@@ -2,6 +2,8 @@ import { buildChart } from "@astralsync/astro-core";
 import { describe, expect, it } from "vitest";
 import {
   buildChatSystemPrompt,
+  CHAT_TIMING_TRANSITS,
+  renderChatTiming,
   chatTurnCount,
   composeChatMessages,
   CHAT_MAX_MESSAGE_CHARS,
@@ -178,5 +180,57 @@ describe("buildChatSystemPrompt in Hebrew", () => {
     expect(he).toContain("Modern Hebrew");
     expect(he).toContain("Answer in Hebrew");
     expect(buildChatSystemPrompt(chart, personal, null, "r")).not.toContain("Modern Hebrew");
+  });
+});
+
+describe("the chat's timing block", () => {
+  const timing = {
+    date: "2026-12-01",
+    moonSign: "leo",
+    transits: [
+      { a: "saturn", b: "sun", type: "square", orb: 0.42 },
+      { a: "jupiter", b: "moon", type: "trine", orb: 1.8 },
+    ],
+    lords: {
+      profection: { age: 36, house: 1, sign: "cancer", lord: "moon" as const },
+      firdaria: { major: "north_node", sub: null },
+      releasing: null,
+    },
+  };
+
+  it("lists the day's transits and the time lords", () => {
+    const text = renderChatTiming(timing);
+    expect(text).toContain("Date: 2026-12-01.");
+    expect(text).toContain("Transiting Moon in Leo.");
+    expect(text).toContain("- Saturn square natal Sun (0.4)");
+    expect(text).toContain("1st-house profection year (Cancer, lord Moon)");
+    expect(text).toContain("firdaria North Node");
+    expect(text).toContain("tropical");
+  });
+
+  it("says so when nothing is in orb, and caps the list", () => {
+    expect(renderChatTiming({ ...timing, transits: [], lords: null })).toContain(
+      "No transiting planet is within orb",
+    );
+    const many = Array.from({ length: 20 }, (_, i) => ({
+      a: "mars",
+      b: "sun",
+      type: "square",
+      orb: i / 10,
+    }));
+    const lines = renderChatTiming({ ...timing, transits: many }).split("\n");
+    expect(lines.filter((l) => l.startsWith("- "))).toHaveLength(CHAT_TIMING_TRANSITS);
+  });
+
+  it("joins the system prompt only when given, and widens what may be asked", () => {
+    const withTiming = buildChatSystemPrompt(chart, personal, null, "r", "en", timing);
+    expect(withTiming).toContain("## Timing today");
+    expect(withTiming).toContain("the current timing");
+    expect(withTiming.indexOf("## Timing today")).toBeLessThan(
+      withTiming.indexOf("## The stored reading"),
+    );
+    const without = buildChatSystemPrompt(chart, personal, null, "r");
+    expect(without).not.toContain("## Timing today");
+    expect(without).not.toContain("the current timing");
   });
 });

@@ -402,3 +402,9 @@
   text-decoration: underline;
   cursor: pointer;
 }
+
+/* A one-line way into the reading chat from the timing tabs. */
+.askLink {
+  font-size: 0.88rem;
+  margin-bottom: 0.75rem;
+}

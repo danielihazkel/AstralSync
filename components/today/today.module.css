@@ -265,3 +265,18 @@
   opacity: 0.5;
   cursor: default;
 }
+
+/* The daily AI brief: its button row and the "write it automatically" switch. */
+.briefRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem 1rem;
+  margin-bottom: 0.4rem;
+}
+
+.briefAuto {
+  display: block;
+  font-size: 0.85rem;
+  color: var(--text-muted);
+}
