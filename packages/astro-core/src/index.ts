@@ -153,3 +153,12 @@ export type {
   FixedStarPosition,
   FixedStarContact,
 } from "./fixedStars";
+export { AYANAMSAS, ayanamsa, toSiderealLongitude } from "./sidereal";
+export type { Ayanamsa } from "./sidereal";
+export { NAKSHATRAS, NAKSHATRA_SPAN, PADA_SPAN, nakshatraOf } from "./nakshatra";
+export type {
+  Nakshatra,
+  NakshatraId,
+  NakshatraLord,
+  NakshatraPlacement,
+} from "./nakshatra";
