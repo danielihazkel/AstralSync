@@ -20,9 +20,10 @@ export const NAV_LINKS: ReadonlyArray<{ href: string; label: string }> = [
 ];
 
 /** Whether `href` is the section the current path sits in: Profiles owns
- *  `/` and every profile page; the rest own their prefix. */
+ *  `/` and every profile page (`/profile?id=`, `/profile/edit?id=` — the
+ *  pathname is what arrives here); the rest own their prefix. */
 export function isCurrentSection(href: string, path: string): boolean {
-  if (href === "/") return path === "/" || path.startsWith("/profiles");
+  if (href === "/") return path === "/" || /^\/profiles?(\/|$)/.test(path);
   return path === href || path.startsWith(`${href}/`);
 }
 

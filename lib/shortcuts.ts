@@ -49,9 +49,11 @@ export interface KeyStroke {
 
 // `path` is the location's pathname plus search: profiles are addressed by
 // query string (`/profile?id=3`, `/profile/edit?id=3` — lib/routes.ts).
-const PROFILE_PATH_RE = /^\/profile\?(?:.*&)?id=(\d+)(?:&|$)/;
+// The Android export serves pages with a trailing slash (`/profile/?id=3`),
+// so both spellings count.
+const PROFILE_PATH_RE = /^\/profile\/?\?(?:.*&)?id=(\d+)(?:&|$)/;
 /** A profile page or any of its sub-pages (relocation, birth time, print). */
-const PROFILE_AREA_RE = /^\/profile(?:\/[a-z/-]+)?\?(?:.*&)?id=(\d+)(?:&|$)/;
+const PROFILE_AREA_RE = /^\/profile(?:\/[a-z/-]*)?\?(?:.*&)?id=(\d+)(?:&|$)/;
 
 /** Pages with no `g` key, reachable from the palette. */
 const EXTRA_PAGES: Array<{ href: string; label: string }> = [

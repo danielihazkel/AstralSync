@@ -68,6 +68,11 @@ describe("resolveShortcut", () => {
     });
     expect(resolveShortcut(key("5"), ctx({ path: "/journal" }))).toBeNull();
     expect(resolveShortcut(key("5"), ctx({ path: "/profile/edit?id=12" }))).toBeNull();
+    // The Android export's trailing-slash spelling.
+    expect(resolveShortcut(key("1"), ctx({ path: "/profile/?id=12" }))).toEqual({
+      type: "tab",
+      index: 0,
+    });
   });
 });
 
@@ -103,6 +108,12 @@ describe("paletteCommands / filterCommands", () => {
   it("keeps the profile's commands on its sub-pages, and lists the group grid", () => {
     const items = paletteCommands("/profile/relocation?id=7", profiles);
     expect(items.some((i) => i.href === "/profile/print/cycles?id=7")).toBe(true);
+    expect(
+      paletteCommands("/profile/?id=7", profiles).some((i) => i.group === "This profile"),
+    ).toBe(true);
+    expect(
+      paletteCommands("/profile/edit/?id=7", profiles).some((i) => i.group === "This profile"),
+    ).toBe(true);
     expect(items.some((i) => i.href === "/synastry/group")).toBe(true);
     expect(paletteCommands("/profile?id=77x", profiles).some((i) => i.group === "This profile")).toBe(false);
   });

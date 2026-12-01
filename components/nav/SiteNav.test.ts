@@ -4,7 +4,10 @@ import { NAV_LINKS, isCurrentSection } from "./SiteNav";
 describe("isCurrentSection", () => {
   it("gives Profiles the home page and every profile page", () => {
     expect(isCurrentSection("/", "/")).toBe(true);
-    expect(isCurrentSection("/", "/profiles/3/relocation")).toBe(true);
+    expect(isCurrentSection("/", "/profile")).toBe(true);
+    expect(isCurrentSection("/", "/profile/")).toBe(true);
+    expect(isCurrentSection("/", "/profile/relocation")).toBe(true);
+    expect(isCurrentSection("/", "/profilex")).toBe(false);
     expect(isCurrentSection("/", "/journal")).toBe(false);
   });
 
@@ -15,7 +18,7 @@ describe("isCurrentSection", () => {
   });
 
   it("marks exactly one link on any page", () => {
-    for (const path of ["/", "/profiles/2", "/calendar/2026-10-18", "/settings", "/chart"]) {
+    for (const path of ["/", "/profile", "/profile/edit/", "/calendar/day", "/settings", "/chart"]) {
       expect(NAV_LINKS.filter((l) => isCurrentSection(l.href, path))).toHaveLength(1);
     }
   });
