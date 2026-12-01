@@ -151,17 +151,18 @@ Kaplan's edition — the same table as `packages/hebrew-core`),
 and planet segments use the `hebrew-core` keys (`HebrewMonthKey`,
 `ClassicalPlanet`).
 
-**Hebrew translations (762 entries under `he/`):** the natal core of the
-English library, translated key for key — `planet_in_sign` ×120,
+**Hebrew translations (1,312 entries under `he/`):** the natal core of the
+English library and its transit texts, translated key for key — `planet_in_sign` ×120,
 `planet_in_house` ×120, `aspect` ×199, `angle_aspect` ×100, `point_in_sign`
 ×60, `ascendant_sign` ×12, `mc_sign` ×12, `dignity` ×28, `chart_pattern` ×5,
 `natal_retrograde` ×8, `solar_condition` ×3, `out_of_bounds` ×1,
 `element_dominance` ×4, `modality_dominance` ×3, `life_path` / `destiny` /
 `soul_urge` ×12 each, `personal_year` ×12, `pinnacle` ×12, `challenge` ×9,
-`chart_shape` ×7, `hemisphere` ×4, `element_lack` ×4 and `modality_lack` ×3
-— everything the natal Reading, the Numerology tab and the Chart tab's
-Shape & balance show. A reader whose interface is Hebrew gets these in
-Hebrew and every other category (transits, synastry, cycles, moon phases)
+`chart_shape` ×7, `hemisphere` ×4, `element_lack` ×4, `modality_lack` ×3,
+`transit_aspect` ×500 and `transit_angle_aspect` ×50 — everything the natal
+Reading, the Numerology tab, the Chart tab's Shape & balance, the Transits
+tab and the "Your day" card show. A reader whose interface is Hebrew gets these in
+Hebrew and every other category (synastry, composite, cycles, moon phases)
 in English until it is translated: the loader falls back entry by entry
 (`loadLocalizedIndex`). Rules, terms and title patterns are in
 [TRANSLATING-he.md](TRANSLATING-he.md); the lint holds each finished

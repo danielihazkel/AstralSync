@@ -69,6 +69,7 @@ const HE_COMPLETE_CATEGORIES: ContentCategory[] = [
   "pinnacle",
   "challenge",
   "transit_angle_aspect",
+  "transit_aspect",
 ];
 
 const paragraphsOf = (md: string) => md.split(/\n\s*\n/).filter((p) => p.trim() !== "");
