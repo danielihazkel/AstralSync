@@ -51,6 +51,7 @@ same in a reading as on the chart.
 | Uranus, Neptune, Pluto | אורנוס, נפטון, פלוטו |
 | Ascendant / rising | אופק עולה |
 | Midheaven | רום שמיים |
+| aspect | היבט |
 | conjunction, sextile, square, trine, opposition | צמידות, סקסטייל, ריבוע, טריגון, אופוזיציה |
 | North Node, South Node | הצומת הצפוני, הצומת הדרומי |
 | Lilith | לילית |
