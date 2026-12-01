@@ -1,5 +1,6 @@
 "use client";
 
+import { apiError } from "@/lib/connectivity";
 import { useEffect, useRef, useState } from "react";
 import { downloadJson } from "@/components/downloadJson";
 import ImportProfileButton from "@/components/profiles/ImportProfileButton";
@@ -49,7 +50,7 @@ export default function DataPanel() {
       await exportAllToFile(withSettings);
       setBackup(loadBackupState());
     } catch {
-      setNotice(t("Export failed — is the server running?"));
+      setNotice(apiError(t, "export"));
     } finally {
       setBusy(false);
     }

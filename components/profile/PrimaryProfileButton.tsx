@@ -1,5 +1,6 @@
 "use client";
 
+import { apiError } from "@/lib/connectivity";
 import { useState } from "react";
 import styles from "@/components/settings/settings.module.css";
 import { useRefreshView } from "@/components/view/useView";
@@ -32,7 +33,7 @@ export default function PrimaryProfileButton({
     }).catch(() => null);
     setBusy(false);
     if (!res?.ok) {
-      setError(t("Could not update — is the server running?"));
+      setError(apiError(t, "update"));
       return;
     }
     refreshView();

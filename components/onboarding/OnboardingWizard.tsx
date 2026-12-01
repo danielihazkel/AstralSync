@@ -1,5 +1,6 @@
 "use client";
 
+import { apiError } from "@/lib/connectivity";
 import { useRouter } from "next/navigation";
 import { useEffect, useReducer, useState } from "react";
 import type { HouseSystem } from "@astralsync/astro-core";
@@ -204,7 +205,7 @@ export default function OnboardingWizard({
 
     if (!res) {
       setSubmitting(false);
-      setSubmitError(t("Request failed — is the server running?"));
+      setSubmitError(apiError(t, "request"));
       return;
     }
     if (res.ok) {

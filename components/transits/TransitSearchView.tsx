@@ -1,5 +1,6 @@
 "use client";
 
+import { canReachApi } from "@/lib/connectivity";
 import { useEffect, useState } from "react";
 // Type-only import: lib/aspectSearch value-imports prisma and the ephemeris
 // (same constraint transitIcsEvents notes for lib/transitCalendar).
@@ -118,7 +119,7 @@ export default function TransitSearchView({
   const hasAngles = chart.houses !== null;
 
   async function search() {
-    if (typeof navigator !== "undefined" && !navigator.onLine) {
+    if (!canReachApi()) {
       setState({ kind: "offline" });
       return;
     }

@@ -1,5 +1,6 @@
 "use client";
 
+import { apiError, canReachApi } from "@/lib/connectivity";
 import { useCallback, useEffect, useState } from "react";
 import Markdown from "@/components/Markdown";
 import { useUiLanguage } from "@/components/useUiLanguage";
@@ -108,7 +109,7 @@ export default function ForecastCard({
   const query = `mode=${mode}&kind=${kind}`;
 
   const load = useCallback(async () => {
-    if (typeof navigator !== "undefined" && !navigator.onLine) {
+    if (!canReachApi()) {
       setState({ kind: "offline" });
       return;
     }
@@ -186,7 +187,7 @@ export default function ForecastCard({
     setDiscarding(false);
     // 404 ⇒ discarded concurrently — reload shows reality either way.
     if (!res || (!res.ok && res.status !== 404)) {
-      setActionError(t("Discard failed — is the server running?"));
+      setActionError(apiError(t, "discard"));
       return;
     }
     void load();

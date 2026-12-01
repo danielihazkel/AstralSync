@@ -1,5 +1,6 @@
 "use client";
 
+import { canReachApi } from "@/lib/connectivity";
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { SIGNS } from "@astralsync/astro-core";
@@ -202,7 +203,7 @@ export default function TransitCalendarView({
   const [noteCounts, setNoteCounts] = useState<Map<string, number>>(new Map());
 
   const load = useCallback(async () => {
-    if (typeof navigator !== "undefined" && !navigator.onLine) {
+    if (!canReachApi()) {
       setState({ kind: "offline" });
       return;
     }

@@ -1,5 +1,6 @@
 "use client";
 
+import { apiError } from "@/lib/connectivity";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import {
@@ -72,7 +73,7 @@ export default function BackupReminder() {
               "Your charts, notes and readings have not been backed up from this browser yet.",
             )}{" "}
         {t("One file holds everything.")}
-        {failed && ` ${t("The export failed — is the server running?")}`}
+        {failed && ` ${apiError(t, "export")}`}
       </p>
       <span className={styles.backupActions}>
         <button className={styles.reset} onClick={() => void backUp()} disabled={busy}>

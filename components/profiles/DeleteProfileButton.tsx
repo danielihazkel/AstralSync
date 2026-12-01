@@ -1,5 +1,6 @@
 "use client";
 
+import { apiError } from "@/lib/connectivity";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { announceUndo, restoreFromTrash } from "@/components/undo/undoBus";
@@ -38,7 +39,7 @@ export default function DeleteProfileButton({
     }).catch(() => null);
     if (!res || (!res.ok && res.status !== 404)) {
       setBusy(false);
-      setError(t("Delete failed — is the server running?"));
+      setError(apiError(t, "delete"));
       return;
     }
     if (res.ok) {

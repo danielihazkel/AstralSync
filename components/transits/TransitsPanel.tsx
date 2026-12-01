@@ -1,5 +1,6 @@
 "use client";
 
+import { canReachApi } from "@/lib/connectivity";
 import { useCallback, useEffect, useState } from "react";
 import AtInstantPicker from "@/components/AtInstantPicker";
 import { localNoonIso } from "@/components/atDate";
@@ -84,7 +85,7 @@ export default function TransitsPanel({
 
   const load = useCallback(async () => {
     if (orbs === null) return;
-    if (typeof navigator !== "undefined" && !navigator.onLine) {
+    if (!canReachApi()) {
       setState({ kind: "offline" });
       return;
     }

@@ -1,5 +1,6 @@
 "use client";
 
+import { apiError } from "@/lib/connectivity";
 import { useState } from "react";
 import {
   MAX_RELATIONSHIP_LABEL,
@@ -47,7 +48,7 @@ export default function SaveRelationshipPanel({
     }).catch(() => null);
     setBusy(false);
     if (!res?.ok) {
-      setError(t("Could not save — is the server running?"));
+      setError(apiError(t, "save"));
       return;
     }
     setOpen(false);
@@ -63,7 +64,7 @@ export default function SaveRelationshipPanel({
     }).catch(() => null);
     setBusy(false);
     if (!res?.ok) {
-      setError(t("Could not remove — is the server running?"));
+      setError(apiError(t, "remove"));
       return;
     }
     refreshView();

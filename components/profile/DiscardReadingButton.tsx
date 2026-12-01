@@ -1,5 +1,6 @@
 "use client";
 
+import { apiError } from "@/lib/connectivity";
 import { useState } from "react";
 import { announceUndo, restoreFromTrash } from "@/components/undo/undoBus";
 import styles from "@/components/profiles/DeleteProfileButton.module.css";
@@ -27,7 +28,7 @@ export default function DiscardReadingButton({ endpoint }: { endpoint: string })
     // 404 ⇒ discarded concurrently — refresh shows reality either way.
     if (!res || (!res.ok && res.status !== 404)) {
       setBusy(false);
-      setError(t("Discard failed — is the server running?"));
+      setError(apiError(t, "discard"));
       return;
     }
     if (res.ok) {

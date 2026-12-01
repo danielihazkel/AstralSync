@@ -1,5 +1,6 @@
 "use client";
 
+import { apiError } from "@/lib/connectivity";
 import { useState } from "react";
 import {
   MAX_TAGS,
@@ -50,7 +51,7 @@ export default function TagsEditor({
     }).catch(() => null);
     setBusy(false);
     if (!res?.ok) {
-      setError(t("Could not save — is the server running?"));
+      setError(apiError(t, "save"));
       return;
     }
     setEditing(false);

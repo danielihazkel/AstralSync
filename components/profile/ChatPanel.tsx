@@ -1,5 +1,6 @@
 "use client";
 
+import { canReachAi } from "@/lib/connectivity";
 import { useState } from "react";
 import Markdown from "@/components/Markdown";
 import { useUiLanguage } from "@/components/useUiLanguage";
@@ -73,7 +74,7 @@ export default function ChatPanel({ profileId }: { profileId: number }) {
   async function send() {
     const question = input.trim();
     if (question === "" || busy || limitReached) return;
-    if (typeof navigator !== "undefined" && !navigator.onLine) {
+    if (!canReachAi()) {
       setError(t("The chat needs a live connection."));
       return;
     }

@@ -1,5 +1,6 @@
 "use client";
 
+import { canReachApi } from "@/lib/connectivity";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useState } from "react";
@@ -114,7 +115,7 @@ export default function JournalPanel({
 
   const loadSky = useCallback(
     async (day: string) => {
-      if (typeof navigator !== "undefined" && !navigator.onLine) {
+      if (!canReachApi()) {
         setSky({ kind: "offline" });
         return;
       }
@@ -138,7 +139,7 @@ export default function JournalPanel({
   );
 
   const loadEntries = useCallback(async () => {
-    if (typeof navigator !== "undefined" && !navigator.onLine) {
+    if (!canReachApi()) {
       setEntries({ kind: "offline" });
       return;
     }

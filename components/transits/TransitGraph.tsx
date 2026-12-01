@@ -1,5 +1,6 @@
 "use client";
 
+import { canReachApi } from "@/lib/connectivity";
 import { useCallback, useEffect, useState } from "react";
 import type { AspectType } from "@astralsync/astro-core";
 import type { GraphBar, TransitGraphData } from "@/lib/transitGraphCore";
@@ -90,7 +91,7 @@ export default function TransitGraph({ profileId }: { profileId: number }) {
   const [state, setState] = useState<State>({ kind: "loading" });
 
   const load = useCallback(async () => {
-    if (typeof navigator !== "undefined" && !navigator.onLine) {
+    if (!canReachApi()) {
       setState({ kind: "offline" });
       return;
     }

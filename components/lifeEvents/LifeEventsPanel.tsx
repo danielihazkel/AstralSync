@@ -1,5 +1,6 @@
 "use client";
 
+import { canReachApi } from "@/lib/connectivity";
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import type { LifeEventView } from "@/lib/lifeEvents";
@@ -199,7 +200,7 @@ export default function LifeEventsPanel({
   }, [eventList]);
 
   const loadEvents = useCallback(async () => {
-    if (typeof navigator !== "undefined" && !navigator.onLine) {
+    if (!canReachApi()) {
       setEvents({ kind: "offline" });
       return;
     }

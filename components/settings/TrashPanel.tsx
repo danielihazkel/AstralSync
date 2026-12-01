@@ -1,5 +1,6 @@
 "use client";
 
+import { apiError } from "@/lib/connectivity";
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import type { TrashData } from "@/lib/trash";
@@ -75,7 +76,7 @@ export default function TrashPanel() {
     }).catch(() => null);
     setBusyKey(null);
     if (!res) {
-      setNotice(t("Could not reach the server."));
+      setNotice(apiError(t, "reach"));
       return;
     }
     if (res.status === 409) {

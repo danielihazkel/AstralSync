@@ -175,4 +175,14 @@ export const common: Record<string, string> = {
   Profiles: "פרופילים",
   "Life events": "אירועי חיים",
   "New profile": "פרופיל חדש",
+
+  // --- lib/connectivity.ts: failures on the device build (no server) ---
+  "Could not save — try again.": "השמירה נכשלה — נסו שוב.",
+  "Could not update — try again.": "העדכון נכשל — נסו שוב.",
+  "Delete failed — try again.": "המחיקה נכשלה — נסו שוב.",
+  "Discard failed — try again.": "המחיקה נכשלה — נסו שוב.",
+  "Could not remove — try again.": "ההסרה נכשלה — נסו שוב.",
+  "Import failed — try again.": "הייבוא נכשל — נסו שוב.",
+  "Export failed — try again.": "הייצוא נכשל — נסו שוב.",
+  "Request failed — try again.": "הבקשה נכשלה — נסו שוב.",
 };

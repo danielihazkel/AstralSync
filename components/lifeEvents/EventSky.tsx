@@ -1,5 +1,6 @@
 "use client";
 
+import { canReachApi } from "@/lib/connectivity";
 import { useEffect, useState } from "react";
 import type { CrossAspect, Placement } from "@astralsync/astro-core";
 import Link from "next/link";
@@ -177,7 +178,7 @@ export default function EventSky({
   useEffect(() => {
     let cancelled = false;
     async function load() {
-      if (typeof navigator !== "undefined" && !navigator.onLine) {
+      if (!canReachApi()) {
         setState({ kind: "offline" });
         return;
       }

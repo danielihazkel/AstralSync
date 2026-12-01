@@ -1,5 +1,6 @@
 "use client";
 
+import { apiError } from "@/lib/connectivity";
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
 import { applySettingsBundle } from "@/lib/settingsBundle";
@@ -128,7 +129,7 @@ export default function ImportProfileButton() {
     setError(
       res?.status === 413
         ? t("That file is too large to import.")
-        : t("Import failed — is the server running?"),
+        : apiError(t, "import"),
     );
   }
 

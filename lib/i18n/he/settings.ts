@@ -135,7 +135,6 @@ export const settings: Record<string, string> = {
   "Your charts, notes and readings have not been backed up from this browser yet.":
     "המפות, הרשומות והפרשנויות שלכם עדיין לא גובו מהדפדפן הזה.",
   "One file holds everything.": "קובץ אחד מכיל הכול.",
-  "The export failed — is the server running?": "הייצוא נכשל — האם השרת פועל?",
   "Back up now": "גיבוי עכשיו",
   Tomorrow: "מחר",
 
