@@ -37,7 +37,7 @@ describe("PeriodSky", () => {
 
   it("says the Moon's sign in one sentence for a single day", () => {
     const sky = computeForecastSky("western", periodFor("day", "western", OCT_18), natal);
-    expect(text(renderToStaticMarkup(<PeriodSky sky={sky} />))).toMatch(/In . \w+/);
+    expect(text(renderToStaticMarkup(<PeriodSky sky={sky} />))).toMatch(/In .\uFE0E \w+/); // the sign, as a text glyph, then its name
   });
 
   it("lays out a Hebrew week with its months and seven days", () => {
