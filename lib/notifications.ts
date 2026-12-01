@@ -15,6 +15,7 @@ import type { EclipseEvent } from "@astralsync/astro-core";
 import type { CalendarAspectEvent } from "@/lib/transitCalendarCore";
 import { describeEclipseContacts, type EclipseContact } from "@/lib/eclipseContacts";
 import { ASPECT_NAMES, PLANET_NAMES } from "@/components/format";
+import { intlLocale, makeT, type TFunction } from "./i18n/translate";
 
 // --- settings ---------------------------------------------------------------
 
@@ -125,45 +126,54 @@ export function buildNotifications(
   profiles: ProfileEvents[],
   now: Date,
   windowHours = 24,
+  /** Words the title and body; English (and the device's own date format)
+   *  when omitted. */
+  t: TFunction = makeT("en"),
+  dateLocale: string | undefined = t.lang === "en" ? undefined : intlLocale(t.lang),
 ): TransitNotification[] {
   const lo = now.getTime();
   const hi = lo + windowHours * 3_600_000;
   const out: TransitNotification[] = [];
+  const whenOf = (ms: number) =>
+    new Date(ms).toLocaleString(dateLocale, {
+      weekday: "short",
+      month: "short",
+      day: "numeric",
+      hour: "2-digit",
+      minute: "2-digit",
+    });
   for (const p of profiles) {
     for (const e of p.events) {
-      const t = Date.parse(e.utc);
-      if (!(t > lo && t <= hi)) continue;
-      const when = new Date(t).toLocaleString(undefined, {
-        weekday: "short",
-        month: "short",
-        day: "numeric",
-        hour: "2-digit",
-        minute: "2-digit",
+      const at = Date.parse(e.utc);
+      if (!(at > lo && at <= hi)) continue;
+      const contact = t("{a} {aspect} natal {b}", {
+        a: t(PLANET_NAMES[e.a]),
+        aspect:
+          t.lang === "en" ? ASPECT_NAMES[e.type].toLowerCase() : t(ASPECT_NAMES[e.type]),
+        b: t(PLANET_NAMES[e.b]),
       });
       out.push({
         key: `${p.profileId}:${e.a}:${e.type}:${e.b}:${e.utc}`,
-        title: `${PLANET_NAMES[e.a]} ${ASPECT_NAMES[e.type].toLowerCase()} natal ${PLANET_NAMES[e.b]} — ${p.displayName}`,
-        body: `Exact ${when}${e.retrograde ? " ℞" : ""}${
-          e.pass.of > 1 ? ` (pass ${e.pass.n} of ${e.pass.of})` : ""
+        title: `${contact} — ${p.displayName}`,
+        body: `${t("Exact {when}", { when: whenOf(at) })}${e.retrograde ? " ℞" : ""}${
+          e.pass.of > 1 ? ` ${t("(pass {n} of {of})", { n: e.pass.n, of: e.pass.of })}` : ""
         }`,
         atUtc: e.utc,
       });
     }
     for (const { eclipse, contacts } of p.eclipses ?? []) {
-      const t = Date.parse(eclipse.peakUtc);
-      if (!(t > lo && t <= hi) || contacts.length === 0) continue;
-      const kind = eclipse.kind === "solar" ? "Solar" : "Lunar";
+      const at = Date.parse(eclipse.peakUtc);
+      if (!(at > lo && at <= hi) || contacts.length === 0) continue;
+      const where = { contacts: describeEclipseContacts(contacts.slice(0, 1), t) };
       out.push({
         // Same five-part shape as an aspect key, so alreadyFired applies.
         key: `${p.profileId}:eclipse:${eclipse.kind}:${contacts[0].point}:${eclipse.peakUtc}`,
-        title: `${kind} eclipse ${describeEclipseContacts(contacts.slice(0, 1))} — ${p.displayName}`,
-        body: `Peak ${new Date(t).toLocaleString(undefined, {
-          weekday: "short",
-          month: "short",
-          day: "numeric",
-          hour: "2-digit",
-          minute: "2-digit",
-        })}`,
+        title: `${
+          eclipse.kind === "solar"
+            ? t("Solar eclipse {contacts}", where)
+            : t("Lunar eclipse {contacts}", where)
+        } — ${p.displayName}`,
+        body: t("Peak {when}", { when: whenOf(at) }),
         atUtc: eclipse.peakUtc,
       });
     }

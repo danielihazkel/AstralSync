@@ -47,6 +47,12 @@ export const prose: Record<string, string> = {
   "on natal {point} ({orb}°)": "על {point} במפת הלידה ({orb}°)",
   "opposite natal {point} ({orb}°)": "מול {point} במפת הלידה ({orb}°)",
 
+  // --- lib/notifications.ts: transit notifications ---
+  "Exact {when}": "מדויק {when}",
+  "Peak {when}": "שיא {when}",
+  "Solar eclipse {contacts}": "ליקוי חמה {contacts}",
+  "Lunar eclipse {contacts}": "ליקוי ירח {contacts}",
+
   // --- lib/journalInsights.ts: highlights ---
   "{label}: {share} of your notes vs {baseline} of days.":
     "{label}: {share} מהרשומות שלכם לעומת {baseline} מהימים.",

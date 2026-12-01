@@ -2,6 +2,8 @@
 
 import { useEffect } from "react";
 import type { Placement } from "@astralsync/astro-core";
+import { makeT } from "@/lib/i18n/translate";
+import { loadLanguagePreference } from "@/lib/languageSettings";
 import {
   DIGEST_CACHE,
   DIGEST_SYNC_TAG,
@@ -87,7 +89,14 @@ export function NotificationScheduler() {
               .filter((x) => x.contacts.length > 0),
           };
         });
-        const notifications = buildNotifications(perProfile, now, WINDOW_HOURS);
+        // Worded in the interface language at scan time; the worker fires
+        // the stored text as it is.
+        const notifications = buildNotifications(
+          perProfile,
+          now,
+          WINDOW_HOURS,
+          makeT(loadLanguagePreference()),
+        );
         if (!live()) return;
 
         // Keys the worker fired while the app was closed live only in the
