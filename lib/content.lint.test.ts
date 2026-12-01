@@ -52,6 +52,12 @@ const HE_COMPLETE_CATEGORIES: ContentCategory[] = [
   "element_dominance",
   "modality_dominance",
   "life_path",
+  "destiny",
+  "soul_urge",
+  "chart_shape",
+  "hemisphere",
+  "element_lack",
+  "modality_lack",
 ];
 
 const paragraphsOf = (md: string) => md.split(/\n\s*\n/).filter((p) => p.trim() !== "");
