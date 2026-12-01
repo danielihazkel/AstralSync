@@ -143,6 +143,19 @@ html {
   color-scheme: dark;
 }
 
+/* Safe areas: the strips the system keeps for itself (status bar, gesture
+   bar, a notch). env() is the standard source; Capacitor also publishes
+   --safe-area-inset-* on Android versions whose WebView reports zero.
+   --tabbar-h is the phone tab bar's height — zero wherever it isn't shown,
+   so fixed elements can always add it. */
+:root {
+  --sat: max(env(safe-area-inset-top, 0px), var(--safe-area-inset-top, 0px));
+  --sab: max(env(safe-area-inset-bottom, 0px), var(--safe-area-inset-bottom, 0px));
+  --sal: max(env(safe-area-inset-left, 0px), var(--safe-area-inset-left, 0px));
+  --sar: max(env(safe-area-inset-right, 0px), var(--safe-area-inset-right, 0px));
+  --tabbar-h: 0px;
+}
+
 body {
   font-family: var(--font-body);
   background: var(--bg);
@@ -155,6 +168,9 @@ body {
   background-attachment: fixed;
   color: var(--text);
   min-height: 100vh;
+  /* The visible height: 100vh on a phone includes the area under the
+     browser's own bars. */
+  min-height: 100dvh;
 }
 
 main {
@@ -182,9 +198,42 @@ main {
   color: var(--accent-bright);
 }
 
+/* The header's trailing group: the link row and the search button. */
+.siteHeaderEnd {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 0.4rem 1.25rem;
+}
+
 .siteNav {
   display: flex;
   align-items: baseline;
+}
+
+/* Opens the command palette (components/nav/SearchButton.tsx). */
+.siteSearch {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  align-self: center;
+  color: var(--text-muted);
+  background: none;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 0.2rem 0.45rem;
+  cursor: pointer;
+}
+
+.siteSearch:hover {
+  color: var(--text);
+  border-color: var(--border-strong);
+}
+
+/* The phone's tab bar (components/nav/BottomTabs.tsx) — shown only at
+   phone width, below. */
+.bottomTabs {
+  display: none;
 }
 
 .siteNavLinks {
@@ -203,19 +252,6 @@ main {
   text-decoration: underline;
   text-decoration-color: var(--accent);
   text-underline-offset: 0.3em;
-}
-
-/* Phone-width only: the links collapse behind this button. */
-.siteNavToggle {
-  display: none;
-  font: inherit;
-  font-size: 0.9rem;
-  color: var(--text-muted);
-  background: none;
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  padding: 0.2rem 0.75rem;
-  cursor: pointer;
 }
 
 /* Visible only on keyboard focus: the first stop on every page. */
@@ -254,34 +290,112 @@ main {
   border-color: var(--border-strong);
 }
 
+/* Phone layout: an app, not a shrunken site. The header keeps the brand
+   and search and stays put; the sections move to a tab bar at the bottom
+   edge; nothing sits under the system's bars. */
 @media (max-width: 640px) {
+  :root {
+    --tabbar-h: 3.6rem;
+  }
+
+  html {
+    /* No rubber-band past the ends, no grey flash on tap, no 300 ms wait
+       for a double-tap that never comes. */
+    overscroll-behavior-y: none;
+    -webkit-tap-highlight-color: transparent;
+    touch-action: manipulation;
+  }
+
+  body {
+    /* A fixed background repaints on every scroll frame on a phone. */
+    background-attachment: scroll;
+  }
+
   .siteHeader {
-    padding: 0.7rem 1rem;
+    position: sticky;
+    top: 0;
+    z-index: 70;
+    align-items: center;
+    flex-wrap: nowrap;
+    background: var(--bg);
+    padding: calc(0.45rem + var(--sat)) calc(1rem + var(--sar)) 0.45rem
+      calc(1rem + var(--sal));
   }
 
   .siteNav {
-    flex-direction: column;
-    align-items: flex-end;
-  }
-
-  .siteNavToggle {
-    display: inline-block;
-  }
-
-  .siteNavLinks {
     display: none;
-    flex-direction: column;
-    align-items: flex-end;
-    gap: 0.6rem;
-    padding-top: 0.6rem;
   }
 
-  .siteNavLinks[data-open] {
+  .siteSearch {
+    min-width: 2.75rem;
+    min-height: 2.75rem;
+    border-color: transparent;
+  }
+
+  .siteContent {
+    padding-bottom: calc(var(--tabbar-h) + var(--sab));
+  }
+
+  .bottomTabs {
+    position: fixed;
+    inset-inline: 0;
+    bottom: 0;
+    z-index: 80;
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    background: var(--surface);
+    border-top: 1px solid var(--border);
+    padding: 0 var(--sar) var(--sab) var(--sal);
+  }
+
+  .bottomTab {
     display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 0.15rem;
+    min-height: var(--tabbar-h);
+    font-size: 0.7rem;
+    line-height: 1.1;
+    color: var(--text-muted);
+    white-space: nowrap;
+  }
+
+  .bottomTab:hover {
+    text-decoration: none;
+  }
+
+  .bottomTab[aria-current="page"] {
+    color: var(--accent-bright);
+  }
+
+  /* While the keyboard is up the bar would ride on top of it and cover
+     the field being typed in. */
+  body:has(
+      input:not(
+          [type="checkbox"],
+          [type="radio"],
+          [type="range"],
+          [type="button"],
+          [type="submit"],
+          [type="file"],
+          [type="color"]
+        ):focus,
+      textarea:focus
+    )
+    .bottomTabs {
+    display: none;
   }
 
   main {
     padding: 1.25rem 1rem 3rem;
+  }
+}
+
+@media print {
+  .bottomTabs,
+  .siteSearch {
+    display: none;
   }
 }
 

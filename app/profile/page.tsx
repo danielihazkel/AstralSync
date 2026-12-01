@@ -28,7 +28,7 @@ function ProfileNotFound() {
       <p style={{ color: "var(--text-muted)", margin: "0.75rem 0" }}>
         {t("This profile (or chart version) doesn't exist — it may have been deleted.")}
       </p>
-      <Link href="/">{t("Back to profiles")}</Link>
+      <Link href="/profiles">{t("Back to profiles")}</Link>
     </main>
   );
 }
@@ -83,7 +83,7 @@ function ProfileBody({ d }: { d: ProfilePageData }) {
     <main>
       <header className={styles.header}>
         <p className={styles.muted}>
-          <Link href="/">{t("← All profiles")}</Link>
+          <Link href="/profiles">{t("← All profiles")}</Link>
         </p>
         <h1>{profile.displayName}</h1>
         <p className={styles.birthLine}>

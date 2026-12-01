@@ -20,7 +20,7 @@ export default function JournalPage() {
           <h1>{t("Journal")}</h1>
           <JournalTimeline entries={entries} nextCursor={nextCursor} />
           <p style={{ marginTop: "1.5rem" }}>
-            <Link href="/">{t("← All profiles")}</Link>
+            <Link href="/profiles">{t("← All profiles")}</Link>
           </p>
         </main>
       )}

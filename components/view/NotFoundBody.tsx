@@ -12,11 +12,11 @@ export default function NotFoundBody() {
       <h1>{t("Nothing here")}</h1>
       <p style={{ color: "var(--text-muted)", margin: "0.75rem 0" }}>
         {t(
-          "That page doesn’t exist. Ctrl+K opens the command palette — every page and profile is one search away.",
+          "That page doesn’t exist. Search — the magnifier at the top, or Ctrl+K — finds every page and profile.",
         )}
       </p>
       <p>
-        <Link href="/">{t("Back to profiles")}</Link> ·{" "}
+        <Link href="/profiles">{t("Back to profiles")}</Link> ·{" "}
         <Link href="/chart">{t("Sky now")}</Link> ·{" "}
         <Link href="/calendar">{t("Calendar")}</Link>
       </p>

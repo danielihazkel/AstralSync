@@ -14,6 +14,10 @@ import { TABS, paramFromTab } from "@/components/profile/tabParam";
  *  the only global handle. */
 export const MONTH_SHIFT_EVENT = "astralsync:month-shift";
 
+/** Dispatched on window to open the command palette without a keyboard —
+ *  the header's search button (components/nav/SearchButton.tsx). */
+export const OPEN_PALETTE_EVENT = "astralsync:open-palette";
+
 export type ShortcutAction =
   | { type: "palette" }
   | { type: "help" }
@@ -27,7 +31,8 @@ export type ShortcutAction =
 
 /** `g <key>` navigation targets. */
 export const GO_TARGETS: Record<string, { href: string; label: string }> = {
-  h: { href: "/", label: "Home (profiles)" },
+  h: { href: "/", label: "Today" },
+  p: { href: "/profiles", label: "Profiles" },
   y: { href: "/synastry", label: "Synastry" },
   j: { href: "/journal", label: "Journal" },
   c: { href: "/calendar", label: "Sky Calendar" },

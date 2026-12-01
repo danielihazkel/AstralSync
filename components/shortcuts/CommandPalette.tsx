@@ -11,7 +11,7 @@ import { useT } from "@/components/i18n/useT";
 import styles from "./shortcuts.module.css";
 
 /**
- * The Ctrl+K palette: pages, the current profile's tabs, and every saved
+ * The command palette (Ctrl+K, or the header's search button): pages, the current profile's tabs, and every saved
  * profile, filtered as you type. Profiles are fetched on each open (best
  * effort — offline still lists the static pages).
  */
@@ -112,18 +112,24 @@ export default function CommandPalette({
         aria-modal="true"
         aria-label={t("Command palette")}
       >
-        <input
-          ref={inputRef}
-          className={styles.input}
-          value={query}
-          onChange={(e) => {
-            setQuery(e.target.value);
-            setActive(0);
-          }}
-          onKeyDown={onKeyDown}
-          placeholder={t("Jump to a page, tab or profile…")}
-          aria-label={t("Command palette search")}
-        />
+        <div className={styles.inputRow}>
+          <input
+            ref={inputRef}
+            className={styles.input}
+            value={query}
+            onChange={(e) => {
+              setQuery(e.target.value);
+              setActive(0);
+            }}
+            onKeyDown={onKeyDown}
+            placeholder={t("Jump to a page, tab or profile…")}
+            aria-label={t("Command palette search")}
+          />
+          {/* Phones only (shortcuts.module.css): no Esc key to press. */}
+          <button type="button" className={styles.closeSheet} onClick={onClose}>
+            {t("Close")}
+          </button>
+        </div>
         {items.length === 0 ? (
           <p className={styles.noMatch}>
             {t("Nothing matches “{query}”.", { query: query.trim() })}

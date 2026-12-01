@@ -20,11 +20,27 @@
   overflow: hidden;
 }
 
+.inputRow {
+  display: flex;
+  align-items: stretch;
+  border-bottom: 1px solid var(--border);
+}
+
+.closeSheet {
+  display: none;
+  font: inherit;
+  color: var(--text-muted);
+  background: none;
+  border: none;
+  padding: 0 1rem;
+  cursor: pointer;
+}
+
 .input {
-  width: 100%;
+  flex: 1;
+  min-width: 0;
   padding: 0.75rem 0.95rem;
   border: none;
-  border-bottom: 1px solid var(--border);
   background: transparent;
   color: var(--text);
   font: inherit;
@@ -94,6 +110,46 @@
 .helpDesc {
   margin: 0;
   color: var(--text);
+}
+
+/* On a phone the palette is a full-screen sheet: a floating box leaves
+   no room once the keyboard is up, and rows need a thumb's height. */
+@media (max-width: 640px) {
+  .palette {
+    inset: 0;
+    transform: none;
+    width: auto;
+    display: flex;
+    flex-direction: column;
+    border: none;
+    border-radius: 0;
+    padding: var(--sat) var(--sar) var(--sab) var(--sal);
+  }
+
+  .closeSheet {
+    display: block;
+  }
+
+  .input {
+    padding: 0.95rem 1rem;
+    /* Under 16px Android zooms the page when the field takes focus. */
+    font-size: 1rem;
+  }
+
+  .list {
+    flex: 1;
+    max-height: none;
+  }
+
+  .item {
+    padding: 0.8rem 1rem;
+  }
+
+  .help {
+    top: calc(1rem + var(--sat));
+    max-height: calc(100dvh - 2rem - var(--sat) - var(--sab));
+    overflow-y: auto;
+  }
 }
 
 @media print {

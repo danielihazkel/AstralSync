@@ -226,7 +226,8 @@ export const profile: Record<string, string> = {
   "Transits": "טרנזיטים",
   "shows what the sky is doing to it now, and": "מראים מה השמיים עושים לה עכשיו, ואילו",
   "the Forecast": "התחזית",
-  "looks at the week and month ahead. Ctrl+K finds everything else.": "צופה בשבוע ובחודש הקרובים. את כל השאר תמצאו עם Ctrl+K.",
+  "looks at the week and month ahead. Search — the magnifier at the top, or Ctrl+K — finds everything else.":
+    "צופה בשבוע ובחודש הקרובים. את כל השאר תמצאו בחיפוש — זכוכית המגדלת למעלה, או Ctrl+K.",
   "Got it": "הבנתי",
   "Could not update — is the server running?": "העדכון נכשל — האם השרת פועל?",
   "Unset as my chart": "לא לסמן כמפה שלי",

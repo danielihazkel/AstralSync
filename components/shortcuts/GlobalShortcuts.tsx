@@ -2,8 +2,10 @@
 
 import { useEffect, useRef, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
+import { useBackDismiss } from "@/components/mobile/useBackDismiss";
 import {
   MONTH_SHIFT_EVENT,
+  OPEN_PALETTE_EVENT,
   SHORTCUT_HELP,
   resolveShortcut,
   tabHref,
@@ -22,7 +24,8 @@ function currentPath(): string {
 }
 
 /**
- * Layout-mounted keyboard shortcuts: the Ctrl+K palette, the `?` help
+ * Layout-mounted keyboard shortcuts: the Ctrl+K palette (also opened by the
+ * header's search button), the `?` help
  * overlay, `/` search focus, `g <key>` navigation, digit tab switching on a
  * profile page and `[`/`]` month paging on the calendar surfaces. The
  * key→action mapping is pure (lib/shortcuts.ts); this island only wires the
@@ -41,6 +44,20 @@ export default function GlobalShortcuts() {
   useEffect(() => {
     overlays.current = { palette: paletteOpen, help: helpOpen };
   }, [paletteOpen, helpOpen]);
+
+  // On the phone the Back button closes whichever is open.
+  useBackDismiss(paletteOpen, () => setPaletteOpen(false));
+  useBackDismiss(helpOpen, () => setHelpOpen(false));
+
+  // The header's search button: the palette for hands without a keyboard.
+  useEffect(() => {
+    function open() {
+      setHelpOpen(false);
+      setPaletteOpen(true);
+    }
+    window.addEventListener(OPEN_PALETTE_EVENT, open);
+    return () => window.removeEventListener(OPEN_PALETTE_EVENT, open);
+  }, []);
 
   useEffect(() => {
     function clearPending() {

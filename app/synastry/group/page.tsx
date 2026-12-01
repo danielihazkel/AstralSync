@@ -255,7 +255,7 @@ function GroupSynastryBody({
 
       <p className={styles.muted}>
         <Link href="/synastry">{t("← Synastry")}</Link> ·{" "}
-        <Link href="/">{t("All profiles")}</Link>
+        <Link href="/profiles">{t("All profiles")}</Link>
       </p>
     </main>
   );

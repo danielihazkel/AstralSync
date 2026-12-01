@@ -172,7 +172,7 @@ function SynastryPicker({ d }: { d: SynastryPickerData }) {
         </p>
       )}
       <p className={styles.muted}>
-        <Link href="/">{t("← All profiles")}</Link>
+        <Link href="/profiles">{t("← All profiles")}</Link>
       </p>
     </main>
   );
@@ -388,7 +388,7 @@ function SynastryPair({ d }: { d: SynastryPairData }) {
       </div>
 
       <p className={styles.muted}>
-        <Link href="/">{t("← All profiles")}</Link>
+        <Link href="/profiles">{t("← All profiles")}</Link>
       </p>
     </main>
   );

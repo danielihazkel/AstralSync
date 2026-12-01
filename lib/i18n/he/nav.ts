@@ -5,11 +5,21 @@ export const nav: Record<string, string> = {
   // New profile and Settings live in common.ts)
   Main: "ראשי",
   Menu: "תפריט",
+  // BottomTabs / SearchButton / the More page (lib/navSections.ts)
+  Sections: "מדורים",
+  More: "עוד",
+  "Search pages and profiles": "חיפוש דפים ופרופילים",
+  "Everything that has no tab of its own.": "כל מה שאין לו לשונית משלו.",
+  "Two charts side by side": "שתי מפות זו לצד זו",
+  "The chart of this moment": "מפת הרגע הזה",
+  "Planet positions, month by month": "מיקומי הכוכבים, חודש אחר חודש",
+  "Add a birth chart": "הוספת מפת לידה",
+  "Language, AI, orbs, your data": "שפה, בינה מלאכותית, אורבים, הנתונים שלכם",
+  Appearance: "מראה",
   Calendar: "לוח שנה",
   "Sky now": "השמיים עכשיו",
 
   // lib/shortcuts.ts — GO_TARGETS, EXTRA_PAGES, PROFILE_PAGES
-  "Home (profiles)": "בית (פרופילים)",
   "Sky now (chart of the moment)": "השמיים עכשיו (מפת הרגע)",
   "Group synastry grid": "טבלת סינסטרי קבוצתית",
   "Relocation & astrocartography": "רילוקיישן ואסטרוקרטוגרפיה",

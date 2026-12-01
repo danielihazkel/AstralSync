@@ -35,7 +35,9 @@ export default function WelcomeStrip({ profileId }: { profileId: number }) {
         <Link href={tab("transits")}>{t("Transits")}</Link>{" "}
         {t("shows what the sky is doing to it now, and")}{" "}
         <Link href={tab("forecast")}>{t("the Forecast")}</Link>{" "}
-        {t("looks at the week and month ahead. Ctrl+K finds everything else.")}
+        {t(
+          "looks at the week and month ahead. Search — the magnifier at the top, or Ctrl+K — finds everything else.",
+        )}
       </p>
       <button type="button" onClick={dismiss} className={styles.welcomeDismiss}>
         {t("Got it")}

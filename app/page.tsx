@@ -1,10 +1,9 @@
 "use client";
 
+import Link from "next/link";
 import EmptyState from "@/components/EmptyState";
 import BackupReminder from "@/components/settings/BackupReminder";
 import ImportProfileButton from "@/components/profiles/ImportProfileButton";
-import ProfileList from "@/components/profiles/ProfileList";
-import PairPicker from "@/components/synastry/PairPicker";
 import TodayDashboard from "@/components/today/TodayDashboard";
 import { useView } from "@/components/view/useView";
 import ViewShell from "@/components/view/ViewShell";
@@ -12,25 +11,28 @@ import type { HomePageData } from "@/lib/views/homePage";
 import { useT } from "@/components/i18n/useT";
 import styles from "./page.module.css";
 
+/**
+ * The first screen: today's sky. The profile list used to share this page;
+ * it now has its own (app/profiles/page.tsx), so the phone's Today and
+ * Profiles tabs each open on what they name.
+ */
 export default function Home() {
   const t = useT();
   const { state, refresh } = useView<HomePageData>("/api/views/home");
   return (
-    <ViewShell state={state} refresh={refresh} title={() => t("Profiles")}>
+    <ViewShell state={state} refresh={refresh} title={() => t("Today")}>
       {(d) => <HomeBody d={d} />}
     </ViewShell>
   );
 }
 
 function HomeBody({ d }: { d: HomePageData }) {
-  // The loader keeps listProfiles()' order: the primary profile first, so
-  // every consumer below inherits "me first" for free.
   const { profiles, primaryId } = d;
   const t = useT();
 
   return (
     <main>
-      <h1>{t("Profiles")}</h1>
+      <h1>{t("Today")}</h1>
       <p className={styles.tagline}>
         {t(
           "Natal charts and numerology — computed once, stored forever, fully offline.",
@@ -62,27 +64,8 @@ function HomeBody({ d }: { d: HomePageData }) {
           </p>
         </div>
       ) : (
-        <ProfileList
-          profiles={profiles.map((p) => ({
-            ...p,
-            createdAt: p.createdAt.toISOString(),
-          }))}
-        />
-      )}
-
-      {profiles.length >= 2 && (
-        <PairPicker
-          profiles={profiles.map((p) => ({
-            id: p.id,
-            displayName: p.displayName,
-          }))}
-          defaultA={primaryId}
-        />
-      )}
-
-      {profiles.length > 0 && (
-        <p className={styles.tagline} style={{ marginTop: "2rem" }}>
-          {t("Restore a profile from an export file:")} <ImportProfileButton />
+        <p className={styles.tagline}>
+          <Link href="/profiles">{t("All profiles")}</Link>
         </p>
       )}
     </main>

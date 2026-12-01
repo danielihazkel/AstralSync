@@ -48,7 +48,7 @@ export default function ViewShell<T>({
           <p style={{ color: "var(--text-muted)", margin: "0.75rem 0" }}>
             {t("That page doesn’t exist — it may have been deleted.")}
           </p>
-          <Link href="/">{t("Back to profiles")}</Link>
+          <Link href="/profiles">{t("Back to profiles")}</Link>
         </main>
       )
     );

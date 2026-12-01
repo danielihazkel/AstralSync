@@ -32,8 +32,8 @@ export const misc: Record<string, string> = {
   // ViewShell / NotFoundBody / error pages
   "Nothing here": "אין כאן כלום",
   "That page doesn’t exist — it may have been deleted.": "הדף הזה לא קיים — ייתכן שהוא נמחק.",
-  "That page doesn’t exist. Ctrl+K opens the command palette — every page and profile is one search away.":
-    "הדף הזה לא קיים. Ctrl+K פותח את לוח הפקודות — כל דף וכל פרופיל נמצאים במרחק חיפוש אחד.",
+  "That page doesn’t exist. Search — the magnifier at the top, or Ctrl+K — finds every page and profile.":
+    "הדף הזה לא קיים. החיפוש — זכוכית המגדלת למעלה, או Ctrl+K — מוצא כל דף וכל פרופיל.",
   "Back to profiles": "חזרה לפרופילים",
   "Something went wrong": "משהו השתבש",
   "The page failed to load ({status}).": "טעינת הדף נכשלה ({status}).",

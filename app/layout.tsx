@@ -1,6 +1,8 @@
 import type { Metadata, Viewport } from "next";
 import Link from "next/link";
 import LlmDisclosure from "@/components/llm/LlmDisclosure";
+import BottomTabs from "@/components/nav/BottomTabs";
+import SearchButton from "@/components/nav/SearchButton";
 import SiteNav from "@/components/nav/SiteNav";
 import { NotificationScheduler } from "@/components/pwa/NotificationScheduler";
 import { ServiceWorkerRegistration } from "@/components/pwa/ServiceWorkerRegistration";
@@ -9,6 +11,7 @@ import { ThemeScript } from "@/components/theme/ThemeScript";
 import LocaleSync, { LocaleScript } from "@/components/i18n/LocaleSync";
 import SkipLink from "@/components/i18n/SkipLink";
 import MobileRuntime from "@/components/mobile/MobileRuntime";
+import NativeChrome from "@/components/mobile/NativeChrome";
 import { UndoToast } from "@/components/undo/UndoToast";
 import { THEME_COLOR } from "@/lib/pwa/manifest";
 import "./globals.css";
@@ -21,6 +24,9 @@ export const metadata: Metadata = {
 export const viewport: Viewport = {
   themeColor: THEME_COLOR,
   colorScheme: "dark light",
+  // Lets the page draw behind the system bars where the platform allows
+  // it; globals.css pads the header and tab bar by the safe-area insets.
+  viewportFit: "cover",
 };
 
 export default function RootLayout({
@@ -39,11 +45,16 @@ export default function RootLayout({
             <Link href="/" className="siteBrand">
               ✶ AstralSync
             </Link>
-            <SiteNav />
+            <div className="siteHeaderEnd">
+              <SiteNav />
+              <SearchButton />
+            </div>
           </header>
           <div id="content" tabIndex={-1} className="siteContent">
             {children}
           </div>
+          <BottomTabs />
+          <NativeChrome />
           <UndoToast />
           <LlmDisclosure />
           <GlobalShortcuts />
