@@ -15,3 +15,7 @@ npm-debug.log*
 
 # Profile exports contain personal birth data — never commit them.
 astralsync-profile-*.json
+
+# Offline-build data bundles (scripts/build-mobile-data.mts) — generated.
+/public/data/content.json
+/public/data/cities.json
