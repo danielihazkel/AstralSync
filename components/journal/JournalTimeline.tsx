@@ -13,6 +13,8 @@ import {
 import EmptyState from "@/components/EmptyState";
 import Markdown from "@/components/Markdown";
 import { MOOD_LABELS } from "./moodLabels";
+import { useT } from "@/components/i18n/useT";
+import { formatCivilDate } from "@/lib/i18n/format";
 import styles from "./journal.module.css";
 
 /**
@@ -28,6 +30,7 @@ export default function JournalTimeline({
   /** Cursor for the next /api/journal page; null when everything loaded. */
   nextCursor?: number | null;
 }) {
+  const t = useT();
   const [q, setQ] = useState("");
   const [mood, setMood] = useState<JournalMood | "">("");
   const [tag, setTag] = useState("");
@@ -81,22 +84,24 @@ export default function JournalTimeline({
     return (
       <EmptyState
         glyph={"\u270e"}
-        title="No journal entries yet"
-        hint="Notes live on each profile's Journal tab — every entry also remembers what was in the sky that day."
-        action={{ href: "/", label: "Open a profile" }}
+        title={t("No journal entries yet")}
+        hint={t(
+          "Notes live on each profile's Journal tab — every entry also remembers what was in the sky that day.",
+        )}
+        action={{ href: "/", label: t("Open a profile") }}
       />
     );
   }
 
   return (
     <div className={styles.panel}>
-      <div className={styles.addForm} role="search" aria-label="Filter entries">
+      <div className={styles.addForm} role="search" aria-label={t("Filter entries")}>
         <input
           type="search"
-          placeholder="Search notes and tags…"
+          placeholder={t("Search notes and tags…")}
           value={q}
           onChange={(e) => setQ(e.target.value)}
-          aria-label="Search text"
+          aria-label={t("Search text")}
         />
         {profiles.length > 1 && (
           <select
@@ -104,9 +109,9 @@ export default function JournalTimeline({
             onChange={(e) =>
               setProfileId(e.target.value === "" ? "" : Number(e.target.value))
             }
-            aria-label="Profile"
+            aria-label={t("Profile")}
           >
-            <option value="">All profiles</option>
+            <option value="">{t("All profiles")}</option>
             {profiles.map((p) => (
               <option key={p.id} value={p.id}>
                 {p.displayName}
@@ -117,12 +122,12 @@ export default function JournalTimeline({
         <select
           value={mood}
           onChange={(e) => setMood(e.target.value as JournalMood | "")}
-          aria-label="Mood"
+          aria-label={t("Mood")}
         >
-          <option value="">Any mood</option>
+          <option value="">{t("Any mood")}</option>
           {JOURNAL_MOODS.map((m) => (
             <option key={m} value={m}>
-              {MOOD_LABELS[m]}
+              {t(MOOD_LABELS[m])}
             </option>
           ))}
         </select>
@@ -130,12 +135,12 @@ export default function JournalTimeline({
           <select
             value={tag}
             onChange={(e) => setTag(e.target.value)}
-            aria-label="Tag"
+            aria-label={t("Tag")}
           >
-            <option value="">Any tag</option>
-            {tags.map((t) => (
-              <option key={t} value={t}>
-                {t}
+            <option value="">{t("Any tag")}</option>
+            {tags.map((tag) => (
+              <option key={tag} value={tag}>
+                {tag}
               </option>
             ))}
           </select>
@@ -143,42 +148,42 @@ export default function JournalTimeline({
       </div>
 
       {filtered.length === 0 ? (
-        <p className={styles.muted}>No entries match these filters.</p>
+        <p className={styles.muted}>{t("No entries match these filters.")}</p>
       ) : (
         <>
           <p className={styles.muted}>
-            {filtered.length} of {entries.length} entries
+            {t("{shown} of {total} entries", {
+              shown: filtered.length,
+              total: entries.length,
+            })}
           </p>
           <ul className={styles.entryList}>
             {filtered.map((e) => (
               <li key={e.id} className={styles.entry}>
                 <div className={styles.entryHeader}>
                   <span className={styles.entryDate}>
-                    {new Date(`${e.entryDate}T12:00:00Z`).toLocaleDateString(
-                      undefined,
-                      { dateStyle: "medium" },
-                    )}
+                    {formatCivilDate(t.lang, e.entryDate, { dateStyle: "medium" })}
                   </span>
                   <Link href={`/profile?id=${e.profileId}&tab=journal&date=${e.entryDate}`}>
                     {e.displayName}
                   </Link>
                   <Link
                     href={momentHref(e.profileId, "transits", e.entryDate)}
-                    title="Open this day on the Transits tab"
+                    title={t("Open this day on the Transits tab")}
                   >
-                    Transits
+                    {t("Transits")}
                   </Link>
                 </div>
                 {(e.mood !== null || e.tags.length > 0) && (
                   <ul className={styles.skyChips}>
                     {e.mood !== null && (
                       <li className={styles.moodChip}>
-                        Mood: {MOOD_LABELS[e.mood]}
+                        {t("Mood: {mood}", { mood: t(MOOD_LABELS[e.mood]) })}
                       </li>
                     )}
-                    {e.tags.map((t) => (
-                      <li key={t} className={styles.tagChip}>
-                        {t}
+                    {e.tags.map((tag) => (
+                      <li key={tag} className={styles.tagChip}>
+                        {tag}
                       </li>
                     ))}
                   </ul>
@@ -200,10 +205,10 @@ export default function JournalTimeline({
             onClick={() => void loadMore()}
             disabled={loadingMore}
           >
-            {loadingMore ? "Loading…" : "Load older entries"}
+            {loadingMore ? t("Loading…") : t("Load older entries")}
           </button>
           {loadError && (
-            <span className={styles.muted}> Could not load more.</span>
+            <span className={styles.muted}> {t("Could not load more.")}</span>
           )}
         </p>
       )}

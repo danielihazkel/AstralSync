@@ -1,4 +1,4 @@
-import Link from "next/link";
+import OfflineNotice from "@/components/pwa/OfflineNotice";
 
 export const metadata = {
   title: "Offline — AstralSync",
@@ -19,24 +19,7 @@ export default function OfflinePage() {
       >
         ✶
       </p>
-      <h1
-        style={{
-          fontFamily: "var(--font-display)",
-          color: "var(--heading)",
-          marginBottom: "0.75rem",
-        }}
-      >
-        You&rsquo;re offline
-      </h1>
-      <p style={{ color: "var(--text-muted)", maxWidth: "28rem", margin: "0 auto" }}>
-        This page hasn&rsquo;t been loaded yet, but previously viewed profiles
-        and charts are still available.
-      </p>
-      <p style={{ marginTop: "1.5rem" }}>
-        <Link href="/" style={{ color: "var(--accent)" }}>
-          Back to your profiles
-        </Link>
-      </p>
+      <OfflineNotice />
     </main>
   );
 }

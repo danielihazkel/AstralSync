@@ -6,7 +6,7 @@ import type {
   NameNumberResult,
 } from "@astralsync/numero-core";
 import type { ProfileView } from "./snapshots";
-import type { TzWarning } from "./tz";
+import type { TzWarning } from "@/lib/tz";
 
 /**
  * View-side shapes for the stored snapshot JSON. The DB splits the chart

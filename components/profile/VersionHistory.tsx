@@ -1,6 +1,10 @@
+"use client";
+
 import Link from "next/link";
 import type { HouseSystem } from "@astralsync/astro-core";
 import { HOUSE_SYSTEM_NAMES } from "@/components/format";
+import { useT } from "@/components/i18n/useT";
+import { formatDate } from "@/lib/i18n/format";
 import type { SnapshotVersionInfo } from "./DetailsPanel";
 import styles from "./profile.module.css";
 
@@ -16,10 +20,11 @@ export default function VersionHistory({
   versions: SnapshotVersionInfo[];
   currentVersion: number;
 }) {
+  const t = useT();
   const latest = versions[0]?.version;
   return (
     <div>
-      <h3 className={styles.sectionTitle}>Version history</h3>
+      <h3 className={styles.sectionTitle}>{t("Version history")}</h3>
       <ul className={styles.versionList}>
         {versions.map((v) => (
           <li key={v.version} className={styles.versionRow}>
@@ -37,20 +42,20 @@ export default function VersionHistory({
               </Link>
             )}{" "}
             <span className={styles.versionMeta}>
-              {new Date(v.createdAt).toLocaleDateString("en-US", {
+              {formatDate(t.lang, v.createdAt, {
                 year: "numeric",
                 month: "short",
                 day: "numeric",
               })}
               {" · "}
               {v.isSolarChart
-                ? "solar chart"
-                : HOUSE_SYSTEM_NAMES[v.houseSystem as HouseSystem]}
-              {v.version === latest && " · current"}
+                ? t("solar chart")
+                : t(HOUSE_SYSTEM_NAMES[v.houseSystem as HouseSystem])}
+              {v.version === latest && ` · ${t("current")}`}
             </span>
             {(v.note || v.version === 1) && (
               <span className={styles.versionNote}>
-                {v.note ?? "Created"}
+                {v.note ?? t("Created")}
               </span>
             )}
           </li>

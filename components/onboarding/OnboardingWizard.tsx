@@ -14,6 +14,8 @@ import {
 import CitySearch from "./CitySearch";
 import OffsetReview from "./OffsetReview";
 import { detectScript, type WizardDraft, type WizardInitial } from "./types";
+import { useT } from "@/components/i18n/useT";
+import type { TFunction } from "@/lib/i18n/translate";
 import styles from "./wizard.module.css";
 import { useRefreshView } from "@/components/view/useView";
 
@@ -84,34 +86,36 @@ function buildPayload(draft: WizardDraft, houseSystem: HouseSystem) {
   };
 }
 
-function stepError(step: number, draft: WizardDraft): string | null {
+function stepError(step: number, draft: WizardDraft, t: TFunction): string | null {
   switch (step) {
     case 0:
       return isRealDate(draft.birthDate)
         ? null
-        : "Enter a valid birth date (YYYY-MM-DD).";
+        : t("Enter a valid birth date (YYYY-MM-DD).");
     case 1:
       if (draft.timeCertainty === "unknown") return null;
       return /^([01]\d|2[0-3]):[0-5]\d$/.test(draft.birthTime)
         ? null
-        : "Enter the birth time as HH:MM (24-hour).";
+        : t("Enter the birth time as HH:MM (24-hour).");
     case 2:
-      return draft.city ? null : "Select the birth city.";
+      return draft.city ? null : t("Select the birth city.");
     case 3:
       if (draft.offsetOverridden && draft.overrideOffsetMinutes === null) {
-        return "Set the override offset, or turn the override off.";
+        return t("Set the override offset, or turn the override off.");
       }
       return null;
     case 4: {
       if (!draft.displayName.trim()) {
-        return "Enter a display name for this profile.";
+        return t("Enter a display name for this profile.");
       }
       const hebrew = draft.hebrewBirthName.trim();
       if (hebrew && !/[֐-׿]/.test(hebrew)) {
-        return "The Hebrew name must contain Hebrew letters.";
+        return t("The Hebrew name must contain Hebrew letters.");
       }
       if (hebrew && detectScript(draft.fullBirthName) === "hebrew") {
-        return "Hebrew appears in both name fields — keep it in the Hebrew name field only.";
+        return t(
+          "Hebrew appears in both name fields — keep it in the Hebrew name field only.",
+        );
       }
       return null;
     }
@@ -133,6 +137,7 @@ export default function OnboardingWizard({
    *  "Save as a profile") — the rest start empty. */
   prefill?: Partial<WizardDraft>;
 }) {
+  const t = useT();
   const router = useRouter();
   const refreshView = useRefreshView();
   const [draft, dispatch] = useReducer(
@@ -161,7 +166,7 @@ export default function OnboardingWizard({
   };
 
   function next() {
-    const err = stepError(step, draft);
+    const err = stepError(step, draft, t);
     if (err) {
       setError(err);
       return;
@@ -199,7 +204,7 @@ export default function OnboardingWizard({
 
     if (!res) {
       setSubmitting(false);
-      setSubmitError("Request failed — is the server running?");
+      setSubmitError(t("Request failed — is the server running?"));
       return;
     }
     if (res.ok) {
@@ -216,10 +221,12 @@ export default function OnboardingWizard({
     const body = await res.json().catch(() => null);
     if (body?.error === "unknown_city") {
       setStep(2);
-      setError("That city no longer exists in the local dataset — pick again.");
+      setError(t("That city no longer exists in the local dataset — pick again."));
     } else if (body?.error === "conflict") {
       setSubmitError(
-        "This profile was edited elsewhere at the same time. Reload the page and try again.",
+        t(
+          "This profile was edited elsewhere at the same time. Reload the page and try again.",
+        ),
       );
     } else if (body?.error === "invalid_input") {
       setSubmitError(
@@ -228,10 +235,10 @@ export default function OnboardingWizard({
             (i: { path: (string | number)[]; message: string }) =>
               `${i.path.join(".") || "input"}: ${i.message}`,
           )
-          .join(" · ") || "Invalid input.",
+          .join(" · ") || t("Invalid input."),
       );
     } else {
-      setSubmitError("Something went wrong saving the profile.");
+      setSubmitError(t("Something went wrong saving the profile."));
     }
   }
 
@@ -240,14 +247,14 @@ export default function OnboardingWizard({
 
   return (
     <div className={styles.wizard}>
-      <ol className={styles.steps} aria-label="Onboarding steps">
+      <ol className={styles.steps} aria-label={t("Onboarding steps")}>
         {STEPS.map((label, i) => (
           <li
             key={label}
             className={i === step ? styles.stepActive : styles.step}
             aria-current={i === step ? "step" : undefined}
           >
-            {label}
+            {t(label)}
           </li>
         ))}
       </ol>
@@ -255,9 +262,9 @@ export default function OnboardingWizard({
       <section className={styles.panel}>
         {step === 0 && (
           <>
-            <h2>When were you born?</h2>
+            <h2>{t("When were you born?")}</h2>
             <label className={styles.field}>
-              Birth date
+              {t("Birth date")}
               <input
                 type="date"
                 value={draft.birthDate}
@@ -269,8 +276,8 @@ export default function OnboardingWizard({
 
         {step === 1 && (
           <>
-            <h2>What time?</h2>
-            <div role="radiogroup" aria-label="Birth time certainty">
+            <h2>{t("What time?")}</h2>
+            <div role="radiogroup" aria-label={t("Birth time certainty")}>
               {(["exact", "approx", "unknown"] as const).map((c) => (
                 <label key={c} className={styles.radioRow}>
                   <input
@@ -279,13 +286,13 @@ export default function OnboardingWizard({
                     checked={draft.timeCertainty === c}
                     onChange={() => patch({ timeCertainty: c })}
                   />
-                  {TIME_CERTAINTY_LABELS[c]}
+                  {t(TIME_CERTAINTY_LABELS[c])}
                 </label>
               ))}
             </div>
             {draft.timeCertainty !== "unknown" && (
               <label className={styles.field}>
-                Birth time (24-hour)
+                {t("Birth time (24-hour)")}
                 <input
                   type="time"
                   value={draft.birthTime}
@@ -295,16 +302,16 @@ export default function OnboardingWizard({
             )}
             {draft.timeCertainty === "approx" && (
               <p className={styles.hint}>
-                Time-sensitive placements (Ascendant, houses, a Moon near a
-                sign boundary) will be marked as uncertain.
+                {t(
+                  "Time-sensitive placements (Ascendant, houses, a Moon near a sign boundary) will be marked as uncertain.",
+                )}
               </p>
             )}
             {draft.timeCertainty === "unknown" && (
               <p className={styles.notice}>
-                No problem — you&apos;ll get a <strong>solar chart</strong>:
-                planets in signs and the aspects between them. The Ascendant,
-                the twelve houses, and exact Moon degrees depend on the time of
-                day, so they&apos;ll be left out rather than guessed.
+                {t(
+                  "No problem — you’ll get a solar chart: planets in signs and the aspects between them. The Ascendant, the twelve houses, and exact Moon degrees depend on the time of day, so they’ll be left out rather than guessed.",
+                )}
               </p>
             )}
           </>
@@ -312,7 +319,7 @@ export default function OnboardingWizard({
 
         {step === 2 && (
           <>
-            <h2>Where were you born?</h2>
+            <h2>{t("Where were you born?")}</h2>
             <CitySearch
               selected={draft.city}
               onSelect={(city) =>
@@ -329,7 +336,7 @@ export default function OnboardingWizard({
 
         {step === 3 && draft.city && (
           <>
-            <h2>Check the UTC offset</h2>
+            <h2>{t("Check the UTC offset")}</h2>
             <OffsetReview
               tz={draft.city.tzIana}
               date={draft.birthDate}
@@ -349,38 +356,36 @@ export default function OnboardingWizard({
 
         {step === 4 && (
           <>
-            <h2>Who is this chart for?</h2>
+            <h2>{t("Who is this chart for?")}</h2>
             <label className={styles.field}>
-              Display name
+              {t("Display name")}
               <input
                 type="text"
                 value={draft.displayName}
                 onChange={(e) => patch({ displayName: e.target.value })}
-                placeholder="e.g. Mom, Daniel, D."
+                placeholder={t("e.g. Mom, Daniel, D.")}
                 maxLength={100}
               />
             </label>
             <label className={styles.field}>
-              Full birth name <span className={styles.optional}>optional</span>
+              {t("Full birth name")}{" "}
+              <span className={styles.optional}>{t("optional")}</span>
               <input
                 type="text"
                 value={draft.fullBirthName}
                 onChange={(e) => patch({ fullBirthName: e.target.value })}
-                placeholder="Name exactly as on the birth certificate"
+                placeholder={t("Name exactly as on the birth certificate")}
                 maxLength={200}
               />
             </label>
             <p className={styles.hint}>
-              Why we ask: the full birth name is only used to calculate the
-              Destiny/Expression and Soul Urge numbers, and is stored only in
-              your local database. If you later generate an AI reading with an
-              external provider, the name&rsquo;s letter-value derivation is
-              part of the prompt sent to it (with a local model, nothing leaves
-              this machine). You can skip it — the Life Path number comes from
-              the birth date alone.
+              {t(
+                "Why we ask: the full birth name is only used to calculate the Destiny/Expression and Soul Urge numbers, and is stored only in your local database. If you later generate an AI reading with an external provider, the name’s letter-value derivation is part of the prompt sent to it (with a local model, nothing leaves this machine). You can skip it — the Life Path number comes from the birth date alone.",
+              )}
             </p>
             <label className={styles.field}>
-              Hebrew name <span className={styles.optional}>optional</span>
+              {t("Hebrew name")}{" "}
+              <span className={styles.optional}>{t("optional")}</span>
               <input
                 type="text"
                 dir="rtl"
@@ -392,36 +397,31 @@ export default function OnboardingWizard({
               />
             </label>
             <p className={styles.hint}>
-              Why we ask: the Hebrew name is used natively for the{" "}
-              <strong>gematria</strong> Destiny number (standard letter values,
-              final forms handled) and the mispar-katan name reading on the
-              Mazal tab. It can accompany the Latin name — you get both
-              systems. Soul Urge is not offered for unvocalized Hebrew. Like
-              the birth name, its gematria derivation is included in AI-reading
-              prompts if you use an external provider.
+              {t(
+                "Why we ask: the Hebrew name is used natively for the gematria Destiny number (standard letter values, final forms handled) and the mispar-katan name reading on the Mazal tab. It can accompany the Latin name — you get both systems. Soul Urge is not offered for unvocalized Hebrew. Like the birth name, its gematria derivation is included in AI-reading prompts if you use an external provider.",
+              )}
             </p>
             {script === "hebrew" && (
               <p className={styles.notice}>
-                Hebrew detected in the birth-name field — it will be used as
-                the <strong>Hebrew name</strong> (gematria). Add a Latin name
-                above as well if you also want Pythagorean numerology.
+                {t(
+                  "Hebrew detected in the birth-name field — it will be used as the Hebrew name (gematria). Add a Latin name above as well if you also want Pythagorean numerology.",
+                )}
               </p>
             )}
             {script === "other" && (
               <>
                 <p className={styles.notice}>
-                  This name has no Latin or Hebrew letters. Pythagorean
-                  numerology works on Latin letters, so add a Latin
-                  transliteration below — or leave it empty to skip the name
-                  numbers.
+                  {t(
+                    "This name has no Latin or Hebrew letters. Pythagorean numerology works on Latin letters, so add a Latin transliteration below — or leave it empty to skip the name numbers.",
+                  )}
                 </p>
                 <label className={styles.field}>
-                  Latin transliteration
+                  {t("Latin transliteration")}
                   <input
                     type="text"
                     value={draft.transliteration}
                     onChange={(e) => patch({ transliteration: e.target.value })}
-                    placeholder="e.g. Ivan Petrov"
+                    placeholder={t("e.g. Ivan Petrov")}
                     maxLength={200}
                   />
                 </label>
@@ -432,48 +432,50 @@ export default function OnboardingWizard({
 
         {step === 5 && (
           <>
-            <h2>Review</h2>
+            <h2>{t("Review")}</h2>
             <dl className={styles.review}>
-              <dt>Display name</dt>
+              <dt>{t("Display name")}</dt>
               <dd>{draft.displayName || "—"}</dd>
-              <dt>Birth date</dt>
-              <dd>{draft.birthDate ? formatBirthDate(draft.birthDate) : "—"}</dd>
-              <dt>Birth time</dt>
+              <dt>{t("Birth date")}</dt>
+              <dd>{draft.birthDate ? formatBirthDate(draft.birthDate, t.lang) : "—"}</dd>
+              <dt>{t("Birth time")}</dt>
               <dd>
                 {draft.timeCertainty === "unknown"
-                  ? "Unknown — solar chart"
-                  : `${draft.birthTime} (${TIME_CERTAINTY_LABELS[draft.timeCertainty].toLowerCase()})`}
+                  ? t("Unknown — solar chart")
+                  : `${draft.birthTime} (${t(TIME_CERTAINTY_LABELS[draft.timeCertainty]).toLowerCase()})`}
               </dd>
-              <dt>Birthplace</dt>
+              <dt>{t("Birthplace")}</dt>
               <dd>{draft.city?.label ?? "—"}</dd>
-              <dt>UTC offset</dt>
+              <dt>{t("UTC offset")}</dt>
               <dd>
                 {draft.offsetOverridden && draft.overrideOffsetMinutes !== null
-                  ? `${formatOffset(draft.overrideOffsetMinutes)} (manual override)`
-                  : "resolved automatically"}
+                  ? t("{offset} (manual override)", {
+                      offset: formatOffset(draft.overrideOffsetMinutes),
+                    })
+                  : t("resolved automatically")}
               </dd>
-              <dt>Birth name</dt>
+              <dt>{t("Birth name")}</dt>
               <dd>
-                {payloadPreview.fullBirthName ?? "not provided"}
-                {payloadPreview.fullBirthName && " (Pythagorean)"}
+                {payloadPreview.fullBirthName ?? t("not provided")}
+                {payloadPreview.fullBirthName && ` (${t("Pythagorean")})`}
               </dd>
-              <dt>Hebrew name</dt>
+              <dt>{t("Hebrew name")}</dt>
               <dd>
                 {payloadPreview.hebrewBirthName ? (
                   <>
                     <span lang="he" dir="rtl">
                       {payloadPreview.hebrewBirthName}
                     </span>{" "}
-                    (gematria)
+                    ({t("gematria")})
                   </>
                 ) : (
-                  "not provided"
+                  t("not provided")
                 )}
               </dd>
             </dl>
             {draft.timeCertainty !== "unknown" && (
-              <div role="radiogroup" aria-label="House system">
-                <p className={styles.hint}>House system</p>
+              <div role="radiogroup" aria-label={t("House system")}>
+                <p className={styles.hint}>{t("House system")}</p>
                 {(Object.keys(HOUSE_SYSTEM_NAMES) as HouseSystem[]).map((h) => (
                   <label key={h} className={styles.radioRow}>
                     <input
@@ -482,20 +484,21 @@ export default function OnboardingWizard({
                       checked={houseSystem === h}
                       onChange={() => setHouseSystem(h)}
                     />
-                    {HOUSE_SYSTEM_NAMES[h]}
+                    {t(HOUSE_SYSTEM_NAMES[h])}
                   </label>
                 ))}
                 <p className={styles.hint}>
-                  Placidus falls back to Whole Sign at extreme latitudes. The
-                  default for new profiles is set in Settings; a profile can
-                  switch later from its Details tab.
+                  {t(
+                    "Placidus falls back to Whole Sign at extreme latitudes. The default for new profiles is set in Settings; a profile can switch later from its Details tab.",
+                  )}
                 </p>
               </div>
             )}
             {mode === "edit" && (
               <p className={styles.hint}>
-                Changing birth data creates a new chart version — earlier
-                versions stay readable in the history.
+                {t(
+                  "Changing birth data creates a new chart version — earlier versions stay readable in the history.",
+                )}
               </p>
             )}
             {submitError && <p className={styles.error}>{submitError}</p>}
@@ -508,12 +511,12 @@ export default function OnboardingWizard({
       <div className={styles.nav}>
         {step > 0 && (
           <button type="button" className={styles.backBtn} onClick={back}>
-            Back
+            {t("Back")}
           </button>
         )}
         {step < STEPS.length - 1 ? (
           <button type="button" className={styles.nextBtn} onClick={next}>
-            Next
+            {t("Next")}
           </button>
         ) : (
           <button
@@ -523,10 +526,10 @@ export default function OnboardingWizard({
             disabled={submitting}
           >
             {submitting
-              ? "Computing chart…"
+              ? t("Computing chart…")
               : mode === "edit"
-                ? "Save changes"
-                : "Create chart"}
+                ? t("Save changes")
+                : t("Create chart")}
           </button>
         )}
       </div>

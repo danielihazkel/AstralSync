@@ -8,7 +8,7 @@ import {
   type AngleBody,
   type Planet,
 } from "@astralsync/astro-core";
-import { prisma } from "./db";
+import { prisma } from "@/lib/db";
 import type { StoredChart, WheelChart } from "./view-types";
 
 /**

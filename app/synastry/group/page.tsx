@@ -14,11 +14,13 @@ import { PLANET_GLYPH_CHARS } from "@/components/chart/glyphs";
 import { useView } from "@/components/view/useView";
 import ViewShell from "@/components/view/ViewShell";
 import type { SynastryGroupPageData } from "@/lib/views/synastryGroupPage";
+import { useT } from "@/components/i18n/useT";
 import styles from "@/components/synastry/synastry.module.css";
 
 function StrongestCell({ pair }: { pair: GroupPairSummary }) {
+  const t = useT();
   if (!pair.strongest) {
-    return <span className={styles.muted}>no contacts in orb</span>;
+    return <span className={styles.muted}>{t("no contacts in orb")}</span>;
   }
   const s = pair.strongest;
   return (
@@ -26,15 +28,15 @@ function StrongestCell({ pair }: { pair: GroupPairSummary }) {
       <span className={styles.glyph} aria-hidden="true">
         {PLANET_GLYPH_CHARS[s.a] + "︎"}
       </span>
-      {PLANET_NAMES[s.a]} {ASPECT_NAMES[s.type].toLowerCase()}{" "}
+      {t(PLANET_NAMES[s.a])} {t(ASPECT_NAMES[s.type]).toLowerCase()}{" "}
       <span className={styles.glyph} aria-hidden="true">
         {PLANET_GLYPH_CHARS[s.b] + "︎"}
       </span>
-      {PLANET_NAMES[s.b]}
+      {t(PLANET_NAMES[s.b])}
       <span className={styles.orb}> {s.orb.toFixed(1)}°</span>
       <br />
       <span className={styles.muted}>
-        {pair.count} contact{pair.count === 1 ? "" : "s"}
+        {t.n(pair.count, "{count} contact", "{count} contacts")}
       </span>
     </>
   );
@@ -56,6 +58,7 @@ export default function GroupSynastryPage() {
 }
 
 function GroupSynastryView() {
+  const t = useT();
   const rawKind = useSearchParams().get("kind");
   const kind = (RELATIONSHIP_KINDS as readonly string[]).includes(rawKind ?? "")
     ? (rawKind as RelationshipKind)
@@ -67,8 +70,8 @@ function GroupSynastryView() {
     <ViewShell
       state={state}
       refresh={refresh}
-      loadingText="Comparing every pair of charts…"
-      title={() => "Group synastry"}
+      loadingText={t("Comparing every pair of charts…")}
+      title={() => t("Group synastry")}
     >
       {(d) => <GroupSynastryBody d={d} kind={kind} />}
     </ViewShell>
@@ -82,6 +85,7 @@ function GroupSynastryBody({
   d: SynastryGroupPageData;
   kind: RelationshipKind | null;
 }) {
+  const t = useT();
   const { group, relationships } = d;
   const { profiles, pairs } = group;
   const byPair = new Map(pairs.map((p) => [`${p.aId}|${p.bId}`, p]));
@@ -112,52 +116,52 @@ function GroupSynastryBody({
   return (
     <main className={styles.page}>
       <header className={styles.header}>
-        <h1>Group synastry</h1>
+        <h1>{t("Group synastry")}</h1>
       </header>
 
       {profiles.length < 3 ? (
         <p className={styles.muted}>
-          The group grid needs at least three charts —{" "}
+          {t("The group grid needs at least three charts —")}{" "}
           {profiles.length === 2 ? (
             <>
-              with two, use the{" "}
+              {t("with two, use the")}{" "}
               <Link
                 href={`/synastry?a=${profiles[0].id}&b=${profiles[1].id}`}
               >
-                pair page
+                {t("pair page")}
               </Link>
               .
             </>
           ) : (
             <>
-              <Link href="/onboarding">create more charts</Link> to compare.
+              <Link href="/onboarding">{t("create more charts")}</Link>{" "}
+              {t("to compare.")}
             </>
           )}
         </p>
       ) : (
         <>
           <p className={styles.muted}>
-            Each cell holds a pair&rsquo;s tightest cross aspect and how many
-            contacts sit within natal orbs — click through for the full
-            comparison. Deliberately not a score: the grid shows structure,
-            not a verdict.
+            {t(
+              "Each cell holds a pair’s tightest cross aspect and how many contacts sit within natal orbs — click through for the full comparison. Deliberately not a score: the grid shows structure, not a verdict.",
+            )}
           </p>
           {presentKinds.length > 0 && (
             <p className={styles.muted}>
-              Filter by relationship:{" "}
+              {t("Filter by relationship:")}{" "}
               {kind === null ? (
-                <strong>All</strong>
+                <strong>{t("All")}</strong>
               ) : (
-                <Link href="/synastry/group">All</Link>
+                <Link href="/synastry/group">{t("All")}</Link>
               )}
               {presentKinds.map((k) => (
                 <span key={k}>
                   {" · "}
                   {kind === k ? (
-                    <strong>{RELATIONSHIP_KIND_LABELS[k]}</strong>
+                    <strong>{t(RELATIONSHIP_KIND_LABELS[k])}</strong>
                   ) : (
                     <Link href={`/synastry/group?kind=${k}`}>
-                      {RELATIONSHIP_KIND_LABELS[k]}
+                      {t(RELATIONSHIP_KIND_LABELS[k])}
                     </Link>
                   )}
                 </span>
@@ -165,10 +169,10 @@ function GroupSynastryBody({
             </p>
           )}
           <div className="tableWrap">
-            <table className={styles.table} aria-label="Pairwise synastry">
+            <table className={styles.table} aria-label={t("Pairwise synastry")}>
               <thead>
                 <tr>
-                  <th scope="col" aria-label="Profile" />
+                  <th scope="col" aria-label={t("Profile")} />
                   {gridProfiles.map((p) => (
                     <th key={p.id} scope="col">
                       {p.displayName}
@@ -203,8 +207,8 @@ function GroupSynastryBody({
             </table>
           </div>
 
-          <section aria-label="Pairs by contact count">
-            <h2 className={styles.sectionTitle}>Most contact first</h2>
+          <section aria-label={t("Pairs by contact count")}>
+            <h2 className={styles.sectionTitle}>{t("Most contact first")}</h2>
             <ul className={styles.aspectList}>
               {[...shownPairs]
                 .sort((x, y) => y.count - x.count)
@@ -216,24 +220,29 @@ function GroupSynastryBody({
                       <Link href={`/synastry?a=${pair.aId}&b=${pair.bId}`}>
                         {a.displayName} × {b.displayName}
                       </Link>{" "}
-                      · {pair.count} contact{pair.count === 1 ? "" : "s"}
+                      · {t.n(pair.count, "{count} contact", "{count} contacts")}
                       {relOf(pair.aId, pair.bId) && (
                         <span className={styles.tag}>
                           {" "}
-                          {
+                          {t(
                             RELATIONSHIP_KIND_LABELS[
                               relOf(pair.aId, pair.bId)!.kind
-                            ]
-                          }
+                            ],
+                          )}
                         </span>
                       )}
                       {pair.strongest && (
                         <span className={styles.muted}>
                           {" "}
-                          · tightest: {PLANET_NAMES[pair.strongest.a]}{" "}
-                          {ASPECT_NAMES[pair.strongest.type].toLowerCase()}{" "}
-                          {PLANET_NAMES[pair.strongest.b]} (
-                          {pair.strongest.orb.toFixed(1)}°)
+                          ·{" "}
+                          {t("tightest: {a} {aspect} {b} ({orb}°)", {
+                            a: t(PLANET_NAMES[pair.strongest.a]),
+                            aspect: t(
+                              ASPECT_NAMES[pair.strongest.type],
+                            ).toLowerCase(),
+                            b: t(PLANET_NAMES[pair.strongest.b]),
+                            orb: pair.strongest.orb.toFixed(1),
+                          })}
                         </span>
                       )}
                     </li>
@@ -245,8 +254,8 @@ function GroupSynastryBody({
       )}
 
       <p className={styles.muted}>
-        <Link href="/synastry">← Synastry</Link> ·{" "}
-        <Link href="/">All profiles</Link>
+        <Link href="/synastry">{t("← Synastry")}</Link> ·{" "}
+        <Link href="/">{t("All profiles")}</Link>
       </p>
     </main>
   );

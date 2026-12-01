@@ -1,7 +1,11 @@
+// No "use client": lib/views/synastryPage.ts (an API route) imports the
+// key helpers below. The component renders only inside the client
+// Composite/Davison panels, so useT() runs on the client.
 import type { Placement } from "@astralsync/astro-core";
 import { PLANET_NAMES, SIGN_NAMES } from "@/components/format";
 import Markdown from "@/components/Markdown";
 import type { AspectProse } from "./CrossAspectList";
+import { useT } from "@/components/i18n/useT";
 import styles from "./synastry.module.css";
 
 /** The relationship planets whose sign placements carry authored prose. */
@@ -36,6 +40,7 @@ export default function RelationshipSignProse({
   placements: Placement[];
   prose: Record<string, AspectProse>;
 }) {
+  const t = useT();
   const rows = RELATIONSHIP_SIGN_PLANETS.map((planet) => {
     const p = placements.find((pl) => pl.planet === planet);
     const entry = p ? prose[compositeInSignKey(planet, p.sign)] : undefined;
@@ -48,7 +53,11 @@ export default function RelationshipSignProse({
       {rows.map(({ p, entry }) => (
         <div key={p.planet} className={styles.prose}>
           <p className={styles.muted}>
-            {label} {PLANET_NAMES[p.planet]} in {SIGN_NAMES[p.sign]}
+            {t("{label} {planet} in {sign}", {
+              label,
+              planet: t(PLANET_NAMES[p.planet]),
+              sign: t(SIGN_NAMES[p.sign]),
+            })}
           </p>
           <Markdown md={entry.bodyMd} />
         </div>

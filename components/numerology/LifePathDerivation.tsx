@@ -1,4 +1,7 @@
+"use client";
+
 import type { LifePathResult } from "@astralsync/numero-core";
+import { useT } from "@/components/i18n/useT";
 import styles from "./numerology.module.css";
 
 function Chain({ start, steps }: { start: number; steps: number[] }) {
@@ -13,22 +16,23 @@ export default function LifePathDerivation({
 }: {
   result: LifePathResult;
 }) {
+  const t = useT();
   return (
     <section className={styles.derivation}>
-      <h3>Life Path — how it was derived</h3>
+      <h3>{t("Life Path — how it was derived")}</h3>
       <div className="tableWrap">
       <table className={styles.table}>
         <thead>
           <tr>
-            <th scope="col">Cycle</th>
-            <th scope="col">Raw</th>
-            <th scope="col">Reduction</th>
+            <th scope="col">{t("Cycle")}</th>
+            <th scope="col">{t("Raw")}</th>
+            <th scope="col">{t("Reduction")}</th>
           </tr>
         </thead>
         <tbody>
           {result.derivation.components.map((c) => (
             <tr key={c.part}>
-              <th scope="row">{c.part}</th>
+              <th scope="row">{t(c.part)}</th>
               <td>{c.raw}</td>
               <td>
                 <Chain start={c.raw} steps={c.steps} />
@@ -42,11 +46,11 @@ export default function LifePathDerivation({
         {result.derivation.components.map((c) => c.reduced).join(" + ")} ={" "}
         {result.derivation.total},{" "}
         <Chain start={result.derivation.total} steps={result.derivation.steps} />
-        {" "}→ <strong>Life Path {result.value}</strong>
+        {" "}→ <strong>{t("Life Path {value}", { value: result.value })}</strong>
         {result.isMaster && (
           <span className={styles.masterNote}>
             {" "}
-            (11, 22 and 33 are master numbers and are never reduced)
+            ({t("11, 22 and 33 are master numbers and are never reduced")})
           </span>
         )}
       </p>

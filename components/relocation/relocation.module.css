@@ -66,6 +66,9 @@
   width: 100%;
   height: auto;
   display: block;
+  /* SVG geometry is physical: under an RTL page, text-anchor start/end
+     would flip and push the labels off their x. */
+  direction: ltr;
   border: 1px solid var(--border);
   border-radius: var(--radius);
   cursor: crosshair;
@@ -195,14 +198,15 @@
 
 .table th,
 .table td {
-  text-align: left;
-  padding: 0.3rem 1rem 0.3rem 0;
+  text-align: start;
+  padding-block: 0.3rem;
+  padding-inline: 0 1rem;
   border-bottom: 1px solid var(--border);
 }
 
 .facts {
   margin: 0;
-  padding-left: 1.1rem;
+  padding-inline-start: 1.1rem;
   display: grid;
   gap: 0.2rem;
 }

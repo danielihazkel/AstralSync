@@ -16,7 +16,7 @@ import {
   type Placement,
   type Planet,
 } from "@astralsync/astro-core";
-import { prisma } from "./db";
+import { prisma } from "@/lib/db";
 import type { TransitQuery } from "./validation";
 import type { StoredChart, WheelChart } from "./view-types";
 

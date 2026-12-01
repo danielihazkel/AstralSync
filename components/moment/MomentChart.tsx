@@ -13,7 +13,21 @@ import { lunarMansion } from "@/lib/lunarMansions";
 import type { HoraryNote } from "@/lib/horary";
 import type { MomentChart as Cast } from "@/lib/momentChart";
 import { momentFromQuery, momentQuery, type MomentPlace } from "@/lib/momentQuery";
+import { useT } from "@/components/i18n/useT";
 import styles from "./moment.module.css";
+
+/** Splice the bold place name into "At {place}" in either word order. */
+function withPlace(text: string, node: React.ReactNode): React.ReactNode {
+  const i = text.indexOf("{place}");
+  if (i === -1) return text;
+  return (
+    <>
+      {text.slice(0, i)}
+      {node}
+      {text.slice(i + "{place}".length)}
+    </>
+  );
+}
 
 /** Minutes east of UTC → "UTC+3", "UTC−4:30". */
 function offsetLabel(minutes: number): string {
@@ -25,6 +39,12 @@ function offsetLabel(minutes: number): string {
 
 type Computed = { cast: Cast; notes: HoraryNote[] } | { error: true };
 
+/** The /chart page's <h1>, in the UI language (the page is a static shell). */
+export function MomentChartTitle() {
+  const t = useT();
+  return <h1>{t("Chart of the moment")}</h1>;
+}
+
 /**
  * The chart of any moment — an event, a question, the sky right now — at a
  * chosen place, with no profile behind it. Everything is computed in the
@@ -33,6 +53,7 @@ type Computed = { cast: Cast; notes: HoraryNote[] } | { error: true };
  * hands it to the onboarding wizard prefilled.
  */
 export default function MomentChart() {
+  const t = useT();
   const searchParams = useSearchParams();
   const [date, setDate] = useState<string | null>(null);
   const [time, setTime] = useState<string | null>(null);
@@ -102,7 +123,7 @@ export default function MomentChart() {
     setTime(now.time);
   }
 
-  if (!ready) return <p className={styles.muted}>Reading the clock…</p>;
+  if (!ready) return <p className={styles.muted}>{t("Reading the clock…")}</p>;
 
   const saveHref =
     date !== null && time !== null && place !== null
@@ -113,7 +134,7 @@ export default function MomentChart() {
     <div className={styles.panel}>
       <div className={styles.controls}>
         <label>
-          Date{" "}
+          {t("Date")}{" "}
           <input
             type="date"
             value={date ?? ""}
@@ -123,7 +144,7 @@ export default function MomentChart() {
           />
         </label>
         <label>
-          Time{" "}
+          {t("Time")}{" "}
           <input
             type="time"
             value={time ?? ""}
@@ -131,7 +152,7 @@ export default function MomentChart() {
           />
         </label>
         <button type="button" onClick={() => void toNow()}>
-          Now
+          {t("Now")}
         </button>
       </div>
 
@@ -144,40 +165,44 @@ export default function MomentChart() {
                 setPlace({ label: city.label, lat: city.lat, lng: city.lng, tzIana: city.tzIana });
                 setPicking(false);
               }}
-              searchLabel="Search a place for the chart"
-              manualLabel="Can’t find the place? Enter coordinates"
+              searchLabel={t("Search a place for the chart")}
+              manualLabel={t("Can’t find the place? Enter coordinates")}
             />
             {place !== null && (
               <button type="button" className={styles.linkButton} onClick={() => setPicking(false)}>
-                Cancel
+                {t("Cancel")}
               </button>
             )}
           </div>
         ) : (
           <p>
-            At <strong>{place.label}</strong>{" "}
+            {withPlace(t("At {place}"), <strong>{place.label}</strong>)}{" "}
             <button type="button" className={styles.linkButton} onClick={() => setPicking(true)}>
-              change place
+              {t("change place")}
             </button>
           </p>
         )}
       </div>
 
       {place === null ? (
-        <p className={styles.muted}>Pick a place to cast the chart — the houses need one.</p>
+        <p className={styles.muted}>
+          {t("Pick a place to cast the chart — the houses need one.")}
+        </p>
       ) : computed === null ? (
-        <p className={styles.muted}>Casting…</p>
+        <p className={styles.muted}>{t("Casting…")}</p>
       ) : "error" in computed ? (
-        <p className={styles.muted}>This moment could not be cast.</p>
+        <p className={styles.muted}>{t("This moment could not be cast.")}</p>
       ) : (
         <>
           <p className={styles.muted}>
-            {computed.cast.utc.toISOString().slice(0, 16).replace("T", " ")} UTC ·{" "}
-            {offsetLabel(computed.cast.offsetMinutes)} at the place
+            {t("{utc} UTC · {offset} at the place", {
+              utc: computed.cast.utc.toISOString().slice(0, 16).replace("T", " "),
+              offset: offsetLabel(computed.cast.offsetMinutes),
+            })}
             {computed.cast.chart.tzWarnings.includes("dst_gap") &&
-              " · that clock time never happened (the clocks went forward); cast for the moment just after"}
+              ` · ${t("that clock time never happened (the clocks went forward); cast for the moment just after")}`}
             {computed.cast.chart.tzWarnings.includes("dst_ambiguous") &&
-              " · that clock time happened twice (the clocks went back); cast for the first"}
+              ` · ${t("that clock time happened twice (the clocks went back); cast for the first")}`}
           </p>
           {(() => {
             const moon = computed.cast.chart.placements.find((p) => p.planet === "moon");
@@ -185,8 +210,15 @@ export default function MomentChart() {
             const m = lunarMansion(moon.longitude);
             return (
               <p className={styles.muted}>
-                Moon in mansion {m.index}, {m.name} ({m.meaning}) — the tradition
-                gives it to {m.goodFor}.
+                {t(
+                  "Moon in mansion {index}, {name} ({meaning}) — the tradition gives it to {goodFor}.",
+                  {
+                    index: m.index,
+                    name: m.name,
+                    meaning: m.meaning,
+                    goodFor: m.goodFor,
+                  },
+                )}
               </p>
             );
           })()}
@@ -197,13 +229,13 @@ export default function MomentChart() {
           />
           <section className={styles.notes} aria-labelledby="considerations">
             <h2 id="considerations" className={styles.notesTitle}>
-              Considerations before judgment
+              {t("Considerations before judgment")}
             </h2>
             {computed.notes.length === 0 ? (
               <p className={styles.muted}>
-                None of the traditional cautions apply: the Ascendant is mid-sign,
-                the Moon is not void or in the via combusta, and Saturn is off the
-                1st–7th axis.
+                {t(
+                  "None of the traditional cautions apply: the Ascendant is mid-sign, the Moon is not void or in the via combusta, and Saturn is off the 1st–7th axis.",
+                )}
               </p>
             ) : (
               <ul>
@@ -213,13 +245,14 @@ export default function MomentChart() {
               </ul>
             )}
             <p className={styles.muted}>
-              The horary tradition&rsquo;s warnings that a chart may be unfit to
-              judge — read them as cautions, not verdicts.
+              {t(
+                "The horary tradition’s warnings that a chart may be unfit to judge — read them as cautions, not verdicts.",
+              )}
             </p>
           </section>
           {saveHref && (
             <p>
-              <Link href={saveHref}>Save this moment as a profile →</Link>
+              <Link href={saveHref}>{t("Save this moment as a profile →")}</Link>
             </p>
           )}
           {date !== null && <DayProfileLinks date={date} />}

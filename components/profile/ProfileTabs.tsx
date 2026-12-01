@@ -34,12 +34,17 @@ const ChartWheel = dynamic(() => import("@/components/chart/ChartWheel"), {
 import type { HebrewBirthday } from "@/components/mazal/MazalPanel";
 import type { NumeroProse } from "@/components/numerology/NumerologyPanel";
 import { parseAtParam } from "@/components/atDate";
+import { useT } from "@/components/i18n/useT";
 import type { LifeArcPeriods } from "@/components/lifeEvents/LifeArc";
 
 // Every tab but the Chart one loads on demand: they used to ship in one
 // ~160 KB chunk on every profile page, whichever tab was open. A server
 // render of a deep-linked tab still includes it (dynamic keeps SSR).
-const panelLoading = () => <p className={styles.panelLoading}>Loading…</p>;
+function PanelLoading() {
+  const t = useT();
+  return <p className={styles.panelLoading}>{t("Loading…")}</p>;
+}
+const panelLoading = () => <PanelLoading />;
 const ForecastPanel = dynamic(() => import("@/components/forecast/ForecastPanel"), {
   loading: panelLoading,
 });
@@ -127,11 +132,12 @@ export default function ProfileTabs({
   // refetch, and useSearchParams re-renders this component. replaceState
   // (not push) keeps tab flips out of the back stack; copying the current
   // params preserves ?version=.
+  const t = useT();
   const searchParams = useSearchParams();
   const tab: Tab = tabFromParam(searchParams.get("tab"));
-  function setTab(t: Tab) {
+  function setTab(next: Tab) {
     const params = new URLSearchParams(searchParams.toString());
-    params.set("tab", paramFromTab(t));
+    params.set("tab", paramFromTab(next));
     window.history.replaceState(null, "", `?${params.toString()}`);
   }
   // ?at=YYYY-MM-DD pins Transits and Cycles to a day — the deep link other
@@ -150,9 +156,9 @@ export default function ProfileTabs({
   const group = groupOf(tab);
   const groupIndex = TAB_GROUPS.indexOf(group);
   const [lastInGroup, setLastInGroup] = useState<Record<string, Tab>>({});
-  function openTab(t: Tab) {
-    setLastInGroup((m) => ({ ...m, [groupOf(t).label]: t }));
-    setTab(t);
+  function openTab(next: Tab) {
+    setLastInGroup((m) => ({ ...m, [groupOf(next).label]: next }));
+    setTab(next);
   }
   const { getTabProps, getPanelProps } = useTabList({
     count: group.tabs.length,
@@ -164,7 +170,7 @@ export default function ProfileTabs({
 
   return (
     <div>
-      <nav aria-label="Profile sections" className={styles.tabGroups}>
+      <nav aria-label={t("Profile sections")} className={styles.tabGroups}>
         {TAB_GROUPS.map((g) => (
           <button
             key={g.label}
@@ -175,18 +181,22 @@ export default function ProfileTabs({
               if (g !== group) openTab(lastInGroup[g.label] ?? g.tabs[0]);
             }}
           >
-            {g.label}
+            {t(g.label)}
           </button>
         ))}
       </nav>
-      <div role="tablist" aria-label={`${group.label} views`} className={styles.tabs}>
-        {group.tabs.map((t, i) => (
+      <div
+        role="tablist"
+        aria-label={t("{section} views", { section: t(group.label) })}
+        className={styles.tabs}
+      >
+        {group.tabs.map((name, i) => (
           <button
-            key={t}
+            key={name}
             {...getTabProps(i)}
-            className={tab === t ? styles.tabActive : styles.tab}
+            className={tab === name ? styles.tabActive : styles.tab}
           >
-            {t}
+            {t(name)}
           </button>
         ))}
       </div>

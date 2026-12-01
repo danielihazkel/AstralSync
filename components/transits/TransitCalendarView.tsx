@@ -21,7 +21,11 @@ import { PLANET_GLYPH_CHARS } from "@/components/chart/glyphs";
 import { buildIcs } from "@/lib/ics";
 import { describeEclipseContacts } from "@/lib/eclipseContacts";
 import { downloadIcs } from "@/components/downloadIcs";
+import { useT } from "@/components/i18n/useT";
+import type { TFunction } from "@/lib/i18n/translate";
+import { formatDate } from "@/lib/i18n/format";
 import { transitMonthIcsEvents } from "./transitIcsEvents";
+import { slotVars, withSlots } from "./slotText";
 import styles from "./transits.module.css";
 
 type State =
@@ -47,63 +51,126 @@ function localDayKey(iso: string): string {
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 }
 
-function timeOf(iso: string): string {
-  return new Date(iso).toLocaleTimeString([], {
+function timeOf(iso: string, t: TFunction): string {
+  return formatDate(t.lang, iso, {
     hour: "2-digit",
     minute: "2-digit",
   });
 }
 
-function eventLine(e: TransitCalendarEvent): React.ReactNode {
+/** "Total solar eclipse at 12°04′ Aries" — one literal key per kind × type. */
+export function eclipseLabel(
+  kind: "solar" | "lunar",
+  type: "total" | "partial" | "annular" | "penumbral",
+  position: string,
+  t: TFunction,
+): string {
+  const vars = { position };
+  if (kind === "solar") {
+    switch (type) {
+      case "total":
+        return t("Total solar eclipse at {position}", vars);
+      case "partial":
+        return t("Partial solar eclipse at {position}", vars);
+      case "annular":
+        return t("Annular solar eclipse at {position}", vars);
+      case "penumbral":
+        return t("Penumbral solar eclipse at {position}", vars);
+    }
+  }
+  switch (type) {
+    case "total":
+      return t("Total lunar eclipse at {position}", vars);
+    case "partial":
+      return t("Partial lunar eclipse at {position}", vars);
+    case "annular":
+      return t("Annular lunar eclipse at {position}", vars);
+    case "penumbral":
+      return t("Penumbral lunar eclipse at {position}", vars);
+  }
+}
+
+function eventLine(e: TransitCalendarEvent, t: TFunction): React.ReactNode {
   switch (e.kind) {
     case "aspect":
       return (
         <>
-          <span className={styles.glyph} aria-hidden="true">
-            {PLANET_GLYPH_CHARS[e.a]}
-          </span>
-          {PLANET_NAMES[e.a]}
-          {e.retrograde && <span className={styles.retro}> ℞</span>}{" "}
-          {ASPECT_NAMES[e.type].toLowerCase()} natal{" "}
-          <span className={styles.glyph} aria-hidden="true">
-            {PLANET_GLYPH_CHARS[e.b]}
-          </span>
-          {PLANET_NAMES[e.b]}
+          {withSlots(
+            t("{a} {aspect} natal {b}", {
+              aspect: t(ASPECT_NAMES[e.type]).toLowerCase(),
+              ...slotVars("a", "b"),
+            }),
+            {
+              a: (
+                <>
+                  <span className={styles.glyph} aria-hidden="true">
+                    {PLANET_GLYPH_CHARS[e.a]}
+                  </span>
+                  {t(PLANET_NAMES[e.a])}
+                  {e.retrograde && <span className={styles.retro}> ℞</span>}
+                </>
+              ),
+              b: (
+                <>
+                  <span className={styles.glyph} aria-hidden="true">
+                    {PLANET_GLYPH_CHARS[e.b]}
+                  </span>
+                  {t(PLANET_NAMES[e.b])}
+                </>
+              ),
+            },
+          )}
           {e.pass.of > 1 && (
             <span className={styles.orb}>
               {" "}
-              (pass {e.pass.n} of {e.pass.of})
+              {t("(pass {n} of {of})", { n: e.pass.n, of: e.pass.of })}
             </span>
           )}
         </>
       );
-    case "ingress":
-      return (
+    case "ingress": {
+      const planet = (
         <>
           <span className={styles.glyph} aria-hidden="true">
             {PLANET_GLYPH_CHARS[e.planet]}
           </span>
-          {PLANET_NAMES[e.planet]}
-          {e.retrograde ? " ℞ re-enters " : " enters "}
-          {SIGN_NAMES[SIGNS[e.signIndex]]}
+          {t(PLANET_NAMES[e.planet])}
         </>
       );
-    case "station":
-      return (
+      const sign = t(SIGN_NAMES[SIGNS[e.signIndex]]);
+      return withSlots(
+        e.retrograde
+          ? t("{planet} ℞ re-enters {sign}", { sign, ...slotVars("planet") })
+          : t("{planet} enters {sign}", { sign, ...slotVars("planet") }),
+        { planet },
+      );
+    }
+    case "station": {
+      const planet = (
         <>
           <span className={styles.glyph} aria-hidden="true">
             {PLANET_GLYPH_CHARS[e.planet]}
           </span>
-          {PLANET_NAMES[e.planet]} stations {e.direction}
+          {t(PLANET_NAMES[e.planet])}
         </>
       );
+      return withSlots(
+        e.direction === "retrograde"
+          ? t("{planet} stations retrograde", slotVars("planet"))
+          : t("{planet} stations direct", slotVars("planet")),
+        { planet },
+      );
+    }
     case "eclipse": {
       const ec = e.eclipse;
-      const label = ec.kind === "solar" ? "solar eclipse" : "lunar eclipse";
       return (
         <>
-          {ec.type[0].toUpperCase() + ec.type.slice(1)} {label} at{" "}
-          {formatDegreeInSign(ec.degreeInSign)} {SIGN_NAMES[ec.sign]}
+          {eclipseLabel(
+            ec.kind,
+            ec.type,
+            `${formatDegreeInSign(ec.degreeInSign)} ${t(SIGN_NAMES[ec.sign])}`,
+            t,
+          )}
           {e.contacts.length > 0 && (
             <strong> — {describeEclipseContacts(e.contacts)}</strong>
           )}
@@ -124,6 +191,7 @@ export default function TransitCalendarView({
 }: {
   profileId: number;
 }) {
+  const t = useT();
   const now = new Date();
   const [year, setYear] = useState(now.getFullYear());
   const [month0, setMonth0] = useState(now.getMonth());
@@ -205,7 +273,12 @@ export default function TransitCalendarView({
     return () => window.removeEventListener(MONTH_SHIFT_EVENT, on);
   });
 
-  const monthLabel = new Date(year, month0, 1).toLocaleDateString([], {
+  const monthLabel = formatDate(t.lang, new Date(year, month0, 1), {
+    month: "long",
+    year: "numeric",
+  });
+  // The .ics export stays English (its event summaries are English too).
+  const icsMonthLabel = formatDate("en", new Date(year, month0, 1), {
     month: "long",
     year: "numeric",
   });
@@ -215,7 +288,10 @@ export default function TransitCalendarView({
       <div className={styles.asOfRow}>
         <h3 className={styles.sectionTitle}>{monthLabel}</h3>
         <span>
-          <button onClick={() => shiftMonth(-1)} aria-label="Previous month">
+          <button
+            onClick={() => shiftMonth(-1)}
+            aria-label={t("Previous month")}
+          >
             ‹
           </button>{" "}
           <button
@@ -224,9 +300,9 @@ export default function TransitCalendarView({
               setMonth0(now.getMonth());
             }}
           >
-            This month
+            {t("This month")}
           </button>{" "}
-          <button onClick={() => shiftMonth(1)} aria-label="Next month">
+          <button onClick={() => shiftMonth(1)} aria-label={t("Next month")}>
             ›
           </button>{" "}
           {state.kind === "data" && state.data.events.length > 0 && (
@@ -234,13 +310,13 @@ export default function TransitCalendarView({
               onClick={() =>
                 downloadIcs(
                   buildIcs(transitMonthIcsEvents(state.data), {
-                    calName: `AstralSync transits — ${monthLabel}`,
+                    calName: `AstralSync transits — ${icsMonthLabel}`,
                   }),
                   `astralsync-transits-${year}-${pad(month0 + 1)}`,
                 )
               }
             >
-              Export .ics
+              {t("Export .ics")}
             </button>
           )}{" "}
           <PrintButton />
@@ -248,21 +324,22 @@ export default function TransitCalendarView({
       </div>
 
       {state.kind === "loading" && (
-        <p className={styles.muted}>Scanning the month’s transits…</p>
+        <p className={styles.muted}>{t("Scanning the month’s transits…")}</p>
       )}
       {state.kind === "offline" && (
         <div className={styles.notice} role="status">
           <p>
-            The transit calendar needs a live connection — it is scanned fresh
-            and never stored.
+            {t(
+              "The transit calendar needs a live connection — it is scanned fresh and never stored.",
+            )}
           </p>
-          <button onClick={() => void load()}>Retry</button>
+          <button onClick={() => void load()}>{t("Retry")}</button>
         </div>
       )}
       {state.kind === "error" && (
         <div className={styles.notice} role="status">
-          <p>Could not scan this month right now.</p>
-          <button onClick={() => void load()}>Retry</button>
+          <p>{t("Could not scan this month right now.")}</p>
+          <button onClick={() => void load()}>{t("Retry")}</button>
         </div>
       )}
 
@@ -291,11 +368,13 @@ function MonthEvents({
   profileId: number;
   noteCounts: Map<string, number>;
 }) {
+  const t = useT();
   if (data.events.length === 0) {
     return (
       <p className={styles.muted}>
-        No exact transit events this month (the transiting Moon is not
-        tracked here).
+        {t(
+          "No exact transit events this month (the transiting Moon is not tracked here).",
+        )}
       </p>
     );
   }
@@ -312,14 +391,15 @@ function MonthEvents({
     <div>
       {data.natal.moonUncertain && (
         <p className={styles.muted}>
-          Events involving the natal Moon are approximate — the birth time is
-          not exact.
+          {t(
+            "Events involving the natal Moon are approximate — the birth time is not exact.",
+          )}
         </p>
       )}
       {[...days.entries()].map(([day, events]) => (
         <section key={day} aria-label={day}>
           <h4 className={styles.sectionTitle}>
-            {new Date(`${day}T12:00:00`).toLocaleDateString([], {
+            {formatDate(t.lang, new Date(`${day}T12:00:00`), {
               weekday: "short",
               month: "short",
               day: "numeric",
@@ -329,20 +409,20 @@ function MonthEvents({
               className={styles.orb}
               title={
                 noteCounts.has(day)
-                  ? "Open this day's journal notes"
-                  : "Write a journal note about this day"
+                  ? t("Open this day's journal notes")
+                  : t("Write a journal note about this day")
               }
             >
               {noteCounts.has(day)
-                ? `✎ ${noteCounts.get(day)} ${noteCounts.get(day) === 1 ? "note" : "notes"}`
-                : "✎ note"}
+                ? t.n(noteCounts.get(day)!, "✎ {count} note", "✎ {count} notes")
+                : t("✎ note")}
             </Link>
           </h4>
           <ul className={styles.aspectList}>
             {events.map((e, i) => (
               <li key={i}>
-                <span className={styles.orb}>{timeOf(e.utc)}</span>{" "}
-                {eventLine(e)}
+                <span className={styles.orb}>{timeOf(e.utc, t)}</span>{" "}
+                {eventLine(e, t)}
               </li>
             ))}
           </ul>

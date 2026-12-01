@@ -9,6 +9,7 @@ import {
 import settingsStyles from "@/components/settings/settings.module.css";
 import listStyles from "@/components/profiles/ProfileList.module.css";
 import { useRefreshView } from "@/components/view/useView";
+import { useT } from "@/components/i18n/useT";
 
 /**
  * The Details tab's tag editor: free-form, comma-separated tags on the
@@ -23,6 +24,7 @@ export default function TagsEditor({
   profileId: number;
   tags: string[];
 }) {
+  const t = useT();
   const refreshView = useRefreshView();
   const [editing, setEditing] = useState(false);
   const [value, setValue] = useState(tags.join(", "));
@@ -32,11 +34,11 @@ export default function TagsEditor({
   async function save() {
     const parsed = parseTagsInput(value);
     if (parsed.length > MAX_TAGS) {
-      setError(`At most ${MAX_TAGS} tags.`);
+      setError(t("At most {max} tags.", { max: MAX_TAGS }));
       return;
     }
-    if (parsed.some((t) => t.length > MAX_TAG_LENGTH)) {
-      setError(`Tags are capped at ${MAX_TAG_LENGTH} characters.`);
+    if (parsed.some((tag) => tag.length > MAX_TAG_LENGTH)) {
+      setError(t("Tags are capped at {max} characters.", { max: MAX_TAG_LENGTH }));
       return;
     }
     setBusy(true);
@@ -48,7 +50,7 @@ export default function TagsEditor({
     }).catch(() => null);
     setBusy(false);
     if (!res?.ok) {
-      setError("Could not save — is the server running?");
+      setError(t("Could not save — is the server running?"));
       return;
     }
     setEditing(false);
@@ -59,12 +61,12 @@ export default function TagsEditor({
     return (
       <p>
         {tags.length === 0 ? (
-          <span className={settingsStyles.note}>No tags. </span>
+          <span className={settingsStyles.note}>{t("No tags.")} </span>
         ) : (
           <span className={listStyles.chips} style={{ display: "inline-flex" }}>
-            {tags.map((t) => (
-              <span key={t} className={listStyles.tagBadge}>
-                #{t}
+            {tags.map((tag) => (
+              <span key={tag} className={listStyles.tagBadge}>
+                #{tag}
               </span>
             ))}{" "}
           </span>
@@ -76,7 +78,7 @@ export default function TagsEditor({
             setEditing(true);
           }}
         >
-          {tags.length === 0 ? "Add tags" : "Edit tags"}
+          {tags.length === 0 ? t("Add tags") : t("Edit tags")}
         </button>
       </p>
     );
@@ -87,19 +89,19 @@ export default function TagsEditor({
       <input
         value={value}
         onChange={(e) => setValue(e.target.value)}
-        placeholder="family, clients, book club…"
-        aria-label="Tags, comma-separated"
+        placeholder={t("family, clients, book club…")}
+        aria-label={t("Tags, comma-separated")}
         style={{ minWidth: "16rem" }}
       />{" "}
       <button className={settingsStyles.reset} onClick={() => void save()} disabled={busy}>
-        {busy ? "Saving…" : "Save"}
+        {busy ? t("Saving…") : t("Save")}
       </button>{" "}
       <button
         className={settingsStyles.reset}
         onClick={() => setEditing(false)}
         disabled={busy}
       >
-        Cancel
+        {t("Cancel")}
       </button>
       {error && (
         <p className={settingsStyles.note} role="alert">
@@ -107,8 +109,9 @@ export default function TagsEditor({
         </p>
       )}
       <p className={settingsStyles.note}>
-        Comma-separated; tags are lowercased and deduplicated. The profile
-        list grows filter chips for them.
+        {t(
+          "Comma-separated; tags are lowercased and deduplicated. The profile list grows filter chips for them.",
+        )}
       </p>
     </div>
   );

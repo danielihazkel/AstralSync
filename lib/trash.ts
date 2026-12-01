@@ -1,5 +1,5 @@
 import { Prisma, type ReadingGenerator } from "@prisma/client";
-import { prisma } from "./db";
+import { prisma } from "@/lib/db";
 import {
   MAX_LIFE_EVENTS_PER_PROFILE,
   type LifeEventPrecision,

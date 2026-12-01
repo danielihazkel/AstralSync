@@ -10,10 +10,8 @@ import DiscardReadingButton from "@/components/profile/DiscardReadingButton";
 import profileStyles from "@/components/profile/profile.module.css";
 import styles from "./synastry.module.css";
 import { useRefreshView } from "@/components/view/useView";
-
-function dateOnly(value: Date | string): string {
-  return new Date(value).toISOString().slice(0, 10);
-}
+import { useT } from "@/components/i18n/useT";
+import { formatDate } from "@/lib/i18n/format";
 
 /**
  * The AI synastry/composite reading at the bottom of the pair page —
@@ -36,6 +34,7 @@ export default function SynastryReadingPanel({
   stale: boolean;
   llmEnabled: boolean;
 }) {
+  const t = useT();
   const refreshView = useRefreshView();
   const [error, setError] = useState<string | null>(null);
   const { busy, streamText, generate: streamGenerate, reset } = useStreamedGeneration();
@@ -60,26 +59,31 @@ export default function SynastryReadingPanel({
     reset();
     setError(
       result.status === 502 || result.errorCode === "llm_unavailable"
-        ? "The language model isn't reachable right now — try again once it's running."
-        : `Could not generate the reading${result.status ? ` (HTTP ${result.status})` : ""}.`,
+        ? t("The language model isn't reachable right now — try again once it's running.")
+        : result.status
+          ? t("Could not generate the reading (HTTP {status}).", { status: result.status })
+          : t("Could not generate the reading."),
     );
   }
 
   if (!llmEnabled && !reading) return null;
 
   return (
-    <section aria-label="AI relationship reading">
-      <h2 className={styles.sectionTitle}>AI relationship reading</h2>
+    <section aria-label={t("AI relationship reading")}>
+      <h2 className={styles.sectionTitle}>{t("AI relationship reading")}</h2>
       {reading ? (
         <>
           <p className={profileStyles.readingSource}>
-            Generated once by {reading.modelName ?? "a local model"} on{" "}
-            {dateOnly(reading.createdAt)} — stored for this pair.
+            {t("Generated once by {model} on {date} — stored for this pair.", {
+              model: reading.modelName ?? t("a local model"),
+              date: formatDate(t.lang, reading.createdAt, { dateStyle: "medium" }),
+            })}
           </p>
           {stale && (
             <p className={profileStyles.staleNote}>
-              One of these charts has changed since this reading was generated
-              — discard and regenerate to reflect the current versions.
+              {t(
+                "One of these charts has changed since this reading was generated — discard and regenerate to reflect the current versions.",
+              )}
             </p>
           )}
           <div className={profileStyles.readingBody} {...textDirection(reading.lang)}>
@@ -104,11 +108,11 @@ export default function SynastryReadingPanel({
           )}
           <div className={profileStyles.actionRow}>
             <button onClick={generate} disabled={busy}>
-              {busy ? "Generating…" : "Generate AI relationship reading"}
+              {busy ? t("Generating…") : t("Generate AI relationship reading")}
             </button>
             <span className={profileStyles.hint}>
               {" "}
-              Stored for this pair until you discard it.
+              {t("Stored for this pair until you discard it.")}
             </span>
             {error && <p className={profileStyles.selectorError}>{error}</p>}
           </div>

@@ -54,7 +54,7 @@
 }
 
 .body ul {
-  padding-left: 1.2rem;
+  padding-inline-start: 1.2rem;
   display: grid;
   gap: 0.3rem;
 }
@@ -145,7 +145,7 @@
 }
 
 .glyph {
-  margin-right: 0.2rem;
+  margin-inline-end: 0.2rem;
 }
 
 .when {
@@ -161,13 +161,13 @@
 
 .dayTable th,
 .dayTable td {
-  text-align: left;
+  text-align: start;
   padding: 0.25rem 0.5rem;
   border-bottom: 1px solid var(--border);
 }
 
 .dayTable td[dir="rtl"] {
-  text-align: right;
+  text-align: start;
 }
 
 @media print {

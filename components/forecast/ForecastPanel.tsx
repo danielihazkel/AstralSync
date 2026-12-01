@@ -3,13 +3,17 @@
 import { useState } from "react";
 import Link from "next/link";
 import ForecastCard, { type ForecastKind } from "./ForecastCard";
+import { useT } from "@/components/i18n/useT";
+import type { TFunction } from "@/lib/i18n/translate";
 import styles from "./forecast.module.css";
 
-const KINDS: { kind: ForecastKind; label: string }[] = [
-  { kind: "day", label: "Day" },
-  { kind: "week", label: "Week" },
-  { kind: "month", label: "Month" },
-];
+const KINDS: ForecastKind[] = ["day", "week", "month"];
+
+function kindLabel(t: TFunction, kind: ForecastKind): string {
+  if (kind === "day") return t("Day");
+  if (kind === "week") return t("Week");
+  return t("Month");
+}
 
 /**
  * The Forecast tab: the day, week or month computed from the ephemeris,
@@ -28,32 +32,32 @@ export default function ForecastPanel({
   llmEnabled: boolean;
   hebrewAvailable: boolean;
 }) {
+  const t = useT();
   const [kind, setKind] = useState<ForecastKind>("day");
 
   return (
     <div className={styles.panel}>
       {!llmEnabled && (
         <p className={styles.notice} role="note">
-          AI forecasts are switched off on this install, so each card shows
-          the period computed from the ephemeris: the Moon&rsquo;s signs, sky
-          events and the strongest contacts to your chart. To add AI-written
-          forecasts, choose a provider and add your API key in{" "}
-          <Link href="/settings#ai">Settings</Link>.
+          {t(
+            "AI forecasts are switched off on this install, so each card shows the period computed from the ephemeris: the Moon’s signs, sky events and the strongest contacts to your chart. To add AI-written forecasts, choose a provider and add your API key in",
+          )}{" "}
+          <Link href="/settings#ai">{t("Settings")}</Link>.
         </p>
       )}
       <div
         className={styles.switcher}
         role="group"
-        aria-label="Forecast period"
+        aria-label={t("Forecast period")}
       >
         {KINDS.map((k) => (
           <button
-            key={k.kind}
-            className={kind === k.kind ? styles.switchActive : styles.switch}
-            aria-pressed={kind === k.kind}
-            onClick={() => setKind(k.kind)}
+            key={k}
+            className={kind === k ? styles.switchActive : styles.switch}
+            aria-pressed={kind === k}
+            onClick={() => setKind(k)}
           >
-            {k.label}
+            {kindLabel(t, k)}
           </button>
         ))}
       </div>
@@ -63,7 +67,7 @@ export default function ForecastPanel({
         mode="western"
         kind={kind}
         llmEnabled={llmEnabled}
-        heading="Western transits"
+        heading={t("Western transits")}
       />
 
       {hebrewAvailable ? (
@@ -73,17 +77,19 @@ export default function ForecastPanel({
             mode="hebrew"
             kind={kind}
             llmEnabled={llmEnabled}
-            heading="Hebrew (Mazal)"
+            heading={t("Hebrew (Mazal)")}
           />
           <p className={styles.muted}>
-            Hebrew dates use the daytime mapping — after sunset the next
-            Hebrew day has already begun.
+            {t(
+              "Hebrew dates use the daytime mapping — after sunset the next Hebrew day has already begun.",
+            )}
           </p>
         </>
       ) : (
         <p className={styles.notice}>
-          This chart version has no Hebrew (Mazal) snapshot, so no Hebrew
-          forecast is available.
+          {t(
+            "This chart version has no Hebrew (Mazal) snapshot, so no Hebrew forecast is available.",
+          )}
         </p>
       )}
     </div>

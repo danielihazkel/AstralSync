@@ -20,6 +20,8 @@ import {
   type ChartView,
 } from "@/lib/chartSettings";
 import { useTabList } from "@/components/useTabList";
+import { useT } from "@/components/i18n/useT";
+import type { TFunction } from "@/lib/i18n/translate";
 import {
   ASPECT_NAMES,
   PLANET_NAMES,
@@ -54,29 +56,33 @@ export interface ChartPoints {
 }
 
 
-function pointAriaLabel(p: PointPlacement): string {
+function pointAriaLabel(p: PointPlacement, t: TFunction): string {
   const parts = [
-    POINT_NAMES[p.point],
-    `${formatDegreeInSign(p.degreeInSign)} ${SIGN_NAMES[p.sign]}`,
+    t(POINT_NAMES[p.point]),
+    `${formatDegreeInSign(p.degreeInSign)} ${t(SIGN_NAMES[p.sign])}`,
   ];
-  if (p.house !== null) parts.push(`house ${p.house}`);
-  if (p.retrograde) parts.push("retrograde");
+  if (p.house !== null) parts.push(t("house {n}", { n: p.house }));
+  if (p.retrograde) parts.push(t("retrograde"));
   return parts.join(", ");
 }
 
-function planetAriaLabel(chart: WheelChart, planet: Planet): string {
+function planetAriaLabel(
+  chart: WheelChart,
+  planet: Planet,
+  t: TFunction,
+): string {
   const p = chart.placements.find((pl) => pl.planet === planet)!;
   const parts = [
-    PLANET_NAMES[p.planet],
-    `${formatDegreeInSign(p.degreeInSign)} ${SIGN_NAMES[p.sign]}`,
+    t(PLANET_NAMES[p.planet]),
+    `${formatDegreeInSign(p.degreeInSign)} ${t(SIGN_NAMES[p.sign])}`,
   ];
-  if (p.house !== null) parts.push(`house ${p.house}`);
-  if (p.retrograde) parts.push("retrograde");
+  if (p.house !== null) parts.push(t("house {n}", { n: p.house }));
+  if (p.retrograde) parts.push(t("retrograde"));
   if (
     p.planet === "moon" &&
     chart.uncertainties.some((u) => u.field === "moon_sign")
   ) {
-    parts.push("sign uncertain");
+    parts.push(t("sign uncertain"));
   }
   return parts.join(", ");
 }
@@ -122,6 +128,7 @@ export default function ChartWheel({
    *  because it renders its own tables. */
   viewOverride?: "wheel";
 }) {
+  const t = useT();
   // Preferences load after mount (localStorage is unavailable during SSR);
   // the pre-hydration frame renders the defaults.
   const [showPoints, setShowPoints] = useState(true);
@@ -260,10 +267,10 @@ export default function ChartWheel({
           <div
             className={styles.viewSwitch}
             role="tablist"
-            aria-label="Chart display"
+            aria-label={t("Chart display")}
           >
-            <button {...viewTabs.getTabProps(0)}>Wheel</button>
-            <button {...viewTabs.getTabProps(1)}>Table</button>
+            <button {...viewTabs.getTabProps(0)}>{t("Wheel")}</button>
+            <button {...viewTabs.getTabProps(1)}>{t("Table")}</button>
           </div>
         )}
         {view === "table" ? (
@@ -296,8 +303,8 @@ export default function ChartWheel({
           {...svgA11y}
           aria-label={
             chart.isSolarChart
-              ? "Solar chart wheel (no houses — birth time unknown)"
-              : "Natal chart wheel"
+              ? t("Solar chart wheel (no houses — birth time unknown)")
+              : t("Natal chart wheel")
           }
         >
           {/* Sign ring */}
@@ -310,7 +317,7 @@ export default function ChartWheel({
           ))}
           {layout.signs.map((s) => (
             <g key={`label-${s.sign}`}>
-              <title>{SIGN_NAMES[s.sign]}</title>
+              <title>{t(SIGN_NAMES[s.sign])}</title>
               <Glyph
                 char={SIGN_GLYPH_CHARS[s.sign]}
                 x={s.labelPoint.x}
@@ -341,7 +348,7 @@ export default function ChartWheel({
                 dominantBaseline="central"
               >
                 {h.house}
-                {housesUncertain && <title>House placements uncertain</title>}
+                {housesUncertain && <title>{t("House placements uncertain")}</title>}
               </text>
             </g>
           ))}
@@ -372,7 +379,7 @@ export default function ChartWheel({
                 dominantBaseline="central"
               >
                 ASC
-                {ascUncertain && <title>Ascendant uncertain</title>}
+                {ascUncertain && <title>{t("Ascendant uncertain")}</title>}
               </text>
               {ascUncertain && (
                 <circle
@@ -416,7 +423,12 @@ export default function ChartWheel({
               opacity={selection ? 0.12 : 0.55}
             >
               <title>
-                {`${PLANET_NAMES[a.a]} ${ASPECT_NAMES[a.type].toLowerCase()} ${PLANET_NAMES[a.b]}, orb ${a.orb.toFixed(1)}°`}
+                {t("{a} {aspect} {b}, orb {orb}°", {
+                  a: t(PLANET_NAMES[a.a]),
+                  aspect: t(ASPECT_NAMES[a.type]).toLowerCase(),
+                  b: t(PLANET_NAMES[a.b]),
+                  orb: a.orb.toFixed(1),
+                })}
               </title>
             </line>
           ))}
@@ -443,7 +455,12 @@ export default function ChartWheel({
                 strokeWidth={10}
                 role="button"
                 tabIndex={0}
-                aria-label={`${PLANET_NAMES[a.a]} ${ASPECT_NAMES[a.type].toLowerCase()} ${PLANET_NAMES[a.b]}, orb ${a.orb.toFixed(1)} degrees`}
+                aria-label={t("{a} {aspect} {b}, orb {orb} degrees", {
+                  a: t(PLANET_NAMES[a.a]),
+                  aspect: t(ASPECT_NAMES[a.type]).toLowerCase(),
+                  b: t(PLANET_NAMES[a.b]),
+                  orb: a.orb.toFixed(1),
+                })}
                 className={styles.hit}
                 onMouseEnter={() => setHovered({ kind: "aspect", index: i })}
                 onMouseLeave={() => setHovered(null)}
@@ -473,7 +490,7 @@ export default function ChartWheel({
                 <g
                   role="button"
                   tabIndex={0}
-                  aria-label={pointAriaLabel(placement)}
+                  aria-label={pointAriaLabel(placement, t)}
                   className={styles.planet}
                   opacity={
                     !selection ||
@@ -539,7 +556,7 @@ export default function ChartWheel({
               key={p.planet}
               role="button"
               tabIndex={0}
-              aria-label={planetAriaLabel(chart, p.planet)}
+              aria-label={planetAriaLabel(chart, p.planet, t)}
               className={styles.planet}
               opacity={isPlanetActive(p.planet) ? 1 : 0.35}
               onMouseEnter={() =>
@@ -610,12 +627,12 @@ export default function ChartWheel({
                   }
                 }}
               />{" "}
-              Points (nodes, Lilith, the lots)
+              {t("Points (nodes, Lilith, the lots)")}
             </label>
             )}
             {points && showPoints && (
               <label>
-                Node:{" "}
+                {t("Node:")}{" "}
                 <select
                   value={nodeVariant}
                   onChange={(e) => {
@@ -629,8 +646,8 @@ export default function ChartWheel({
                     });
                   }}
                 >
-                  <option value="true">True</option>
-                  <option value="mean">Mean</option>
+                  <option value="true">{t("True")}</option>
+                  <option value="mean">{t("Mean")}</option>
                 </select>
               </label>
             )}
@@ -649,7 +666,7 @@ export default function ChartWheel({
                     });
                   }}
                 />{" "}
-                Minor aspects ({minorAspects.length})
+                {t("Minor aspects ({count})", { count: minorAspects.length })}
               </label>
             )}
           </div>
@@ -661,7 +678,9 @@ export default function ChartWheel({
 
         {chart.houses?.fallbackApplied && (
           <p className={styles.fallbackChip}>
-            Whole Sign houses shown — Placidus is undefined at this latitude.
+            {t(
+              "Whole Sign houses shown — Placidus is undefined at this latitude.",
+            )}
           </p>
         )}
         {chart.isSolarChart && <SolarChartNotice chart={chart} />}

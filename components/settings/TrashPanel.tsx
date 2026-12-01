@@ -5,6 +5,9 @@ import { useCallback, useEffect, useState } from "react";
 import type { TrashData } from "@/lib/trash";
 import { formatBirthDate } from "@/components/format";
 import { formatEventDate } from "@/lib/lifeEventMeta";
+import { useT } from "@/components/i18n/useT";
+import { formatDateTime } from "@/lib/i18n/format";
+import type { UiLanguage } from "@/lib/appSettingsMeta";
 import styles from "./settings.module.css";
 import { useRefreshView } from "@/components/view/useView";
 
@@ -20,8 +23,8 @@ const GENERATOR_LABEL: Record<string, string> = {
   template: "reading",
 };
 
-function when(iso: string): string {
-  return new Date(iso).toLocaleDateString(undefined, {
+function when(iso: string, lang: UiLanguage): string {
+  return formatDateTime(lang, iso, {
     month: "short",
     day: "numeric",
     hour: "2-digit",
@@ -36,6 +39,7 @@ function when(iso: string): string {
  * the app.
  */
 export default function TrashPanel() {
+  const t = useT();
   const refreshView = useRefreshView();
   const [state, setState] = useState<State>({ kind: "loading" });
   const [busyKey, setBusyKey] = useState<string | null>(null);
@@ -71,7 +75,7 @@ export default function TrashPanel() {
     }).catch(() => null);
     setBusyKey(null);
     if (!res) {
-      setNotice("Could not reach the server.");
+      setNotice(t("Could not reach the server."));
       return;
     }
     if (res.status === 409) {
@@ -80,13 +84,17 @@ export default function TrashPanel() {
       };
       setNotice(
         error === "event_limit"
-          ? "That profile has reached the life-event limit — delete an event there first to restore this one."
-          : "A new reading has been generated for that chart version since — discard it first to restore this one.",
+          ? t(
+              "That profile has reached the life-event limit — delete an event there first to restore this one.",
+            )
+          : t(
+              "A new reading has been generated for that chart version since — discard it first to restore this one.",
+            ),
       );
       return;
     }
     if (!res.ok && res.status !== 404) {
-      setNotice("That didn't work — try again.");
+      setNotice(t("That didn't work — try again."));
       return;
     }
     await load();
@@ -101,21 +109,21 @@ export default function TrashPanel() {
     setBusyKey(null);
     setConfirmEmpty(false);
     if (!res?.ok) {
-      setNotice("Could not empty the Trash.");
+      setNotice(t("Could not empty the Trash."));
       return;
     }
     await load();
   }
 
   if (state.kind === "loading") {
-    return <p className={styles.note}>Loading the Trash…</p>;
+    return <p className={styles.note}>{t("Loading the Trash…")}</p>;
   }
   if (state.kind === "error") {
     return (
       <p className={styles.note}>
-        Could not load the Trash.{" "}
+        {t("Could not load the Trash.")}{" "}
         <button className={styles.reset} onClick={() => void load()}>
-          Retry
+          {t("Retry")}
         </button>
       </p>
     );
@@ -129,9 +137,9 @@ export default function TrashPanel() {
   if (total === 0) {
     return (
       <p className={styles.note}>
-        The Trash is empty. Deleted profiles, notes, life events and
-        discarded AI readings wait here until you restore them or delete
-        them for good.
+        {t(
+          "The Trash is empty. Deleted profiles, notes, life events and discarded AI readings wait here until you restore them or delete them for good.",
+        )}
       </p>
     );
   }
@@ -154,14 +162,14 @@ export default function TrashPanel() {
           onClick={() => void act("restore", kind, id)}
           disabled={busyKey !== null}
         >
-          Restore
+          {t("Restore")}
         </button>
         <button
           className={styles.danger}
           onClick={() => void act("purge", kind, id)}
           disabled={busyKey !== null}
         >
-          Delete forever
+          {t("Delete forever")}
         </button>
       </span>
     </li>
@@ -176,7 +184,7 @@ export default function TrashPanel() {
       )}
       {profiles.length > 0 && (
         <>
-          <h3 className={styles.trashGroup}>Profiles</h3>
+          <h3 className={styles.trashGroup}>{t("Profiles")}</h3>
           <ul className={styles.trashList}>
             {profiles.map((p) =>
               row(
@@ -184,7 +192,10 @@ export default function TrashPanel() {
                 "profile",
                 p.id,
                 <strong>{p.displayName}</strong>,
-                `· born ${formatBirthDate(p.birthDate)} · deleted ${when(p.deletedAt)}`,
+                t("· born {date} · deleted {when}", {
+                  date: formatBirthDate(p.birthDate, t.lang),
+                  when: when(p.deletedAt, t.lang),
+                }),
               ),
             )}
           </ul>
@@ -192,7 +203,7 @@ export default function TrashPanel() {
       )}
       {journalEntries.length > 0 && (
         <>
-          <h3 className={styles.trashGroup}>Journal notes</h3>
+          <h3 className={styles.trashGroup}>{t("Journal notes")}</h3>
           <ul className={styles.trashList}>
             {journalEntries.map((e) =>
               row(
@@ -203,9 +214,9 @@ export default function TrashPanel() {
                   <Link href={`/profile?id=${e.profileId}&tab=journal`}>
                     {e.displayName}
                   </Link>
-                  , {formatBirthDate(e.entryDate)}: <em>{e.excerpt}</em>
+                  , {formatBirthDate(e.entryDate, t.lang)}: <em>{e.excerpt}</em>
                 </>,
-                `· deleted ${when(e.deletedAt)}`,
+                t("· deleted {when}", { when: when(e.deletedAt, t.lang) }),
               ),
             )}
           </ul>
@@ -213,7 +224,7 @@ export default function TrashPanel() {
       )}
       {lifeEvents.length > 0 && (
         <>
-          <h3 className={styles.trashGroup}>Life events</h3>
+          <h3 className={styles.trashGroup}>{t("Life events")}</h3>
           <ul className={styles.trashList}>
             {lifeEvents.map((e) =>
               row(
@@ -224,10 +235,10 @@ export default function TrashPanel() {
                   <Link href={`/profile?id=${e.profileId}&tab=life-events`}>
                     {e.displayName}
                   </Link>
-                  , {formatEventDate(e.eventDate, e.precision)}:{" "}
+                  , {formatEventDate(e.eventDate, e.precision, t.lang)}:{" "}
                   <em>{e.title}</em>
                 </>,
-                `· deleted ${when(e.deletedAt)}`,
+                t("· deleted {when}", { when: when(e.deletedAt, t.lang) }),
               ),
             )}
           </ul>
@@ -235,7 +246,7 @@ export default function TrashPanel() {
       )}
       {readings.length > 0 && (
         <>
-          <h3 className={styles.trashGroup}>Discarded AI readings</h3>
+          <h3 className={styles.trashGroup}>{t("Discarded AI readings")}</h3>
           <ul className={styles.trashList}>
             {readings.map((r) =>
               row(
@@ -246,10 +257,11 @@ export default function TrashPanel() {
                   <Link href={`/profile?id=${r.profileId}&version=${r.version}`}>
                     {r.displayName}
                   </Link>{" "}
-                  v{r.version} {GENERATOR_LABEL[r.generator] ?? r.generator}:{" "}
+                  v{r.version}{" "}
+                  {GENERATOR_LABEL[r.generator] ? t(GENERATOR_LABEL[r.generator]) : r.generator}:{" "}
                   <em>{r.excerpt}</em>
                 </>,
-                `· discarded ${when(r.discardedAt)}`,
+                t("· discarded {when}", { when: when(r.discardedAt, t.lang) }),
               ),
             )}
           </ul>
@@ -258,21 +270,25 @@ export default function TrashPanel() {
       <p className={styles.note}>
         {confirmEmpty ? (
           <>
-            Delete all {total} items forever?{" "}
+            {t.n(
+              total,
+              "Delete the {count} item forever?",
+              "Delete all {count} items forever?",
+            )}{" "}
             <button
               className={styles.danger}
               onClick={() => void empty()}
               disabled={busyKey !== null}
             >
-              {busyKey === "empty" ? "Emptying…" : "Empty trash"}
+              {busyKey === "empty" ? t("Emptying…") : t("Empty trash")}
             </button>{" "}
             <button className={styles.reset} onClick={() => setConfirmEmpty(false)}>
-              Cancel
+              {t("Cancel")}
             </button>
           </>
         ) : (
           <button className={styles.reset} onClick={() => setConfirmEmpty(true)}>
-            Empty trash
+            {t("Empty trash")}
           </button>
         )}
       </p>

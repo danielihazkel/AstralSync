@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { PLANET_NAMES, POINT_NAMES, SIGN_NAMES } from "@/components/format";
+import { PLANET_NAMES, POINT_NAMES, SIGN_NAMES, ordinalHouse } from "@/components/format";
 import {
   LIFE_EVENT_CATEGORY_LABELS,
   formatEventDate,
@@ -17,6 +17,8 @@ import {
   type ArcBand,
   type ArcEvent,
 } from "@/lib/lifeArc";
+import { useT } from "@/components/i18n/useT";
+import type { TFunction } from "@/lib/i18n/translate";
 import styles from "./lifeArc.module.css";
 
 /**
@@ -33,19 +35,18 @@ import styles from "./lifeArc.module.css";
  * All arithmetic lives in lib/lifeArc (pure, unit-tested); this renders it.
  */
 
-const ORDINAL = [
-  "1st", "2nd", "3rd", "4th", "5th", "6th",
-  "7th", "8th", "9th", "10th", "11th", "12th",
-];
+/** Which technique a row shows — the label is display text, this is logic. */
+type RowKind = "releasing" | "firdaria" | "profection" | "pinnacle" | "personal";
 
-function lordName(lord: string): string {
-  return lord === "north_node" || lord === "south_node"
-    ? POINT_NAMES[lord]
-    : (PLANET_NAMES[lord as keyof typeof PLANET_NAMES] ?? lord);
+function lordName(t: TFunction, lord: string): string {
+  if (lord === "north_node" || lord === "south_node") return t(POINT_NAMES[lord]);
+  const name = PLANET_NAMES[lord as keyof typeof PLANET_NAMES];
+  return name ? t(name) : lord;
 }
 
-function signName(sign: string): string {
-  return SIGN_NAMES[sign as keyof typeof SIGN_NAMES] ?? sign;
+function signName(t: TFunction, sign: string): string {
+  const name = SIGN_NAMES[sign as keyof typeof SIGN_NAMES];
+  return name ? t(name) : sign;
 }
 
 export interface LifeArcPeriods {
@@ -75,6 +76,7 @@ export default function LifeArc({
    *  Ascendant, so the arc degrades to events on a bare timeline. */
   periods: LifeArcPeriods | null;
 }) {
+  const t = useT();
   const [active, setActive] = useState<number | null>(null);
 
   const model = useMemo(() => {
@@ -110,26 +112,40 @@ export default function LifeArc({
   const pct = (n: number) => `${(n * 100).toFixed(3)}%`;
   const activeEvent = model.events.find((e) => e.id === active) ?? null;
 
-  const rows: { label: string; hint: string; bands: typeof model.releasing }[] = [
+  const rows: {
+    kind: RowKind;
+    label: string;
+    hint: string;
+    bands: typeof model.releasing;
+  }[] = [
     {
-      label: "Releasing (Fortune)",
-      hint: "Zodiacal releasing from the Lot of Fortune — general periods",
+      kind: "releasing",
+      label: t("Releasing (Fortune)"),
+      hint: t("Zodiacal releasing from the Lot of Fortune — general periods"),
       bands: model.releasing,
     },
-    { label: "Firdaria", hint: "Persian time-lords, the 75-year wheel", bands: model.firdaria },
     {
-      label: "Profection",
-      hint: "Annual profection — the house the year counts to",
+      kind: "firdaria",
+      label: t("Firdaria"),
+      hint: t("Persian time-lords, the 75-year wheel"),
+      bands: model.firdaria,
+    },
+    {
+      kind: "profection",
+      label: t("Profection"),
+      hint: t("Annual profection — the house the year counts to"),
       bands: model.profections,
     },
     {
-      label: "Pinnacle",
-      hint: "Numerology pinnacles — the four long chapters, with their challenges",
+      kind: "pinnacle",
+      label: t("Pinnacle"),
+      hint: t("Numerology pinnacles — the four long chapters, with their challenges"),
       bands: model.pinnacles,
     },
     {
-      label: "Personal year",
-      hint: "Numerology personal years — the nine-year cycle, January to January",
+      kind: "personal",
+      label: t("Personal year"),
+      hint: t("Numerology personal years — the nine-year cycle, January to January"),
       bands: model.personalYears,
     },
   ];
@@ -138,9 +154,9 @@ export default function LifeArc({
     <div className={styles.arc}>
       {!periods && (
         <p className={styles.muted}>
-          This is a solar chart, so there is no Ascendant to profect from and
-          no lots to release from — the arc shows your events against the
-          numerology cycles, which need only the birth date.
+          {t(
+            "This is a solar chart, so there is no Ascendant to profect from and no lots to release from — the arc shows your events against the numerology cycles, which need only the birth date.",
+          )}
         </p>
       )}
 
@@ -155,7 +171,7 @@ export default function LifeArc({
       {rows.map(
         (row) =>
           row.bands.length > 0 && (
-            <div className={styles.row} key={row.label}>
+            <div className={styles.row} key={row.kind}>
               <span className={styles.rowLabel} title={row.hint}>
                 {row.label}
               </span>
@@ -171,10 +187,10 @@ export default function LifeArc({
                       .filter(Boolean)
                       .join(" ")}
                     style={{ left: pct(b.x), width: pct(b.width) }}
-                    title={bandTitle(row.label, b)}
+                    title={bandTitle(t, row.kind, b)}
                   >
                     <span className={styles.bandText}>
-                      {bandShort(row.label, b)}
+                      {bandShort(t, row.kind, b)}
                     </span>
                   </span>
                 ))}
@@ -184,7 +200,7 @@ export default function LifeArc({
       )}
 
       <div className={styles.row}>
-        <span className={styles.rowLabel}>Your events</span>
+        <span className={styles.rowLabel}>{t("Your events")}</span>
         <div className={styles.track}>
           {model.events.map((e) => (
             <button
@@ -197,7 +213,7 @@ export default function LifeArc({
               onClick={() => setActive((v) => (v === e.id ? null : e.id))}
             >
               <span className={styles.srOnly}>
-                <bdi>{e.title}</bdi>, {formatEventDate(e.eventDate, e.precision)}
+                <bdi>{e.title}</bdi>, {formatEventDate(e.eventDate, e.precision, t.lang)}
               </span>
             </button>
           ))}
@@ -208,40 +224,59 @@ export default function LifeArc({
         {activeEvent ? (
           <>
             <strong>{activeEvent.title}</strong> ·{" "}
-            {formatEventDate(activeEvent.eventDate, activeEvent.precision)} ·{" "}
-            {LIFE_EVENT_CATEGORY_LABELS[activeEvent.category]}
+            {formatEventDate(activeEvent.eventDate, activeEvent.precision, t.lang)} ·{" "}
+            {t(LIFE_EVENT_CATEGORY_LABELS[activeEvent.category])}
           </>
         ) : (
-          "Select a pin to name the event. Hover a band for its period."
+          t("Select a pin to name the event. Hover a band for its period.")
         )}
       </p>
     </div>
   );
 }
 
-function bandShort(rowLabel: string, b: ArcBand): string {
-  if (rowLabel === "Profection" || rowLabel === "Personal year") return b.key;
-  if (rowLabel === "Pinnacle") return `${b.key} · c${b.lord}`;
-  if (rowLabel === "Firdaria") return lordName(b.key);
-  return signName(b.key);
+function bandShort(t: TFunction, kind: RowKind, b: ArcBand): string {
+  if (kind === "profection" || kind === "personal") return b.key;
+  if (kind === "pinnacle") {
+    return t("{pinnacle} · c{challenge}", { pinnacle: b.key, challenge: b.lord ?? "" });
+  }
+  if (kind === "firdaria") return lordName(t, b.key);
+  return signName(t, b.key);
 }
 
-function bandTitle(rowLabel: string, b: ArcBand): string {
+function bandTitle(t: TFunction, kind: RowKind, b: ArcBand): string {
   const span = `${new Date(b.startUtc).getUTCFullYear()}–${new Date(b.endUtc).getUTCFullYear()}`;
-  if (rowLabel === "Profection") {
-    return `${ORDINAL[Number(b.key) - 1]}-house profection year (${span})`;
+  if (kind === "profection") {
+    return t("{house}-house profection year ({span})", {
+      house: ordinalHouse(Number(b.key), t.lang),
+      span,
+    });
   }
-  if (rowLabel === "Firdaria") {
-    return `${lordName(b.key)} firdaria period (${span})`;
+  if (kind === "firdaria") {
+    return t("{lord} firdaria period ({span})", { lord: lordName(t, b.key), span });
   }
-  if (rowLabel === "Pinnacle") {
-    return `Pinnacle ${b.key}, challenge ${b.lord} (${span})`;
+  if (kind === "pinnacle") {
+    return t("Pinnacle {pinnacle}, challenge {challenge} ({span})", {
+      pinnacle: b.key,
+      challenge: b.lord ?? "",
+      span,
+    });
   }
-  if (rowLabel === "Personal year") {
-    return `Personal year ${b.key} (${new Date(b.startUtc).getUTCFullYear()})`;
+  if (kind === "personal") {
+    return t("Personal year {number} ({year})", {
+      number: b.key,
+      year: new Date(b.startUtc).getUTCFullYear(),
+    });
   }
-  const marks = [b.peak ? "peak period" : null, b.loosedBond ? "loosed the bond" : null]
+  const marks = [b.peak ? t("peak period") : null, b.loosedBond ? t("loosed the bond") : null]
     .filter(Boolean)
     .join(", ");
-  return `Releasing in ${signName(b.key)}${b.lord ? `, ruled by ${lordName(b.lord)}` : ""} (${span})${marks ? ` — ${marks}` : ""}`;
+  const base = b.lord
+    ? t("Releasing in {sign}, ruled by {lord} ({span})", {
+        sign: signName(t, b.key),
+        lord: lordName(t, b.lord),
+        span,
+      })
+    : t("Releasing in {sign} ({span})", { sign: signName(t, b.key), span });
+  return marks ? `${base} — ${marks}` : base;
 }

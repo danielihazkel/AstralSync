@@ -11,6 +11,7 @@ import {
 import type { RelationshipView } from "@/lib/relationships";
 import styles from "./synastry.module.css";
 import { useRefreshView } from "@/components/view/useView";
+import { useT } from "@/components/i18n/useT";
 
 /**
  * "Save this pair" on the synastry page: label the comparison as a
@@ -27,6 +28,7 @@ export default function SaveRelationshipPanel({
   b: number;
   existing: RelationshipView | null;
 }) {
+  const t = useT();
   const refreshView = useRefreshView();
   const [open, setOpen] = useState(false);
   const [kind, setKind] = useState<RelationshipKind>(existing?.kind ?? "partner");
@@ -45,7 +47,7 @@ export default function SaveRelationshipPanel({
     }).catch(() => null);
     setBusy(false);
     if (!res?.ok) {
-      setError("Could not save — is the server running?");
+      setError(t("Could not save — is the server running?"));
       return;
     }
     setOpen(false);
@@ -61,7 +63,7 @@ export default function SaveRelationshipPanel({
     }).catch(() => null);
     setBusy(false);
     if (!res?.ok) {
-      setError("Could not remove — is the server running?");
+      setError(t("Could not remove — is the server running?"));
       return;
     }
     refreshView();
@@ -73,7 +75,7 @@ export default function SaveRelationshipPanel({
         {existing ? (
           <>
             <span className={styles.tag}>
-              {RELATIONSHIP_KIND_LABELS[existing.kind]}
+              {t(RELATIONSHIP_KIND_LABELS[existing.kind])}
             </span>{" "}
             {existing.label && <strong>“{existing.label}” </strong>}
             {existing.note && (
@@ -84,19 +86,19 @@ export default function SaveRelationshipPanel({
               onClick={() => setOpen(true)}
               disabled={busy}
             >
-              Edit
+              {t("Edit")}
             </button>{" "}
             <button
               className={styles.relLink}
               onClick={() => void remove()}
               disabled={busy}
             >
-              Remove
+              {t("Remove")}
             </button>
           </>
         ) : (
           <button className={styles.relLink} onClick={() => setOpen(true)}>
-            Save this pair as a relationship…
+            {t("Save this pair as a relationship…")}
           </button>
         )}
         {error && <span className={styles.muted}> {error}</span>}
@@ -105,44 +107,44 @@ export default function SaveRelationshipPanel({
   }
 
   return (
-    <div className={styles.relForm} role="group" aria-label="Save relationship">
+    <div className={styles.relForm} role="group" aria-label={t("Save relationship")}>
       <label>
-        Kind{" "}
+        {t("Kind")}{" "}
         <select
           value={kind}
           onChange={(e) => setKind(e.target.value as RelationshipKind)}
         >
           {RELATIONSHIP_KINDS.map((k) => (
             <option key={k} value={k}>
-              {RELATIONSHIP_KIND_LABELS[k]}
+              {t(RELATIONSHIP_KIND_LABELS[k])}
             </option>
           ))}
         </select>
       </label>
       <label>
-        Label{" "}
+        {t("Label")}{" "}
         <input
           value={label}
           maxLength={MAX_RELATIONSHIP_LABEL}
           onChange={(e) => setLabel(e.target.value)}
-          placeholder="optional — “us”, “my parents”…"
+          placeholder={t("optional — “us”, “my parents”…")}
         />
       </label>
       <label>
-        Note{" "}
+        {t("Note")}{" "}
         <input
           value={note}
           maxLength={MAX_RELATIONSHIP_NOTE}
           onChange={(e) => setNote(e.target.value)}
-          placeholder="optional"
+          placeholder={t("optional")}
         />
       </label>
       <span>
         <button onClick={() => void save()} disabled={busy}>
-          {busy ? "Saving…" : "Save"}
+          {busy ? t("Saving…") : t("Save")}
         </button>{" "}
         <button onClick={() => setOpen(false)} disabled={busy}>
-          Cancel
+          {t("Cancel")}
         </button>
       </span>
       {error && <span className={styles.muted}>{error}</span>}

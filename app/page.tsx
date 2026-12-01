@@ -9,12 +9,14 @@ import TodayDashboard from "@/components/today/TodayDashboard";
 import { useView } from "@/components/view/useView";
 import ViewShell from "@/components/view/ViewShell";
 import type { HomePageData } from "@/lib/views/homePage";
+import { useT } from "@/components/i18n/useT";
 import styles from "./page.module.css";
 
 export default function Home() {
+  const t = useT();
   const { state, refresh } = useView<HomePageData>("/api/views/home");
   return (
-    <ViewShell state={state} refresh={refresh} title={() => "Profiles"}>
+    <ViewShell state={state} refresh={refresh} title={() => t("Profiles")}>
       {(d) => <HomeBody d={d} />}
     </ViewShell>
   );
@@ -24,13 +26,15 @@ function HomeBody({ d }: { d: HomePageData }) {
   // The loader keeps listProfiles()' order: the primary profile first, so
   // every consumer below inherits "me first" for free.
   const { profiles, primaryId } = d;
+  const t = useT();
 
   return (
     <main>
-      <h1>Profiles</h1>
+      <h1>{t("Profiles")}</h1>
       <p className={styles.tagline}>
-        Natal charts and numerology — computed once, stored forever, fully
-        offline.
+        {t(
+          "Natal charts and numerology — computed once, stored forever, fully offline.",
+        )}
       </p>
 
       {profiles.length > 0 && <BackupReminder />}
@@ -47,12 +51,14 @@ function HomeBody({ d }: { d: HomePageData }) {
         <div className={styles.empty}>
           <EmptyState
             glyph="✶"
-            title="No charts yet"
-            hint="Birth data goes in once — the chart, numerology and Mazal snapshots are computed at creation and stored locally forever."
-            action={{ href: "/onboarding", label: "Create your first chart" }}
+            title={t("No charts yet")}
+            hint={t(
+              "Birth data goes in once — the chart, numerology and Mazal snapshots are computed at creation and stored locally forever.",
+            )}
+            action={{ href: "/onboarding", label: t("Create your first chart") }}
           />
           <p className={styles.tagline}>
-            Have an export file? <ImportProfileButton />
+            {t("Have an export file?")} <ImportProfileButton />
           </p>
         </div>
       ) : (
@@ -76,7 +82,7 @@ function HomeBody({ d }: { d: HomePageData }) {
 
       {profiles.length > 0 && (
         <p className={styles.tagline} style={{ marginTop: "2rem" }}>
-          Restore a profile from an export file: <ImportProfileButton />
+          {t("Restore a profile from an export file:")} <ImportProfileButton />
         </p>
       )}
     </main>

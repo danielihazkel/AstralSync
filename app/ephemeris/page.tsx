@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
-import EphemerisTable from "@/components/ephemeris/EphemerisTable";
+import EphemerisTable, {
+  EphemerisTitle,
+} from "@/components/ephemeris/EphemerisTable";
 
 export const metadata: Metadata = {
   title: "Ephemeris",
@@ -15,7 +17,7 @@ export const metadata: Metadata = {
 export default function EphemerisPage() {
   return (
     <main>
-      <h1>Ephemeris</h1>
+      <EphemerisTitle />
       <EphemerisTable />
     </main>
   );

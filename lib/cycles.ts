@@ -29,7 +29,7 @@ import {
   type ZodiacalReleasing,
 } from "@astralsync/astro-core";
 import * as Astronomy from "astronomy-engine";
-import { prisma } from "./db";
+import { prisma } from "@/lib/db";
 import { moonPhaseName } from "./moonPhase";
 import type { TransitOptions } from "./transits";
 import type { StoredChart, WheelChart } from "./view-types";

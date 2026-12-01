@@ -24,6 +24,8 @@ import Markdown from "@/components/Markdown";
 import { textDirection } from "@/lib/languageSettings";
 import PrintButton from "@/components/print/PrintButton";
 import { useView } from "@/components/view/useView";
+import { useT } from "@/components/i18n/useT";
+import { formatDate } from "@/lib/i18n/format";
 import ViewShell from "@/components/view/ViewShell";
 import { profileHref, profileSubpageHref } from "@/lib/routes";
 import { positiveIntParam } from "@/lib/viewCodec";
@@ -31,6 +33,7 @@ import type { ProfilePrintPageData } from "@/lib/views/profilePrintPage";
 import styles from "./print.module.css";
 
 function PrintReportView() {
+  const t = useT();
   const params = useSearchParams();
   const id = positiveIntParam(params.get("id"));
   const url = id === null ? null : `/api/views/profile-print?id=${id}`;
@@ -39,7 +42,7 @@ function PrintReportView() {
     <ViewShell
       state={state}
       refresh={refresh}
-      title={(d) => `${d.profile.displayName} — report`}
+      title={(d) => t("{name} — report", { name: d.profile.displayName })}
     >
       {(d) => <PrintReportBody d={d} />}
     </ViewShell>
@@ -54,6 +57,7 @@ function PrintReportView() {
  * print palette; the browser's "Save as PDF" is the export engine.
  */
 function PrintReportBody({ d }: { d: ProfilePrintPageData }) {
+  const t = useT();
   const {
     profile,
     chart,
@@ -73,9 +77,9 @@ function PrintReportBody({ d }: { d: ProfilePrintPageData }) {
   return (
     <main className={styles.report}>
       <div className={styles.actions}>
-        <Link href={profileHref(profile.id)}>← Back to the profile</Link>
+        <Link href={profileHref(profile.id)}>{t("← Back to the profile")}</Link>
         <Link href={profileSubpageHref(profile.id, "print/cycles")}>
-          Year-ahead report →
+          {t("Year-ahead report →")}
         </Link>
         <PrintButton className={styles.printButton} />
       </div>
@@ -83,9 +87,15 @@ function PrintReportBody({ d }: { d: ProfilePrintPageData }) {
       <header>
         <h1>{profile.displayName}</h1>
         <p className={styles.birthLine}>
-          {formatBirthDate(profile.birthDate)}
-          {profile.birthTime ? ` at ${profile.birthTime}` : " — time unknown"} (
-          {TIME_CERTAINTY_LABELS[profile.timeCertainty].toLowerCase()})
+          {profile.birthTime
+            ? t("{date} at {time}", {
+                date: formatBirthDate(profile.birthDate, t.lang),
+                time: profile.birthTime,
+              })
+            : t("{date} — time unknown", {
+                date: formatBirthDate(profile.birthDate, t.lang),
+              })}{" "}
+          ({t(TIME_CERTAINTY_LABELS[profile.timeCertainty]).toLowerCase()})
           {profile.birthCity &&
             ` · ${[profile.birthCity.name, profile.birthCity.admin1, profile.birthCity.countryCode].filter(Boolean).join(", ")}`}
         </p>
@@ -93,7 +103,7 @@ function PrintReportBody({ d }: { d: ProfilePrintPageData }) {
 
       <BigThree chart={chart} />
 
-      <section className={styles.section} aria-label="Chart wheel">
+      <section className={styles.section} aria-label={t("Chart wheel")}>
         <ChartWheel
           chart={chart}
           points={points}
@@ -106,15 +116,15 @@ function PrintReportBody({ d }: { d: ProfilePrintPageData }) {
         <ChartStats stats={d.stats} />
       </section>
 
-      <section className={styles.section} aria-label="Placements">
-        <h2 className={styles.sectionTitle}>Placements</h2>
+      <section className={styles.section} aria-label={t("Placements")}>
+        <h2 className={styles.sectionTitle}>{t("Placements")}</h2>
         <table className={styles.table}>
           <thead>
             <tr>
-              <th scope="col">Planet</th>
-              <th scope="col">Position</th>
-              {showHouses && <th scope="col">House</th>}
-              {showDignities && <th scope="col">Dignity</th>}
+              <th scope="col">{t("Planet")}</th>
+              <th scope="col">{t("Position")}</th>
+              {showHouses && <th scope="col">{t("House")}</th>}
+              {showDignities && <th scope="col">{t("Dignity")}</th>}
             </tr>
           </thead>
           <tbody>
@@ -124,9 +134,9 @@ function PrintReportBody({ d }: { d: ProfilePrintPageData }) {
                   <span className={styles.glyph} aria-hidden="true">
                     {PLANET_GLYPH_CHARS[p.planet] + "︎"}
                   </span>
-                  {PLANET_NAMES[p.planet]}
+                  {t(PLANET_NAMES[p.planet])}
                   {p.retrograde && (
-                    <span className={styles.retro} title="Retrograde">
+                    <span className={styles.retro} title={t("Retrograde")}>
                       {" "}
                       ℞
                     </span>
@@ -134,7 +144,7 @@ function PrintReportBody({ d }: { d: ProfilePrintPageData }) {
                   {outOfBounds.has(p.planet) && (
                     <span
                       className={styles.retro}
-                      title="Out of bounds — beyond the Sun's maximum declination"
+                      title={t("Out of bounds — beyond the Sun's maximum declination")}
                     >
                       {" "}
                       OOB
@@ -142,7 +152,7 @@ function PrintReportBody({ d }: { d: ProfilePrintPageData }) {
                   )}
                 </td>
                 <td>
-                  {formatDegreeInSign(p.degreeInSign)} {SIGN_NAMES[p.sign]}
+                  {formatDegreeInSign(p.degreeInSign)} {t(SIGN_NAMES[p.sign])}
                 </td>
                 {showHouses && <td>{p.house}</td>}
                 {showDignities && (
@@ -158,46 +168,57 @@ function PrintReportBody({ d }: { d: ProfilePrintPageData }) {
         angleAspects.length > 0 ||
         declinationAspects.length > 0 ||
         antisciaContacts.length > 0) && (
-        <section className={styles.section} aria-label="Aspects">
-          <h2 className={styles.sectionTitle}>Aspects</h2>
+        <section className={styles.section} aria-label={t("Aspects")}>
+          <h2 className={styles.sectionTitle}>{t("Aspects")}</h2>
           <ul className={styles.aspectList}>
             {[...chart.aspects]
               .sort((x, y) => x.orb - y.orb)
               .map((a) => (
                 <li key={`${a.a}-${a.b}-${a.type}`}>
-                  {PLANET_NAMES[a.a]} {ASPECT_NAMES[a.type].toLowerCase()}{" "}
-                  {PLANET_NAMES[a.b]}
-                  <span className={styles.orb}> orb {a.orb.toFixed(1)}°</span>
+                  {t("{a} {aspect} {b}", {
+                    a: t(PLANET_NAMES[a.a]),
+                    aspect: t(ASPECT_NAMES[a.type]).toLowerCase(),
+                    b: t(PLANET_NAMES[a.b]),
+                  })}
+                  <span className={styles.orb}> {t("orb {orb}°", { orb: a.orb.toFixed(1) })}</span>
                 </li>
               ))}
             {angleAspects.map((a) => (
               <li key={`${a.planet}-${a.target}-${a.type}`}>
-                {PLANET_NAMES[a.planet]} {ASPECT_NAMES[a.type].toLowerCase()}{" "}
-                {ANGLE_NAMES[a.target]}
-                <span className={styles.orb}> orb {a.orb.toFixed(1)}°</span>
+                {t("{a} {aspect} {b}", {
+                  a: t(PLANET_NAMES[a.planet]),
+                  aspect: t(ASPECT_NAMES[a.type]).toLowerCase(),
+                  b: t(ANGLE_NAMES[a.target]),
+                })}
+                <span className={styles.orb}> {t("orb {orb}°", { orb: a.orb.toFixed(1) })}</span>
               </li>
             ))}
             {declinationAspects.map((a) => (
               <li key={`dec-${a.a}-${a.b}-${a.type}`}>
-                {PLANET_NAMES[a.a]}{" "}
-                {DECLINATION_ASPECT_NAMES[a.type].toLowerCase()}{" "}
-                {PLANET_NAMES[a.b]}
-                <span className={styles.orb}> orb {a.orb.toFixed(1)}°</span>
+                {t("{a} {aspect} {b}", {
+                  a: t(PLANET_NAMES[a.a]),
+                  aspect: t(DECLINATION_ASPECT_NAMES[a.type]).toLowerCase(),
+                  b: t(PLANET_NAMES[a.b]),
+                })}
+                <span className={styles.orb}> {t("orb {orb}°", { orb: a.orb.toFixed(1) })}</span>
               </li>
             ))}
             {antisciaContacts.map((a) => (
               <li key={`ant-${a.a}-${a.b}-${a.type}`}>
-                {PLANET_NAMES[a.a]} {ANTISCIA_NAMES[a.type].toLowerCase()}{" "}
-                {PLANET_NAMES[a.b]}
-                <span className={styles.orb}> orb {a.orb.toFixed(1)}°</span>
+                {t("{a} {aspect} {b}", {
+                  a: t(PLANET_NAMES[a.a]),
+                  aspect: t(ANTISCIA_NAMES[a.type]).toLowerCase(),
+                  b: t(PLANET_NAMES[a.b]),
+                })}
+                <span className={styles.orb}> {t("orb {orb}°", { orb: a.orb.toFixed(1) })}</span>
               </li>
             ))}
           </ul>
         </section>
       )}
 
-      <section className={styles.section} aria-label="Reading">
-        <h2 className={styles.sectionTitle}>Reading</h2>
+      <section className={styles.section} aria-label={t("Reading")}>
+        <h2 className={styles.sectionTitle}>{t("Reading")}</h2>
         {/* The report pins true nodes — the mean-tagged twin exists only
             for the browser-pref display path. */}
         {reading.sections.filter((s) => s.nodeVariant !== "mean").map((s) => (
@@ -211,9 +232,15 @@ function PrintReportBody({ d }: { d: ProfilePrintPageData }) {
         ))}
         {llmReading && (
           <div className={styles.readingSection}>
-            <h3 className={styles.readingTitle}>AI synthesis</h3>
+            <h3 className={styles.readingTitle}>{t("AI synthesis")}</h3>
             <p className={styles.readingSource}>
-              Generated {new Date(llmReading.createdAt).toLocaleDateString()}
+              {t("Generated {date}", {
+                date: formatDate(t.lang, llmReading.createdAt, {
+                  year: "numeric",
+                  month: "numeric",
+                  day: "numeric",
+                }),
+              })}
               {llmReading.modelName &&
                 ` · ${llmReading.modelName}`}
             </p>
@@ -227,23 +254,23 @@ function PrintReportBody({ d }: { d: ProfilePrintPageData }) {
         )}
       </section>
 
-      <section className={styles.section} aria-label="Numerology">
-        <h2 className={styles.sectionTitle}>Numerology</h2>
+      <section className={styles.section} aria-label={t("Numerology")}>
+        <h2 className={styles.sectionTitle}>{t("Numerology")}</h2>
         <p className={styles.numberRow}>
           <span>
-            <strong>{numeroInput.lifePath}</strong> Life Path
-            {numeroInput.isMaster && " (master)"}
+            <strong>{numeroInput.lifePath}</strong> {t("Life Path")}
+            {numeroInput.isMaster && ` (${t("master")})`}
           </span>
           {numeroInput.destiny && (
             <span>
-              <strong>{numeroInput.destiny.value}</strong> Destiny
-              {numeroInput.destiny.isMaster && " (master)"}
+              <strong>{numeroInput.destiny.value}</strong> {t("Destiny")}
+              {numeroInput.destiny.isMaster && ` (${t("master")})`}
             </span>
           )}
           {numeroInput.soulUrge && (
             <span>
-              <strong>{numeroInput.soulUrge.value}</strong> Soul Urge
-              {numeroInput.soulUrge.isMaster && " (master)"}
+              <strong>{numeroInput.soulUrge.value}</strong> {t("Soul Urge")}
+              {numeroInput.soulUrge.isMaster && ` (${t("master")})`}
             </span>
           )}
         </p>

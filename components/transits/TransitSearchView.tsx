@@ -18,6 +18,9 @@ import {
 import { PLANET_GLYPH_CHARS } from "@/components/chart/glyphs";
 import { buildIcs, type IcsEvent } from "@/lib/ics";
 import { downloadIcs } from "@/components/downloadIcs";
+import { useT } from "@/components/i18n/useT";
+import type { TFunction } from "@/lib/i18n/translate";
+import { formatDate } from "@/lib/i18n/format";
 import styles from "./transits.module.css";
 
 /** Literal vocabularies for the pickers (no astro-core value imports in the
@@ -68,10 +71,15 @@ function targetLabel(target: SearchTarget): string {
     : PLANET_NAMES[target];
 }
 
-function searchIcsEvents(data: AspectSearchData): IcsEvent[] {
-  const summary = `${PLANET_NAMES[data.planet]} ${ASPECT_NAMES[
+/** "Saturn conjunction natal Sun" — the .ics export keeps it English. */
+function englishHeading(data: AspectSearchData): string {
+  return `${PLANET_NAMES[data.planet]} ${ASPECT_NAMES[
     data.aspect
   ].toLowerCase()} natal ${targetLabel(data.target)}`;
+}
+
+function searchIcsEvents(data: AspectSearchData): IcsEvent[] {
+  const summary = englishHeading(data);
   return data.hits.map((h) => ({
     uid: `search-${data.planet}-${data.aspect}-${data.target}-${h.utc}`,
     summary: h.retrograde ? `${summary} ℞` : summary,
@@ -96,6 +104,7 @@ export default function TransitSearchView({
   profileId: number;
   chart: WheelChart;
 }) {
+  const t = useT();
   const [planet, setPlanet] = useState<Planet>("saturn");
   const [aspect, setAspect] = useState<AspectType>("conjunction");
   const [target, setTarget] = useState<SearchTarget>("sun");
@@ -134,81 +143,83 @@ export default function TransitSearchView({
     <div className={styles.panel}>
       <div className={styles.searchRow}>
         <label>
-          Transiting{" "}
+          {t("Transiting")}{" "}
           <select
             value={planet}
             onChange={(e) => setPlanet(e.target.value as Planet)}
           >
             {SEARCH_PLANETS.map((p) => (
               <option key={p} value={p}>
-                {PLANET_NAMES[p]}
+                {t(PLANET_NAMES[p])}
               </option>
             ))}
           </select>
         </label>
         <label>
-          Aspect{" "}
+          {t("Aspect")}{" "}
           <select
             value={aspect}
             onChange={(e) => setAspect(e.target.value as AspectType)}
           >
             {SEARCH_ASPECTS.map((a) => (
               <option key={a} value={a}>
-                {ASPECT_NAMES[a]}
+                {t(ASPECT_NAMES[a])}
               </option>
             ))}
             {showMinors &&
               MINOR_SEARCH_ASPECTS.map((a) => (
                 <option key={a} value={a}>
-                  {ASPECT_NAMES[a]}
+                  {t(ASPECT_NAMES[a])}
                 </option>
               ))}
           </select>
         </label>
         <label>
-          Natal point{" "}
+          {t("Natal point")}{" "}
           <select
             value={target}
             onChange={(e) => setTarget(e.target.value as SearchTarget)}
           >
             {SEARCH_PLANETS.map((p) => (
               <option key={p} value={p}>
-                {PLANET_NAMES[p]}
+                {t(PLANET_NAMES[p])}
               </option>
             ))}
             {hasAngles &&
               ANGLE_TARGETS.map((a) => (
                 <option key={a} value={a}>
-                  {ANGLE_NAMES[a]}
+                  {t(ANGLE_NAMES[a])}
                 </option>
               ))}
           </select>
         </label>
-        <button onClick={() => void search()}>Find next 5</button>
+        <button onClick={() => void search()}>{t("Find next 5")}</button>
       </div>
 
       {state.kind === "idle" && (
         <p className={styles.muted}>
-          Pick a transit and a natal point to find its next exact dates —
-          retrograde loops list every pass.
+          {t(
+            "Pick a transit and a natal point to find its next exact dates — retrograde loops list every pass.",
+          )}
         </p>
       )}
       {state.kind === "loading" && (
-        <p className={styles.muted}>Scanning ahead…</p>
+        <p className={styles.muted}>{t("Scanning ahead…")}</p>
       )}
       {state.kind === "offline" && (
         <div className={styles.notice} role="status">
           <p>
-            The search needs a live connection — it is scanned fresh and never
-            stored.
+            {t(
+              "The search needs a live connection — it is scanned fresh and never stored.",
+            )}
           </p>
-          <button onClick={() => void search()}>Retry</button>
+          <button onClick={() => void search()}>{t("Retry")}</button>
         </div>
       )}
       {state.kind === "error" && (
         <div className={styles.notice} role="status">
-          <p>Could not run this search right now.</p>
-          <button onClick={() => void search()}>Retry</button>
+          <p>{t("Could not run this search right now.")}</p>
+          <button onClick={() => void search()}>{t("Retry")}</button>
         </div>
       )}
 
@@ -217,35 +228,46 @@ export default function TransitSearchView({
   );
 }
 
+function localHeading(data: AspectSearchData, t: TFunction): string {
+  return t("{a} {aspect} natal {b}", {
+    a: t(PLANET_NAMES[data.planet]),
+    aspect: t(ASPECT_NAMES[data.aspect]).toLowerCase(),
+    b: t(targetLabel(data.target)),
+  });
+}
+
 function SearchResults({ data }: { data: AspectSearchData }) {
-  const heading = `${PLANET_NAMES[data.planet]} ${ASPECT_NAMES[
-    data.aspect
-  ].toLowerCase()} natal ${targetLabel(data.target)}`;
+  const t = useT();
+  const heading = localHeading(data, t);
 
   if (data.hits.length === 0) {
     return (
       <p className={styles.muted}>
-        No exact {heading} before 2200 — for an outer planet a lifetime can
-        miss a given aspect entirely.
+        {t(
+          "No exact {aspect} before 2200 — for an outer planet a lifetime can miss a given aspect entirely.",
+          { aspect: heading },
+        )}
       </p>
     );
   }
 
   return (
-    <section aria-label="Search results">
+    <section aria-label={t("Search results")}>
       <div className={styles.asOfRow}>
-        <h3 className={styles.sectionTitle}>Next {heading}</h3>
+        <h3 className={styles.sectionTitle}>
+          {t("Next {aspect}", { aspect: heading })}
+        </h3>
         <button
           onClick={() =>
             downloadIcs(
               buildIcs(searchIcsEvents(data), {
-                calName: `AstralSync — ${heading}`,
+                calName: `AstralSync — ${englishHeading(data)}`,
               }),
               `astralsync-${data.planet}-${data.aspect}-${data.target}`,
             )
           }
         >
-          Export .ics
+          {t("Export .ics")}
         </button>
       </div>
       <ul className={styles.aspectList}>
@@ -254,7 +276,7 @@ function SearchResults({ data }: { data: AspectSearchData }) {
             <span className={styles.glyph} aria-hidden="true">
               {PLANET_GLYPH_CHARS[data.planet]}
             </span>
-            {new Date(h.utc).toLocaleString([], {
+            {formatDate(t.lang, h.utc, {
               dateStyle: "full",
               timeStyle: "short",
             })}
@@ -264,14 +286,17 @@ function SearchResults({ data }: { data: AspectSearchData }) {
       </ul>
       {data.truncated && (
         <p className={styles.muted}>
-          Fewer than {data.count} hits exist before 2200, where the ephemeris
-          model ends.
+          {t(
+            "Fewer than {count} hits exist before 2200, where the ephemeris model ends.",
+            { count: data.count },
+          )}
         </p>
       )}
       {data.target === "moon" && data.natal.moonUncertain && (
         <p className={styles.muted}>
-          Dates involving the natal Moon are approximate — the birth time is
-          not exact.
+          {t(
+            "Dates involving the natal Moon are approximate — the birth time is not exact.",
+          )}
         </p>
       )}
     </section>

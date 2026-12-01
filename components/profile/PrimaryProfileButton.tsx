@@ -3,6 +3,7 @@
 import { useState } from "react";
 import styles from "@/components/settings/settings.module.css";
 import { useRefreshView } from "@/components/view/useView";
+import { useT } from "@/components/i18n/useT";
 
 /**
  * Toggle the "primary" flag — the one chart that leads the Today strip and
@@ -16,6 +17,7 @@ export default function PrimaryProfileButton({
   profileId: number;
   isPrimary: boolean;
 }) {
+  const t = useT();
   const refreshView = useRefreshView();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -30,7 +32,7 @@ export default function PrimaryProfileButton({
     }).catch(() => null);
     setBusy(false);
     if (!res?.ok) {
-      setError("Could not update — is the server running?");
+      setError(t("Could not update — is the server running?"));
       return;
     }
     refreshView();
@@ -40,10 +42,10 @@ export default function PrimaryProfileButton({
     <>
       <button className={styles.reset} onClick={() => void toggle()} disabled={busy}>
         {busy
-          ? "Saving…"
+          ? t("Saving…")
           : isPrimary
-            ? "Unset as my chart"
-            : "Set as my chart"}
+            ? t("Unset as my chart")
+            : t("Set as my chart")}
       </button>
       {error && <span className={styles.note}> {error}</span>}
     </>

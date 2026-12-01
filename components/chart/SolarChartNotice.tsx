@@ -1,4 +1,8 @@
+"use client";
+
 import type { WheelChart } from "@/lib/view-types";
+import { useT } from "@/components/i18n/useT";
+import { uncertaintyReason } from "./UncertaintyBadge";
 import styles from "./chart.module.css";
 
 /**
@@ -6,17 +10,18 @@ import styles from "./chart.module.css";
  * machine-readable reasons the engine stored in the snapshot (PRD §3.1).
  */
 export default function SolarChartNotice({ chart }: { chart: WheelChart }) {
+  const t = useT();
   return (
     <div className={styles.solarNotice}>
-      <h3>This is a solar chart</h3>
+      <h3>{t("This is a solar chart")}</h3>
       <p>
-        The birth time is unknown, so the chart shows planets in signs and the
-        aspects between them — computed for local noon. Left out rather than
-        guessed:
+        {t(
+          "The birth time is unknown, so the chart shows planets in signs and the aspects between them — computed for local noon. Left out rather than guessed:",
+        )}
       </p>
       <ul>
         {chart.uncertainties.map((u) => (
-          <li key={u.field + u.reason}>{u.reason}</li>
+          <li key={u.field + u.reason}>{uncertaintyReason(u.reason, t)}</li>
         ))}
       </ul>
     </div>

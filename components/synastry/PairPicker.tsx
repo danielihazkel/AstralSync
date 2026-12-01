@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import { useT } from "@/components/i18n/useT";
 import styles from "./synastry.module.css";
 
 /** Pick two profiles to compare — the entry point to /synastry on the
@@ -15,6 +16,7 @@ export default function PairPicker({
   profiles: { id: number; displayName: string }[];
   defaultA?: number | null;
 }) {
+  const t = useT();
   const [a, setA] = useState(
     defaultA !== null && profiles.some((p) => p.id === defaultA)
       ? String(defaultA)
@@ -33,32 +35,32 @@ export default function PairPicker({
       ));
 
   return (
-    <section className={styles.picker} aria-label="Synastry">
-      <h2 className={styles.pickerTitle}>Synastry — compare two charts</h2>
+    <section className={styles.picker} aria-label={t("Synastry")}>
+      <h2 className={styles.pickerTitle}>{t("Synastry — compare two charts")}</h2>
       <div className={styles.pickerRow}>
         <select
-          aria-label="First person (inner wheel)"
+          aria-label={t("First person (inner wheel)")}
           value={a}
           onChange={(e) => setA(e.target.value)}
         >
-          <option value="">First person…</option>
+          <option value="">{t("First person…")}</option>
           {options(b)}
         </select>
         <select
-          aria-label="Second person (outer ring)"
+          aria-label={t("Second person (outer ring)")}
           value={b}
           onChange={(e) => setB(e.target.value)}
         >
-          <option value="">Second person…</option>
+          <option value="">{t("Second person…")}</option>
           {options(a)}
         </select>
         {ready ? (
           <Link href={`/synastry?a=${a}&b=${b}`} className={styles.compare}>
-            Compare
+            {t("Compare")}
           </Link>
         ) : (
           <span className={styles.compareDisabled} aria-disabled="true">
-            Compare
+            {t("Compare")}
           </span>
         )}
       </div>

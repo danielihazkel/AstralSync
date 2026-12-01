@@ -1,3 +1,5 @@
+"use client";
+
 import { PLANETS, type CrossAspect, type Planet } from "@astralsync/astro-core";
 import { synastryAspectKey } from "@/lib/contentKeys";
 import {
@@ -7,6 +9,7 @@ import {
 import { PLANET_GLYPH_CHARS } from "@/components/chart/glyphs";
 import UncertaintyBadge from "@/components/chart/UncertaintyBadge";
 import Markdown from "@/components/Markdown";
+import { useT } from "@/components/i18n/useT";
 import styles from "./synastry.module.css";
 
 export interface AspectProse {
@@ -57,11 +60,13 @@ export default function CrossAspectList({
   bMoonReason: string | null;
   prose: Record<string, AspectProse>;
 }) {
+  const t = useT();
   if (aspects.length === 0) {
     return (
       <p className={styles.muted}>
-        No cross aspects within orb (synastry uses natal orbs: 8° for the
-        luminaries, 6° otherwise).
+        {t(
+          "No cross aspects within orb (synastry uses natal orbs: 8° for the luminaries, 6° otherwise).",
+        )}
       </p>
     );
   }
@@ -74,11 +79,11 @@ export default function CrossAspectList({
             <span className={styles.glyph} aria-hidden="true">
               {PLANET_GLYPH_CHARS[group.first] + "︎"}
             </span>
-            {PLANET_NAMES[group.first]} ×{" "}
+            {t(PLANET_NAMES[group.first])} ×{" "}
             <span className={styles.glyph} aria-hidden="true">
               {PLANET_GLYPH_CHARS[group.second] + "︎"}
             </span>
-            {PLANET_NAMES[group.second]}
+            {t(PLANET_NAMES[group.second])}
           </h4>
           <ul className={styles.aspectList}>
             {group.rows.map(({ aspect: c, index }) => {
@@ -86,10 +91,17 @@ export default function CrossAspectList({
                 prose[synastryAspectKey(c.a, c.b, c.type)];
               return (
                 <li key={`${c.a}-${c.b}-${c.type}-${index}`}>
-                  {aName}&rsquo;s {PLANET_NAMES[c.a]}{" "}
-                  {ASPECT_NAMES[c.type].toLowerCase()} {bName}&rsquo;s{" "}
-                  {PLANET_NAMES[c.b]}
-                  <span className={styles.orb}> orb {c.orb.toFixed(1)}°</span>
+                  {t("{owner}’s {planet} {aspect} {host}’s {target}", {
+                    owner: aName,
+                    planet: t(PLANET_NAMES[c.a]),
+                    aspect: t(ASPECT_NAMES[c.type]).toLowerCase(),
+                    host: bName,
+                    target: t(PLANET_NAMES[c.b]),
+                  })}
+                  <span className={styles.orb}>
+                    {" "}
+                    {t("orb {orb}°", { orb: c.orb.toFixed(1) })}
+                  </span>
                   {c.a === "moon" && aMoonReason && (
                     <UncertaintyBadge reason={aMoonReason} />
                   )}

@@ -5,6 +5,7 @@ import { useSearchParams } from "next/navigation";
 import { Suspense } from "react";
 import RelocationPanel from "@/components/relocation/RelocationPanel";
 import { useView } from "@/components/view/useView";
+import { useT } from "@/components/i18n/useT";
 import ViewShell from "@/components/view/ViewShell";
 import { profileHref } from "@/lib/routes";
 import { positiveIntParam } from "@/lib/viewCodec";
@@ -17,6 +18,7 @@ import type { ProfileRelocationPageData } from "@/lib/views/profileRelocationPag
  * relocated charts compute in the browser.
  */
 function RelocationView() {
+  const t = useT();
   const params = useSearchParams();
   const id = positiveIntParam(params.get("id"));
   const { state, refresh } = useView<ProfileRelocationPageData>(
@@ -26,19 +28,21 @@ function RelocationView() {
     <ViewShell
       state={state}
       refresh={refresh}
-      title={(d) => `${d.displayName} — relocation`}
+      title={(d) => t("{name} — relocation", { name: d.displayName })}
     >
       {(d) => (
         <main>
           <p style={{ color: "var(--text-muted)" }}>
-            <Link href={profileHref(d.id)}>← {d.displayName}</Link>
+            <Link href={profileHref(d.id)}>
+              {t.lang === "he" ? "→" : "←"} {d.displayName}
+            </Link>
           </p>
-          <h1>Relocation</h1>
+          <h1>{t("Relocation")}</h1>
           {d.chart.isSolarChart ? (
             <p>
-              Relocation moves the angles and houses — and with the birth time
-              unknown, those are exactly what this chart doesn&rsquo;t have. Add
-              a birth time to draw the map.
+              {t(
+                "Relocation moves the angles and houses — and with the birth time unknown, those are exactly what this chart doesn’t have. Add a birth time to draw the map.",
+              )}
             </p>
           ) : (
             <Suspense>

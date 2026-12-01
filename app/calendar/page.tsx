@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import SkyCalendar from "@/components/calendar/SkyCalendar";
+import SkyCalendar, { SkyCalendarTitle } from "@/components/calendar/SkyCalendar";
 
 export const metadata: Metadata = {
   title: "Sky Calendar",
@@ -15,7 +15,7 @@ export const metadata: Metadata = {
 export default function CalendarPage() {
   return (
     <main>
-      <h1>Sky Calendar</h1>
+      <SkyCalendarTitle />
       <SkyCalendar />
     </main>
   );

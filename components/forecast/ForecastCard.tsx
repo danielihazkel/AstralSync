@@ -8,6 +8,10 @@ import { todayLocalDate } from "@/components/atDate";
 import type { ForecastSky } from "@/lib/forecastSky";
 import PeriodSky from "./PeriodSky";
 import { useStreamedGeneration } from "@/components/useStreamedGeneration";
+import { useT } from "@/components/i18n/useT";
+import type { UiLanguage } from "@/lib/appSettingsMeta";
+import { formatCivilDate, formatDate } from "@/lib/i18n/format";
+import type { TFunction } from "@/lib/i18n/translate";
 import discardStyles from "@/components/profiles/DeleteProfileButton.module.css";
 import styles from "./forecast.module.css";
 
@@ -42,8 +46,8 @@ type State =
   | { kind: "offline" }
   | { kind: "error" };
 
-function fmtCivil(d: CivilDate): string {
-  return new Date(d.year, d.month - 1, d.day).toLocaleDateString(undefined, {
+function fmtCivil(lang: UiLanguage, d: CivilDate): string {
+  return formatCivilDate(lang, civilParam(d), {
     month: "short",
     day: "numeric",
     year: "numeric",
@@ -56,9 +60,15 @@ function civilParam(d: CivilDate): string {
   return `${d.year}-${pad(d.month)}-${pad(d.day)}`;
 }
 
-function periodLabel(p: ForecastResponse["period"]): string {
-  if (p.kind === "day") return fmtCivil(p.start);
-  return `${fmtCivil(p.start)} – ${fmtCivil(p.end)}`;
+function periodLabel(lang: UiLanguage, p: ForecastResponse["period"]): string {
+  if (p.kind === "day") return fmtCivil(lang, p.start);
+  return `${fmtCivil(lang, p.start)} – ${fmtCivil(lang, p.end)}`;
+}
+
+function discardLabel(t: TFunction, kind: ForecastKind): string {
+  if (kind === "day") return t("Discard this day forecast");
+  if (kind === "week") return t("Discard this week forecast");
+  return t("Discard this month forecast");
 }
 
 /**
@@ -92,6 +102,7 @@ export default function ForecastCard({
     reset,
   } = useStreamedGeneration();
   const uiLang = useUiLanguage();
+  const t = useT();
   const busy = discarding || generating;
 
   const query = `mode=${mode}&kind=${kind}`;
@@ -158,8 +169,10 @@ export default function ForecastCard({
     reset();
     setActionError(
       result.status === 502 || result.errorCode === "llm_unavailable"
-        ? "The language model isn't reachable right now. Your charts and stored forecasts are unaffected — try again once it's running."
-        : "Could not generate the forecast.",
+        ? t(
+            "The language model isn't reachable right now. Your charts and stored forecasts are unaffected — try again once it's running.",
+          )
+        : t("Could not generate the forecast."),
     );
   }
 
@@ -173,19 +186,20 @@ export default function ForecastCard({
     setDiscarding(false);
     // 404 ⇒ discarded concurrently — reload shows reality either way.
     if (!res || (!res.ok && res.status !== 404)) {
-      setActionError("Discard failed — is the server running?");
+      setActionError(t("Discard failed — is the server running?"));
       return;
     }
     void load();
   }
 
-  const title = heading ?? (mode === "western" ? "Western transits" : "Hebrew (Mazal)");
+  const title =
+    heading ?? (mode === "western" ? t("Western transits") : t("Hebrew (Mazal)"));
 
   if (state.kind === "loading") {
     return (
       <section className={styles.card} aria-label={title}>
         <h3 className={styles.cardTitle}>{title}</h3>
-        <p className={styles.muted}>Loading forecast…</p>
+        <p className={styles.muted}>{t("Loading forecast…")}</p>
       </section>
     );
   }
@@ -196,10 +210,12 @@ export default function ForecastCard({
         <div className={styles.notice} role="status">
           <p>
             {state.kind === "offline"
-              ? "Forecasts need a live connection. Stored charts and readings still work offline."
-              : "Could not load the forecast right now."}
+              ? t(
+                  "Forecasts need a live connection. Stored charts and readings still work offline.",
+                )
+              : t("Could not load the forecast right now.")}
           </p>
-          <button onClick={() => void load()}>Retry</button>
+          <button onClick={() => void load()}>{t("Retry")}</button>
         </div>
       </section>
     );
@@ -214,25 +230,27 @@ export default function ForecastCard({
   return (
     <section className={styles.card} aria-label={title}>
       <h3 className={styles.cardTitle}>{title}</h3>
-      <p className={styles.provenance}>{periodLabel(period)}</p>
+      <p className={styles.provenance}>{periodLabel(t.lang, period)}</p>
       <PeriodSky sky={sky} />
 
       {forecast ? (
         <>
           {forecast.natalVersion !== natalVersion && (
             <p className={styles.staleNote}>
-              Generated against chart version {forecast.natalVersion}; the
-              current version is {natalVersion}. Discard to regenerate against
-              the current chart.
+              {t(
+                "Generated against chart version {stored}; the current version is {current}. Discard to regenerate against the current chart.",
+                { stored: forecast.natalVersion, current: natalVersion },
+              )}
             </p>
           )}
           <div className={styles.body} {...textDirection(bodyLang)}>
             <Markdown md={forecast.bodyMd} />
           </div>
           <p className={styles.provenance}>
-            Generated by {forecast.modelName ?? "a local model"} on{" "}
-            {new Date(forecast.createdAt).toISOString().slice(0, 10)} — stored
-            for this period.
+            {t("Generated by {model} on {date} — stored for this period.", {
+              model: forecast.modelName ?? t("a local model"),
+              date: formatDate(t.lang, forecast.createdAt),
+            })}
           </p>
           <div className={styles.actionRow}>
             {confirming ? (
@@ -241,8 +259,9 @@ export default function ForecastCard({
                   <span className={discardStyles.error}>{actionError}</span>
                 ) : (
                   <span className={discardStyles.prompt}>
-                    Discard this forecast? The text is removed permanently, but
-                    a new one can be generated.
+                    {t(
+                      "Discard this forecast? The text is removed permanently, but a new one can be generated.",
+                    )}
                   </span>
                 )}
                 <button
@@ -250,7 +269,7 @@ export default function ForecastCard({
                   onClick={discard}
                   disabled={busy}
                 >
-                  {busy ? "Discarding…" : "Discard"}
+                  {busy ? t("Discarding…") : t("Discard")}
                 </button>
                 <button
                   className={discardStyles.cancel}
@@ -260,16 +279,16 @@ export default function ForecastCard({
                   }}
                   disabled={busy}
                 >
-                  Cancel
+                  {t("Cancel")}
                 </button>
               </span>
             ) : (
               <button
                 className={discardStyles.trigger}
                 onClick={() => setConfirming(true)}
-                aria-label={`Discard this ${kind} forecast`}
+                aria-label={discardLabel(t, kind)}
               >
-                Discard
+                {t("Discard")}
               </button>
             )}
           </div>
@@ -282,29 +301,30 @@ export default function ForecastCard({
                 <Markdown md={streamText} />
               </div>
               <p className={styles.hint}>
-                {generating ? "Generating…" : "Finishing up…"}
+                {generating ? t("Generating…") : t("Finishing up…")}
               </p>
             </div>
           ) : llmEnabled ? (
             <p className={styles.muted}>
-              No AI forecast has been generated for this period yet.
+              {t("No AI forecast has been generated for this period yet.")}
             </p>
           ) : null}
           {llmEnabled ? (
             <div className={styles.actionRow}>
               <button onClick={generate} disabled={busy}>
-                {busy ? "Generating…" : "Generate forecast"}
+                {busy ? t("Generating…") : t("Generate forecast")}
               </button>
               <span className={styles.hint}>
                 {" "}
-                Runs once per period and is stored until discarded.
+                {t("Runs once per period and is stored until discarded.")}
               </span>
               {actionError && <p className={styles.error}>{actionError}</p>}
             </div>
           ) : (
             <p className={styles.hint}>
-              Computed from the ephemeris. An AI-written forecast can be added
-              by choosing an AI provider in Settings.
+              {t(
+                "Computed from the ephemeris. An AI-written forecast can be added by choosing an AI provider in Settings.",
+              )}
             </p>
           )}
         </>

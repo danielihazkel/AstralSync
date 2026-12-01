@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { Suspense } from "react";
+import { Fragment, Suspense, type ReactNode } from "react";
 import type { AngleAspect, CrossAspect } from "@astralsync/astro-core";
 import Markdown from "@/components/Markdown";
 import { natalAngleAspectKey, natalAspectKey } from "@/lib/contentKeys";
@@ -18,29 +18,43 @@ import {
 import PrintButton from "@/components/print/PrintButton";
 import YearAheadTransits from "@/components/print/YearAheadTransits";
 import { useView } from "@/components/view/useView";
+import { useT } from "@/components/i18n/useT";
+import type { TFunction } from "@/lib/i18n/translate";
+import type { UiLanguage } from "@/lib/appSettingsMeta";
+import { formatDate, formatDateTime } from "@/lib/i18n/format";
 import ViewShell from "@/components/view/ViewShell";
 import { profileHref, profileSubpageHref } from "@/lib/routes";
 import { positiveIntParam } from "@/lib/viewCodec";
 import type { ProfilePrintCyclesPageData } from "@/lib/views/profilePrintCyclesPage";
 import styles from "../print.module.css";
 
-function date(iso: string): string {
-  return new Date(iso).toLocaleDateString(undefined, {
+function date(lang: UiLanguage, iso: string): string {
+  return formatDate(lang, iso, {
     year: "numeric",
     month: "short",
     day: "numeric",
   });
 }
 
-function lordName(lord: string): string {
-  return (
+function lordName(lord: string, t: TFunction): string {
+  const name =
     (PLANET_NAMES as Record<string, string>)[lord] ??
-    (POINT_NAMES as Record<string, string>)[lord] ??
-    lord
-  );
+    (POINT_NAMES as Record<string, string>)[lord];
+  return name ? t(name) : lord;
 }
 
-function ordinal(n: number): string {
+/** A translated sentence whose {placeholders} hold React nodes (bold
+ *  names), so the word order stays the translation's own. */
+function fill(text: string, nodes: Record<string, ReactNode>): ReactNode {
+  return text
+    .split(/\{(\w+)\}/)
+    .map((part, i) => (
+      <Fragment key={i}>{i % 2 === 1 ? (nodes[part] ?? `{${part}}`) : part}</Fragment>
+    ));
+}
+
+function ordinal(n: number, lang: UiLanguage): string {
+  if (lang === "he") return String(n);
   const suffix =
     n % 10 === 1 && n !== 11
       ? "st"
@@ -78,19 +92,30 @@ function ContactList({
   contacts: Record<string, CyclesEntryProse>;
   withProse: boolean;
 }) {
+  const t = useT();
   if (rows.length === 0 && angleRows.length === 0) {
-    return <p className={styles.muted}>No contact within orb right now.</p>;
+    return <p className={styles.muted}>{t("No contact within orb right now.")}</p>;
   }
   const items = [
     ...rows.map((c) => ({
       key: `${c.a}-${c.b}-${c.type}`,
-      text: `${label} ${PLANET_NAMES[c.a]} ${ASPECT_NAMES[c.type].toLowerCase()} natal ${PLANET_NAMES[c.b]}`,
+      text: t("{label} {planet} {aspect} natal {natal}", {
+        label: t(label),
+        planet: t(PLANET_NAMES[c.a]),
+        aspect: t(ASPECT_NAMES[c.type]).toLowerCase(),
+        natal: t(PLANET_NAMES[c.b]),
+      }),
       orb: c.orb,
       prose: c.a === c.b ? undefined : contacts[natalAspectKey(c.a, c.b, c.type)],
     })),
     ...angleRows.map((c) => ({
       key: `${c.planet}-${c.target}-${c.type}`,
-      text: `${label} ${PLANET_NAMES[c.planet]} ${ASPECT_NAMES[c.type].toLowerCase()} natal ${ANGLE_NAMES[c.target]}`,
+      text: t("{label} {planet} {aspect} natal {natal}", {
+        label: t(label),
+        planet: t(PLANET_NAMES[c.planet]),
+        aspect: t(ASPECT_NAMES[c.type]).toLowerCase(),
+        natal: t(ANGLE_NAMES[c.target]),
+      }),
       orb: c.orb,
       prose: contacts[natalAngleAspectKey(c.planet, c.target, c.type)],
     })),
@@ -108,6 +133,7 @@ function ContactList({
 }
 
 function CyclesReportView() {
+  const t = useT();
   const params = useSearchParams();
   const id = positiveIntParam(params.get("id"));
   const url = id === null ? null : `/api/views/profile-print-cycles?id=${id}`;
@@ -116,7 +142,7 @@ function CyclesReportView() {
     <ViewShell
       state={state}
       refresh={refresh}
-      title={(d) => `${d.profile.displayName} — year ahead`}
+      title={(d) => t("{name} — year ahead", { name: d.profile.displayName })}
     >
       {(d) => <CyclesReportBody d={d} />}
     </ViewShell>
@@ -134,6 +160,8 @@ function CyclesReportView() {
  * export engine.
  */
 function CyclesReportBody({ d }: { d: ProfilePrintCyclesPageData }) {
+  const t = useT();
+  const lang = t.lang;
   const { profile, cycles, prose, placements } = d;
   const { profection, firdaria, zodiacalReleasing: zr, solarReturn: sr } =
     cycles;
@@ -148,32 +176,41 @@ function CyclesReportBody({ d }: { d: ProfilePrintCyclesPageData }) {
   return (
     <main className={styles.report}>
       <div className={styles.actions}>
-        <Link href={profileHref(profile.id)}>← Back to the profile</Link>
-        <Link href={profileSubpageHref(profile.id, "print")}>Full chart report</Link>
+        <Link href={profileHref(profile.id)}>{t("← Back to the profile")}</Link>
+        <Link href={profileSubpageHref(profile.id, "print")}>{t("Full chart report")}</Link>
         <PrintButton className={styles.printButton} />
       </div>
 
       <header>
-        <h1>{profile.displayName} — the year ahead</h1>
+        <h1>{t("{name} — the year ahead", { name: profile.displayName })}</h1>
         <p className={styles.muted}>
-          Cycles report generated {date(cycles.computedAt)} · chart version{" "}
-          {cycles.natal.version}
+          {t("Cycles report generated {date} · chart version {version}", {
+            date: date(lang, cycles.computedAt),
+            version: cycles.natal.version,
+          })}
           {cycles.natal.isSolarChart &&
-            " · solar chart — techniques needing houses are omitted"}
+            ` · ${t("solar chart — techniques needing houses are omitted")}`}
         </p>
       </header>
 
       {profection && (
         <section className={styles.section}>
           <h2 className={styles.sectionTitle}>
-            Annual profection — {ordinal(profection.profectedHouse)}-house year
+            {t("Annual profection — {ordinal}-house year", {
+              ordinal: ordinal(profection.profectedHouse, lang),
+            })}
           </h2>
           <p>
-            At age {profection.age} the year counts to the{" "}
-            {ordinal(profection.profectedHouse)} house from the Ascendant:{" "}
-            {SIGN_NAMES[profection.profectedSign]}, making{" "}
-            {PLANET_NAMES[profection.yearLord]} lord of the year until{" "}
-            {date(profection.yearEndUtc)}.
+            {t(
+              "At age {age} the year counts to the {ordinal} house from the Ascendant: {sign}, making {lord} lord of the year until {date}.",
+              {
+                age: profection.age,
+                ordinal: ordinal(profection.profectedHouse, lang),
+                sign: t(SIGN_NAMES[profection.profectedSign]),
+                lord: t(PLANET_NAMES[profection.yearLord]),
+                date: date(lang, profection.yearEndUtc),
+              },
+            )}
           </p>
           <PrintProse entry={prose.profection} />
         </section>
@@ -181,23 +218,26 @@ function CyclesReportBody({ d }: { d: ProfilePrintCyclesPageData }) {
 
       {firdaria && (
         <section className={styles.section}>
-          <h2 className={styles.sectionTitle}>Firdaria</h2>
+          <h2 className={styles.sectionTitle}>{t("Firdaria")}</h2>
           <p>
-            Major period of <strong>{lordName(firdaria.major.lord)}</strong> (
-            {date(firdaria.major.startUtc)} – {date(firdaria.major.endUtc)})
-            {firdaria.sub && (
-              <>
-                , sub-period of <strong>{lordName(firdaria.sub.lord)}</strong>{" "}
-                ({date(firdaria.sub.startUtc)} – {date(firdaria.sub.endUtc)})
-              </>
-            )}
+            {fill(t("Major period of {lord} ({from} – {to})"), {
+              lord: <strong>{lordName(firdaria.major.lord, t)}</strong>,
+              from: date(lang, firdaria.major.startUtc),
+              to: date(lang, firdaria.major.endUtc),
+            })}
+            {firdaria.sub &&
+              fill(t(", sub-period of {lord} ({from} – {to})"), {
+                lord: <strong>{lordName(firdaria.sub.lord, t)}</strong>,
+                from: date(lang, firdaria.sub.startUtc),
+                to: date(lang, firdaria.sub.endUtc),
+              })}
             .
           </p>
           <PrintProse entry={prose.firdaria} />
           {prose.firdariaSub && firdaria.sub && (
             <>
               <h3 className={styles.readingTitle}>
-                The {lordName(firdaria.sub.lord)} sub-period
+                {t("The {lord} sub-period", { lord: lordName(firdaria.sub.lord, t) })}
               </h3>
               <PrintProse entry={prose.firdariaSub} />
             </>
@@ -207,30 +247,35 @@ function CyclesReportBody({ d }: { d: ProfilePrintCyclesPageData }) {
 
       <section className={styles.section}>
         <h2 className={styles.sectionTitle}>
-          Secondary progressions — age {Math.floor(cycles.progressions.ageYears)}
+          {t("Secondary progressions — age {age}", {
+            age: Math.floor(cycles.progressions.ageYears),
+          })}
         </h2>
         <p>
           {progressedSun && (
             <>
-              Progressed Sun in <strong>{SIGN_NAMES[progressedSun.sign]}</strong>
-              {progressedAsc !== undefined && (
-                <>
-                  , progressed Ascendant in{" "}
-                  <strong>{SIGN_NAMES[chartSign(progressedAsc)]}</strong>
-                </>
-              )}
+              {fill(t("Progressed Sun in {sign}"), {
+                sign: <strong>{t(SIGN_NAMES[progressedSun.sign])}</strong>,
+              })}
+              {progressedAsc !== undefined &&
+                fill(t(", progressed Ascendant in {sign}"), {
+                  sign: <strong>{t(SIGN_NAMES[chartSign(progressedAsc)])}</strong>,
+                })}
               .{" "}
             </>
           )}
-          The progressed Sun–Moon cycle stands at the{" "}
-          <strong>{lunation.phaseName}</strong> phase. Next progressed New
-          Moon: {date(lunation.nextNewMoonUtc)}; next progressed Full Moon:{" "}
-          {date(lunation.nextFullMoonUtc)}.
+          {fill(t("The progressed Sun–Moon cycle stands at the {phase} phase."), {
+            phase: <strong>{t(lunation.phaseName)}</strong>,
+          })}{" "}
+          {t("Next progressed New Moon: {newMoon}; next progressed Full Moon: {fullMoon}.", {
+            newMoon: date(lang, lunation.nextNewMoonUtc),
+            fullMoon: date(lang, lunation.nextFullMoonUtc),
+          })}
         </p>
         <PrintProse entry={prose.progressedSun} />
         <PrintProse entry={prose.progressedMoon} />
         <PrintProse entry={prose.progressedAsc} />
-        <h3 className={styles.readingTitle}>Progressed contacts to the natal chart</h3>
+        <h3 className={styles.readingTitle}>{t("Progressed contacts to the natal chart")}</h3>
         <ContactList
           label="Progressed"
           rows={cycles.progressions.crossAspects}
@@ -241,7 +286,9 @@ function CyclesReportBody({ d }: { d: ProfilePrintCyclesPageData }) {
 
       <section className={styles.section}>
         <h2 className={styles.sectionTitle}>
-          Tertiary progressions — lunar month {Math.floor(cycles.tertiary.ageMonths)}
+          {t("Tertiary progressions — lunar month {month}", {
+            month: Math.floor(cycles.tertiary.ageMonths),
+          })}
         </h2>
         <ContactList
           label="Tertiary"
@@ -253,7 +300,9 @@ function CyclesReportBody({ d }: { d: ProfilePrintCyclesPageData }) {
 
       <section className={styles.section}>
         <h2 className={styles.sectionTitle}>
-          Solar arc directions — arc {cycles.solarArc.arcDegrees.toFixed(1)}°
+          {t("Solar arc directions — arc {arc}°", {
+            arc: cycles.solarArc.arcDegrees.toFixed(1),
+          })}
         </h2>
         <PrintProse entry={prose.solarArc} />
         <ContactList
@@ -267,7 +316,7 @@ function CyclesReportBody({ d }: { d: ProfilePrintCyclesPageData }) {
 
       {zr && (
         <section className={styles.section}>
-          <h2 className={styles.sectionTitle}>Zodiacal releasing</h2>
+          <h2 className={styles.sectionTitle}>{t("Zodiacal releasing")}</h2>
           <ul className={styles.aspectList}>
             {(
               [
@@ -278,15 +327,20 @@ function CyclesReportBody({ d }: { d: ProfilePrintCyclesPageData }) {
               ([label, rel]) =>
                 rel.current && (
                   <li key={label}>
-                    From {label} (lot in {SIGN_NAMES[rel.lotSign]}):{" "}
-                    {SIGN_NAMES[rel.current.l1.sign]} period (
-                    {lordName(rel.current.l1.lord)},{" "}
-                    {date(rel.current.l1.startUtc)} –{" "}
-                    {date(rel.current.l1.endUtc)})
-                    {rel.current.l1.angular === "10th" && " — peak years"}
-                    {rel.current.l1.loosedBond && " — after a loosing of the bond"}
-                    ; within it, {SIGN_NAMES[rel.current.l2.sign]} until{" "}
-                    {date(rel.current.l2.endUtc)}.
+                    {t("From {lot} (lot in {lotSign}): {sign} period ({lord}, {from} – {to})", {
+                      lot: t(label),
+                      lotSign: t(SIGN_NAMES[rel.lotSign]),
+                      sign: t(SIGN_NAMES[rel.current.l1.sign]),
+                      lord: lordName(rel.current.l1.lord, t),
+                      from: date(lang, rel.current.l1.startUtc),
+                      to: date(lang, rel.current.l1.endUtc),
+                    })}
+                    {rel.current.l1.angular === "10th" && ` — ${t("peak years")}`}
+                    {rel.current.l1.loosedBond && ` — ${t("after a loosing of the bond")}`}
+                    {t("; within it, {sign} until {date}.", {
+                      sign: t(SIGN_NAMES[rel.current.l2.sign]),
+                      date: date(lang, rel.current.l2.endUtc),
+                    })}
                     <PrintProse
                       entry={prose.releasing?.[label === "Fortune" ? "fortune" : "spirit"]}
                     />
@@ -298,27 +352,29 @@ function CyclesReportBody({ d }: { d: ProfilePrintCyclesPageData }) {
       )}
 
       <section className={styles.section}>
-        <h2 className={styles.sectionTitle}>Solar return {sr.year}</h2>
+        <h2 className={styles.sectionTitle}>{t("Solar return {year}", { year: sr.year })}</h2>
         <p>
-          The Sun returns to its natal degree on{" "}
-          {new Date(sr.returnUtc).toLocaleString(undefined, {
-            dateStyle: "medium",
-            timeStyle: "short",
-          })}{" "}
-          (cast for the birth place; the Cycles tab can relocate it).
+          {t(
+            "The Sun returns to its natal degree on {date} (cast for the birth place; the Cycles tab can relocate it).",
+            {
+              date: formatDateTime(lang, sr.returnUtc, {
+                dateStyle: "medium",
+                timeStyle: "short",
+              }),
+            },
+          )}
           {srAsc && (
             <>
               {" "}
-              Return Ascendant {formatDegreeInSign(
-                srAsc.ascendant % 30,
-              )}{" "}
-              {SIGN_NAMES[chartSign(srAsc.ascendant)]}
-              {srMoon && (
-                <>
-                  ; return Moon in {SIGN_NAMES[srMoon.sign]} (house{" "}
-                  {srMoon.house ?? "—"})
-                </>
-              )}
+              {t("Return Ascendant {degree} {sign}", {
+                degree: formatDegreeInSign(srAsc.ascendant % 30),
+                sign: t(SIGN_NAMES[chartSign(srAsc.ascendant)]),
+              })}
+              {srMoon &&
+                t("; return Moon in {sign} (house {house})", {
+                  sign: t(SIGN_NAMES[srMoon.sign]),
+                  house: srMoon.house ?? "—",
+                })}
               .
             </>
           )}
@@ -328,16 +384,16 @@ function CyclesReportBody({ d }: { d: ProfilePrintCyclesPageData }) {
 
       {lr && (
         <section className={styles.section}>
-          <h2 className={styles.sectionTitle}>Lunar return</h2>
+          <h2 className={styles.sectionTitle}>{t("Lunar return")}</h2>
           <p>
-            The Moon last returned to its natal degree on {date(lr.returnUtc)};
-            this month&rsquo;s chart holds until {date(lr.nextReturnUtc)}
-            {lr.chart.houses && (
-              <>
-                , with the return Ascendant in{" "}
-                {SIGN_NAMES[chartSign(lr.chart.houses.ascendant)]}
-              </>
+            {t(
+              "The Moon last returned to its natal degree on {date}; this month’s chart holds until {next}",
+              { date: date(lang, lr.returnUtc), next: date(lang, lr.nextReturnUtc) },
             )}
+            {lr.chart.houses &&
+              t(", with the return Ascendant in {sign}", {
+                sign: t(SIGN_NAMES[chartSign(lr.chart.houses.ascendant)]),
+              })}
             .
           </p>
           <PrintProse entry={prose.lunarReturn} />
@@ -346,13 +402,15 @@ function CyclesReportBody({ d }: { d: ProfilePrintCyclesPageData }) {
 
       {cycles.planetaryReturns.some((r) => r.nextExactUtc || r.lastExactUtc) && (
         <section className={styles.section}>
-          <h2 className={styles.sectionTitle}>Jupiter and Saturn returns</h2>
+          <h2 className={styles.sectionTitle}>{t("Jupiter and Saturn returns")}</h2>
           <ul className={styles.aspectList}>
             {cycles.planetaryReturns.map((r) => (
               <li key={r.planet}>
-                {PLANET_NAMES[r.planet]}:{" "}
-                {r.lastExactUtc ? <>last exact {date(r.lastExactUtc)}</> : "no return yet"}
-                {r.nextExactUtc && <>; next {date(r.nextExactUtc)}</>}.
+                {t(PLANET_NAMES[r.planet])}:{" "}
+                {r.lastExactUtc
+                  ? t("last exact {date}", { date: date(lang, r.lastExactUtc) })
+                  : t("no return yet")}
+                {r.nextExactUtc && t("; next {date}", { date: date(lang, r.nextExactUtc) })}.
               </li>
             ))}
           </ul>
@@ -363,7 +421,7 @@ function CyclesReportBody({ d }: { d: ProfilePrintCyclesPageData }) {
 
       <section className={styles.section}>
         <h2 className={styles.sectionTitle}>
-          Exact transits — next twelve months
+          {t("Exact transits — next twelve months")}
         </h2>
         <YearAheadTransits placements={placements} />
       </section>

@@ -1,3 +1,5 @@
+"use client";
+
 import type {
   AngleAspect,
   AntisciaContact,
@@ -22,6 +24,9 @@ import {
   formatDeclination,
   formatDegreeInSign,
 } from "@/components/format";
+import { useT } from "@/components/i18n/useT";
+import type { TFunction } from "@/lib/i18n/translate";
+import type { UiLanguage } from "@/lib/appSettingsMeta";
 import type { ChartDignities } from "@/lib/dignityDisplay";
 import { motionKey, type AspectMotion } from "@/lib/aspectMotion";
 import { PLANET_GLYPH_CHARS, POINT_GLYPH_CHARS } from "./glyphs";
@@ -36,32 +41,34 @@ import styles from "./chart.module.css";
  * TransitTables-style; the host owns headings and view switching.
  */
 
-function declinationCell(d: PlanetDeclination | undefined) {
+function declinationCell(d: PlanetDeclination | undefined, t: TFunction) {
   if (!d) return "—";
   return (
     <>
-      {formatDeclination(d.declination)}
+      {formatDeclination(d.declination, t.lang)}
       {d.outOfBounds && (
         <span
           className={styles.retro}
-          title="Out of bounds — beyond the Sun's maximum declination"
+          title={t("Out of bounds — beyond the Sun's maximum declination")}
         >
           {" "}
-          OOB
+          {t("OOB")}
         </span>
       )}
     </>
   );
 }
 
-/** "Domicile · Combust" cell text, or null when the row has nothing. */
+/** "Domicile · Combust" cell text, or null when the row has nothing.
+ *  Pass the caller's `t` to get the labels in the UI language. */
 export function dignityCellText(
   d: { dignity: keyof typeof DIGNITY_NAMES | null; solar: keyof typeof SOLAR_CONDITION_NAMES | null } | undefined,
+  tr: (en: string) => string = (en) => en,
 ): string | null {
   if (!d) return null;
   const parts = [
-    d.dignity && DIGNITY_NAMES[d.dignity],
-    d.solar && SOLAR_CONDITION_NAMES[d.solar],
+    d.dignity && tr(DIGNITY_NAMES[d.dignity]),
+    d.solar && tr(SOLAR_CONDITION_NAMES[d.solar]),
   ].filter((x): x is string => Boolean(x));
   return parts.length > 0 ? parts.join(" · ") : null;
 }
@@ -70,8 +77,8 @@ export function PlacementsTable({
   placements,
   points = [],
   showHouses,
-  positionHeader = "Position",
-  houseHeader = "House",
+  positionHeader,
+  houseHeader,
   moonUncertain = false,
   moonReason,
   dignities,
@@ -91,19 +98,20 @@ export function PlacementsTable({
    *  Declination column with an OOB tag past the obliquity (points "—"). */
   declinations?: PlanetDeclination[];
 }) {
+  const t = useT();
   const declinationOf = declinations
     ? new Map(declinations.map((d) => [d.planet, d]))
     : null;
   return (
     <div className="tableWrap">
-      <table className={styles.table} aria-label="Placements">
+      <table className={styles.table} aria-label={t("Placements")}>
         <thead>
           <tr>
-            <th scope="col">Body</th>
-            <th scope="col">{positionHeader}</th>
-            {showHouses && <th scope="col">{houseHeader}</th>}
-            {dignities && <th scope="col">Dignity</th>}
-            {declinationOf && <th scope="col">Declination</th>}
+            <th scope="col">{t("Body")}</th>
+            <th scope="col">{positionHeader ?? t("Position")}</th>
+            {showHouses && <th scope="col">{houseHeader ?? t("House")}</th>}
+            {dignities && <th scope="col">{t("Dignity")}</th>}
+            {declinationOf && <th scope="col">{t("Declination")}</th>}
           </tr>
         </thead>
         <tbody>
@@ -113,24 +121,26 @@ export function PlacementsTable({
                 <span className={styles.tableGlyph} aria-hidden="true">
                   {PLANET_GLYPH_CHARS[p.planet] + "︎"}
                 </span>
-                {PLANET_NAMES[p.planet]}
+                {t(PLANET_NAMES[p.planet])}
                 {p.retrograde && (
-                  <span className={styles.retro} title="Retrograde">
+                  <span className={styles.retro} title={t("Retrograde")}>
                     {" "}
                     ℞
                   </span>
                 )}
               </td>
               <td>
-                {formatDegreeInSign(p.degreeInSign)} {SIGN_NAMES[p.sign]}
+                {formatDegreeInSign(p.degreeInSign)} {t(SIGN_NAMES[p.sign])}
                 {p.planet === "moon" && moonUncertain && moonReason && (
                   <UncertaintyBadge reason={moonReason} />
                 )}
               </td>
               {showHouses && <td>{p.house}</td>}
-              {dignities && <td>{dignityCellText(dignities[p.planet]) ?? "—"}</td>}
+              {dignities && (
+                <td>{dignityCellText(dignities[p.planet], t) ?? "—"}</td>
+              )}
               {declinationOf && (
-                <td>{declinationCell(declinationOf.get(p.planet))}</td>
+                <td>{declinationCell(declinationOf.get(p.planet), t)}</td>
               )}
             </tr>
           ))}
@@ -140,16 +150,16 @@ export function PlacementsTable({
                 <span className={styles.tableGlyph} aria-hidden="true">
                   {POINT_GLYPH_CHARS[p.point] + "︎"}
                 </span>
-                {POINT_NAMES[p.point]}
+                {t(POINT_NAMES[p.point])}
                 {p.retrograde && (
-                  <span className={styles.retro} title="Retrograde">
+                  <span className={styles.retro} title={t("Retrograde")}>
                     {" "}
                     ℞
                   </span>
                 )}
               </td>
               <td>
-                {formatDegreeInSign(p.degreeInSign)} {SIGN_NAMES[p.sign]}
+                {formatDegreeInSign(p.degreeInSign)} {t(SIGN_NAMES[p.sign])}
               </td>
               {showHouses && <td>{p.house}</td>}
               {dignities && <td>—</td>}
@@ -162,12 +172,15 @@ export function PlacementsTable({
   );
 }
 
-function positionCell(p: { degreeInSign: number; sign: keyof typeof SIGN_NAMES; retrograde: boolean }) {
+function positionCell(
+  p: { degreeInSign: number; sign: keyof typeof SIGN_NAMES; retrograde: boolean },
+  t: TFunction,
+) {
   return (
     <>
-      {formatDegreeInSign(p.degreeInSign)} {SIGN_NAMES[p.sign]}
+      {formatDegreeInSign(p.degreeInSign)} {t(SIGN_NAMES[p.sign])}
       {p.retrograde && (
-        <span className={styles.retro} title="Retrograde">
+        <span className={styles.retro} title={t("Retrograde")}>
           {" "}
           ℞
         </span>
@@ -188,7 +201,7 @@ export function TwoRingTable({
   leftHeader,
   rightHeader,
   showHouses = false,
-  houseHeader = "House",
+  houseHeader,
 }: {
   rows: TwoRingRow[];
   leftHeader: string;
@@ -196,18 +209,22 @@ export function TwoRingTable({
   showHouses?: boolean;
   houseHeader?: string;
 }) {
+  const t = useT();
   return (
     <div className="tableWrap">
       <table
         className={styles.table}
-        aria-label={`${leftHeader} and ${rightHeader} positions`}
+        aria-label={t("{left} and {right} positions", {
+          left: leftHeader,
+          right: rightHeader,
+        })}
       >
         <thead>
           <tr>
-            <th scope="col">Planet</th>
+            <th scope="col">{t("Planet")}</th>
             <th scope="col">{leftHeader}</th>
             <th scope="col">{rightHeader}</th>
-            {showHouses && <th scope="col">{houseHeader}</th>}
+            {showHouses && <th scope="col">{houseHeader ?? t("House")}</th>}
           </tr>
         </thead>
         <tbody>
@@ -217,10 +234,10 @@ export function TwoRingTable({
                 <span className={styles.tableGlyph} aria-hidden="true">
                   {PLANET_GLYPH_CHARS[row.planet] + "︎"}
                 </span>
-                {PLANET_NAMES[row.planet]}
+                {t(PLANET_NAMES[row.planet])}
               </td>
-              <td>{positionCell(row.left)}</td>
-              <td>{positionCell(row.right)}</td>
+              <td>{positionCell(row.left, t)}</td>
+              <td>{positionCell(row.right, t)}</td>
               {showHouses && <td>{row.right.house}</td>}
             </tr>
           ))}
@@ -238,10 +255,26 @@ export interface AspectRow {
   orb: number;
 }
 
-function motionCell(motion: AspectMotion, key: string) {
+function motionCell(motion: AspectMotion, key: string, t: TFunction) {
   const applying = motion[key];
   if (applying === undefined) return <td>—</td>;
-  return <td>{applying ? "applying" : "separating"}</td>;
+  return <td>{applying ? t("applying") : t("separating")}</td>;
+}
+
+/** "Transiting Mars" / "מאדים בטרנזיט": a (translated) qualifier with a
+ *  body name. English puts the qualifier first, Hebrew after the noun. */
+export function qualifiedName(
+  qualifier: string,
+  body: string,
+  lang: UiLanguage,
+): string {
+  return lang === "he" ? `${body} ${qualifier}` : `${qualifier} ${body}`;
+}
+
+/** "Progressed Mars" — the optional side qualifier with the body name, in
+ *  the UI language's word order. */
+function sideLabel(prefix: string | undefined, body: string, t: TFunction) {
+  return prefix ? qualifiedName(prefix, body, t.lang) : body;
 }
 
 export function AspectTable({
@@ -270,16 +303,17 @@ export function AspectTable({
   aPrefix?: string;
   bPrefix?: string;
 }) {
+  const t = useT();
   return (
     <div className="tableWrap">
-      <table className={styles.table} aria-label="Aspects">
+      <table className={styles.table} aria-label={t("Aspects")}>
         <thead>
           <tr>
-            <th scope="col">Planet</th>
-            <th scope="col">Aspect</th>
-            <th scope="col">Body</th>
-            <th scope="col">Orb</th>
-            {motion && <th scope="col">Motion</th>}
+            <th scope="col">{t("Planet")}</th>
+            <th scope="col">{t("Aspect")}</th>
+            <th scope="col">{t("Body")}</th>
+            <th scope="col">{t("Orb")}</th>
+            {motion && <th scope="col">{t("Motion")}</th>}
           </tr>
         </thead>
         <tbody>
@@ -289,19 +323,17 @@ export function AspectTable({
                 <span className={styles.tableGlyph} aria-hidden="true">
                   {PLANET_GLYPH_CHARS[a.a] + "︎"}
                 </span>
-                {aPrefix ? `${aPrefix} ` : ""}
-                {PLANET_NAMES[a.a]}
+                {sideLabel(aPrefix, t(PLANET_NAMES[a.a]), t)}
               </td>
-              <td>{ASPECT_NAMES[a.type]}</td>
+              <td>{t(ASPECT_NAMES[a.type])}</td>
               <td>
                 <span className={styles.tableGlyph} aria-hidden="true">
                   {PLANET_GLYPH_CHARS[a.b] + "︎"}
                 </span>
-                {bPrefix ? `${bPrefix} ` : ""}
-                {PLANET_NAMES[a.b]}
+                {sideLabel(bPrefix, t(PLANET_NAMES[a.b]), t)}
               </td>
               <td>{a.orb.toFixed(1)}°</td>
-              {motion && motionCell(motion, motionKey(a.a, a.b, a.type))}
+              {motion && motionCell(motion, motionKey(a.a, a.b, a.type), t)}
             </tr>
           ))}
           {angleAspects.map((a, i) => (
@@ -310,19 +342,18 @@ export function AspectTable({
                 <span className={styles.tableGlyph} aria-hidden="true">
                   {PLANET_GLYPH_CHARS[a.planet] + "︎"}
                 </span>
-                {aPrefix ? `${aPrefix} ` : ""}
-                {PLANET_NAMES[a.planet]}
+                {sideLabel(aPrefix, t(PLANET_NAMES[a.planet]), t)}
               </td>
-              <td>{ASPECT_NAMES[a.type]}</td>
+              <td>{t(ASPECT_NAMES[a.type])}</td>
               <td>
                 <span className={styles.tableGlyph} aria-hidden="true">
                   {ANGLE_GLYPH_LABELS[a.target]}
                 </span>
-                {bPrefix ? `${bPrefix} ` : ""}
-                {ANGLE_NAMES[a.target]}
+                {sideLabel(bPrefix, t(ANGLE_NAMES[a.target]), t)}
               </td>
               <td>{a.orb.toFixed(1)}°</td>
-              {motion && motionCell(motion, motionKey(a.planet, a.target, a.type))}
+              {motion &&
+                motionCell(motion, motionKey(a.planet, a.target, a.type), t)}
             </tr>
           ))}
           {declinationAspects.map((a, i) => (
@@ -331,16 +362,14 @@ export function AspectTable({
                 <span className={styles.tableGlyph} aria-hidden="true">
                   {PLANET_GLYPH_CHARS[a.a] + "︎"}
                 </span>
-                {aPrefix ? `${aPrefix} ` : ""}
-                {PLANET_NAMES[a.a]}
+                {sideLabel(aPrefix, t(PLANET_NAMES[a.a]), t)}
               </td>
-              <td>{DECLINATION_ASPECT_NAMES[a.type]}</td>
+              <td>{t(DECLINATION_ASPECT_NAMES[a.type])}</td>
               <td>
                 <span className={styles.tableGlyph} aria-hidden="true">
                   {PLANET_GLYPH_CHARS[a.b] + "︎"}
                 </span>
-                {bPrefix ? `${bPrefix} ` : ""}
-                {PLANET_NAMES[a.b]}
+                {sideLabel(bPrefix, t(PLANET_NAMES[a.b]), t)}
               </td>
               <td>{a.orb.toFixed(1)}°</td>
               {motion && <td>—</td>}
@@ -352,16 +381,14 @@ export function AspectTable({
                 <span className={styles.tableGlyph} aria-hidden="true">
                   {PLANET_GLYPH_CHARS[a.a] + "︎"}
                 </span>
-                {aPrefix ? `${aPrefix} ` : ""}
-                {PLANET_NAMES[a.a]}
+                {sideLabel(aPrefix, t(PLANET_NAMES[a.a]), t)}
               </td>
-              <td>{ANTISCIA_NAMES[a.type]}</td>
+              <td>{t(ANTISCIA_NAMES[a.type])}</td>
               <td>
                 <span className={styles.tableGlyph} aria-hidden="true">
                   {PLANET_GLYPH_CHARS[a.b] + "︎"}
                 </span>
-                {bPrefix ? `${bPrefix} ` : ""}
-                {PLANET_NAMES[a.b]}
+                {sideLabel(bPrefix, t(PLANET_NAMES[a.b]), t)}
               </td>
               <td>{a.orb.toFixed(1)}°</td>
               {motion && <td>—</td>}

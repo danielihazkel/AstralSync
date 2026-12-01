@@ -20,6 +20,7 @@ import {
   type ProfileListItem,
   type ProfileSortKey,
 } from "./profileListSort";
+import { useT } from "@/components/i18n/useT";
 import cardStyles from "@/app/page.module.css";
 import styles from "./ProfileList.module.css";
 
@@ -30,6 +31,7 @@ const CONTROLS_MIN_PROFILES = 6;
 const RENDER_CAP = 50;
 
 export default function ProfileList({ profiles }: { profiles: ProfileListItem[] }) {
+  const t = useT();
   const [query, setQuery] = useState("");
   const [sort, setSort] = useState<ProfileSortKey>("created");
   const [tag, setTag] = useState("");
@@ -58,11 +60,11 @@ export default function ProfileList({ profiles }: { profiles: ProfileListItem[] 
             className={styles.search}
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Search profiles…"
-            aria-label="Search profiles by name or tag"
+            placeholder={t("Search profiles…")}
+            aria-label={t("Search profiles by name or tag")}
           />
           <label className={styles.sortLabel}>
-            Sort by{" "}
+            {t("Sort by")}{" "}
             <select
               value={sort}
               onChange={(e) => setSort(e.target.value as ProfileSortKey)}
@@ -71,23 +73,23 @@ export default function ProfileList({ profiles }: { profiles: ProfileListItem[] 
                 Object.entries(PROFILE_SORT_LABELS) as [ProfileSortKey, string][]
               ).map(([key, label]) => (
                 <option key={key} value={key}>
-                  {label}
+                  {t(label)}
                 </option>
               ))}
             </select>
           </label>
           {sunSigns.length > 1 && (
             <label className={styles.sortLabel}>
-              Sun{" "}
+              {t("Sun")}{" "}
               <select
                 value={sunSign}
                 onChange={(e) => setSunSign(e.target.value)}
-                aria-label="Filter by Sun sign"
+                aria-label={t("Filter by Sun sign")}
               >
-                <option value="">Any sign</option>
+                <option value="">{t("Any sign")}</option>
                 {sunSigns.map((s) => (
                   <option key={s} value={s}>
-                    {SIGN_NAMES[s as Sign]}
+                    {t(SIGN_NAMES[s as Sign])}
                   </option>
                 ))}
               </select>
@@ -97,15 +99,15 @@ export default function ProfileList({ profiles }: { profiles: ProfileListItem[] 
       )}
 
       {tags.length > 0 && (
-        <div className={styles.chips} role="group" aria-label="Filter by tag">
-          {tags.map((t) => (
+        <div className={styles.chips} role="group" aria-label={t("Filter by tag")}>
+          {tags.map((tg) => (
             <button
-              key={t}
-              className={t === tag ? styles.chipActive : styles.chip}
-              aria-pressed={t === tag}
-              onClick={() => setTag(t === tag ? "" : t)}
+              key={tg}
+              className={tg === tag ? styles.chipActive : styles.chip}
+              aria-pressed={tg === tag}
+              onClick={() => setTag(tg === tag ? "" : tg)}
             >
-              #{t}
+              #{tg}
             </button>
           ))}
         </div>
@@ -114,11 +116,11 @@ export default function ProfileList({ profiles }: { profiles: ProfileListItem[] 
       {visible.length === 0 ? (
         <EmptyState
           glyph="☾"
-          title="No profiles match"
+          title={t("No profiles match")}
           hint={
             filtersActive
-              ? "Nothing fits the current search and filters — clear them to see every chart."
-              : "No profiles to show."
+              ? t("Nothing fits the current search and filters — clear them to see every chart.")
+              : t("No profiles to show.")
           }
         />
       ) : (
@@ -129,26 +131,28 @@ export default function ProfileList({ profiles }: { profiles: ProfileListItem[] 
                 <Link href={`/profile?id=${p.id}`} className={cardStyles.cardLink}>
                   <span className={cardStyles.name}>{p.displayName}</span>
                   <span className={cardStyles.meta}>
-                    {formatBirthDate(p.birthDate)}
-                    {p.sunSign ? ` · ${SIGN_NAMES[p.sunSign as Sign]} Sun` : ""}
+                    {formatBirthDate(p.birthDate, t.lang)}
+                    {p.sunSign
+                      ? ` · ${t("{sign} Sun", { sign: t(SIGN_NAMES[p.sunSign as Sign]) })}`
+                      : ""}
                   </span>
                   <span className={cardStyles.tags}>
                     {p.isPrimary && (
-                      <span className={cardStyles.tag} title="Your chart">
-                        ★ Mine
+                      <span className={cardStyles.tag} title={t("Your chart")}>
+                        {t("★ Mine")}
                       </span>
                     )}
                     {p.isSolarChart && (
-                      <span className={cardStyles.tag}>Solar chart</span>
+                      <span className={cardStyles.tag}>{t("Solar chart")}</span>
                     )}
                     {p.timeCertainty === "approx" && (
                       <span className={cardStyles.tag}>
-                        {TIME_CERTAINTY_LABELS.approx}
+                        {t(TIME_CERTAINTY_LABELS.approx)}
                       </span>
                     )}
-                    {p.tags.slice(0, 3).map((t) => (
-                      <span key={t} className={styles.tagBadge}>
-                        #{t}
+                    {p.tags.slice(0, 3).map((tg) => (
+                      <span key={tg} className={styles.tagBadge}>
+                        #{tg}
                       </span>
                     ))}
                   </span>
@@ -163,7 +167,7 @@ export default function ProfileList({ profiles }: { profiles: ProfileListItem[] 
                 className={styles.showAll}
                 onClick={() => setShowAll(true)}
               >
-                Show all {visible.length} profiles
+                {t("Show all {count} profiles", { count: visible.length })}
               </button>
             </p>
           )}

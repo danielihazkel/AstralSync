@@ -9,6 +9,7 @@ import {
   usesDefaultPick,
   type NotifySettings,
 } from "@/lib/notifications";
+import { useT } from "@/components/i18n/useT";
 import styles from "./settings.module.css";
 
 type Permission = "default" | "granted" | "denied" | "unsupported";
@@ -20,6 +21,7 @@ type Permission = "default" | "granted" | "denied" | "unsupported";
  * the browser supports them); no push server, nothing leaves the device.
  */
 export default function NotificationsPanel() {
+  const t = useT();
   const [settings, setSettings] = useState<NotifySettings | null>(null);
   const [permission, setPermission] = useState<Permission>("default");
   const [profiles, setProfiles] = useState<
@@ -93,7 +95,7 @@ export default function NotificationsPanel() {
   if (permission === "unsupported") {
     return (
       <p className={styles.note}>
-        This browser doesn&rsquo;t support notifications.
+        {t("This browser doesn’t support notifications.")}
       </p>
     );
   }
@@ -108,17 +110,18 @@ export default function NotificationsPanel() {
             onChange={(e) => void toggleEnabled(e.target.checked)}
             disabled={permission === "denied"}
           />{" "}
-          Notify me about exact transits in the next 24 hours
+          {t("Notify me about exact transits in the next 24 hours")}
         </label>
       </div>
       {permission === "denied" && (
         <p className={styles.note}>
-          Notifications are blocked for this site — allow them in the browser
-          settings, then come back here.
+          {t(
+            "Notifications are blocked for this site — allow them in the browser settings, then come back here.",
+          )}
         </p>
       )}
       {settings.enabled && permission === "granted" && profiles.length > 0 && (
-        <div className={styles.fields} role="group" aria-label="Charts to notify about">
+        <div className={styles.fields} role="group" aria-label={t("Charts to notify about")}>
           {profiles.map((p) => (
             <label key={p.id} className={styles.check}>
               <input
@@ -133,23 +136,24 @@ export default function NotificationsPanel() {
           ))}
           {usesDefaultPick(profiles, settings.profileIds) && (
             <p className={styles.note}>
-              No charts picked — the primary chart (or, with none marked, the
-              first chart) is notified by default.
+              {t(
+                "No charts picked — the primary chart (or, with none marked, the first chart) is notified by default.",
+              )}
             </p>
           )}
           {lastTicked !== null && !usesDefaultPick(profiles, settings.profileIds) && (
             <p className={styles.note}>
-              At least one chart stays picked while notifications are on — to
-              stop them, switch notifications off above.
+              {t(
+                "At least one chart stays picked while notifications are on — to stop them, switch notifications off above.",
+              )}
             </p>
           )}
         </div>
       )}
       <p className={styles.note}>
-        Fully local: the app scans the coming day&rsquo;s transits from its
-        own engine when you open it (and periodically in the background where
-        the browser allows). Nothing is sent anywhere, and the Moon&rsquo;s
-        fast transits are left out so the volume stays civil.
+        {t(
+          "Fully local: the app scans the coming day’s transits from its own engine when you open it (and periodically in the background where the browser allows). Nothing is sent anywhere, and the Moon’s fast transits are left out so the volume stays civil.",
+        )}
       </p>
     </div>
   );

@@ -26,13 +26,15 @@ import type {
   SynastryPairData,
   SynastryPickerData,
 } from "@/lib/views/synastryPage";
+import { useT } from "@/components/i18n/useT";
+import type { TFunction } from "@/lib/i18n/translate";
 import styles from "@/components/synastry/synastry.module.css";
 
-function moonReason(side: SynastrySide): string | null {
+function moonReason(side: SynastrySide, t: TFunction): string | null {
   if (!side.moonUncertain) return null;
   return (
     side.chart.uncertainties.find((u) => u.field === "moon_sign")?.reason ??
-    "The natal Moon sign is uncertain."
+    t("The natal Moon sign is uncertain.")
   );
 }
 
@@ -43,18 +45,22 @@ function OverlayTable({
   owner: SynastrySide;
   host: SynastrySide;
 }) {
+  const t = useT();
   return (
     <div>
       <h3 className={styles.sectionTitle}>
-        {owner.displayName}&rsquo;s planets in {host.displayName}&rsquo;s houses
+        {t("{owner}’s planets in {host}’s houses", {
+          owner: owner.displayName,
+          host: host.displayName,
+        })}
       </h3>
       <div className="tableWrap">
       <table className={styles.table}>
         <thead>
           <tr>
-            <th scope="col">Planet</th>
-            <th scope="col">Position</th>
-            <th scope="col">House</th>
+            <th scope="col">{t("Planet")}</th>
+            <th scope="col">{t("Position")}</th>
+            <th scope="col">{t("House")}</th>
           </tr>
         </thead>
         <tbody>
@@ -64,16 +70,16 @@ function OverlayTable({
                 <span className={styles.glyph} aria-hidden="true">
                   {PLANET_GLYPH_CHARS[p.planet] + "︎"}
                 </span>
-                {PLANET_NAMES[p.planet]}
+                {t(PLANET_NAMES[p.planet])}
                 {p.retrograde && (
-                  <span className={styles.retro} title="Retrograde">
+                  <span className={styles.retro} title={t("Retrograde")}>
                     {" "}
                     ℞
                   </span>
                 )}
               </td>
               <td>
-                {formatDegreeInSign(p.degreeInSign)} {SIGN_NAMES[p.sign]}
+                {formatDegreeInSign(p.degreeInSign)} {t(SIGN_NAMES[p.sign])}
               </td>
               <td>{p.house}</td>
             </tr>
@@ -86,6 +92,7 @@ function OverlayTable({
 }
 
 function SynastryView() {
+  const t = useT();
   const params = useSearchParams();
   const rawA = params.get("a");
   const rawB = params.get("b");
@@ -101,7 +108,7 @@ function SynastryView() {
     <ViewShell
       state={state}
       refresh={refresh}
-      loadingText="Comparing the two charts…"
+      loadingText={t("Comparing the two charts…")}
     >
       {(d) =>
         d.mode === "picker" ? <SynastryPicker d={d} /> : <SynastryPair d={d} />
@@ -111,15 +118,17 @@ function SynastryView() {
 }
 
 function SynastryPicker({ d }: { d: SynastryPickerData }) {
+  const t = useT();
   const { profiles, relationships } = d;
   return (
     <main className={styles.page}>
       <header className={styles.header}>
-        <h1>Synastry</h1>
+        <h1>{t("Synastry")}</h1>
       </header>
       <p className={styles.muted}>
-        Compare two charts side by side: cross aspects at natal orbs and
-        mutual house overlays, always recomputed from the stored snapshots.
+        {t(
+          "Compare two charts side by side: cross aspects at natal orbs and mutual house overlays, always recomputed from the stored snapshots.",
+        )}
       </p>
       {profiles.length >= 2 ? (
         <PairPicker
@@ -131,13 +140,14 @@ function SynastryPicker({ d }: { d: SynastryPickerData }) {
         />
       ) : (
         <p className={styles.muted}>
-          Synastry needs two profiles —{" "}
-          <Link href="/onboarding">create another chart</Link> to compare.
+          {t("Synastry needs two profiles —")}{" "}
+          <Link href="/onboarding">{t("create another chart")}</Link>{" "}
+          {t("to compare.")}
         </p>
       )}
       {relationships.length > 0 && (
-        <section aria-label="Saved relationships">
-          <h2 className={styles.sectionTitle}>Saved relationships</h2>
+        <section aria-label={t("Saved relationships")}>
+          <h2 className={styles.sectionTitle}>{t("Saved relationships")}</h2>
           <ul className={styles.aspectList}>
             {relationships.map((r) => (
               <li key={r.id}>
@@ -145,7 +155,7 @@ function SynastryPicker({ d }: { d: SynastryPickerData }) {
                   {r.label ?? `${r.aName} × ${r.bName}`}
                 </Link>{" "}
                 <span className={styles.muted}>
-                  {RELATIONSHIP_KIND_LABELS[r.kind]}
+                  {t(RELATIONSHIP_KIND_LABELS[r.kind])}
                   {r.label ? ` · ${r.aName} × ${r.bName}` : ""}
                 </span>
               </li>
@@ -156,12 +166,13 @@ function SynastryPicker({ d }: { d: SynastryPickerData }) {
 
       {profiles.length >= 3 && (
         <p className={styles.muted}>
-          Or see <Link href="/synastry/group">every pair at once</Link> in
-          the group grid.
+          {t("Or see")}{" "}
+          <Link href="/synastry/group">{t("every pair at once")}</Link>{" "}
+          {t("in the group grid.")}
         </p>
       )}
       <p className={styles.muted}>
-        <Link href="/">← All profiles</Link>
+        <Link href="/">{t("← All profiles")}</Link>
       </p>
     </main>
   );
@@ -180,6 +191,7 @@ function SynastryPair({ d }: { d: SynastryPairData }) {
     compositeProse,
     signProse,
   } = d;
+  const t = useT();
   const { a, b, aspects, angleContacts, vertexContacts, composite, davison } =
     view;
 
@@ -199,12 +211,12 @@ function SynastryPair({ d }: { d: SynastryPairData }) {
             <Link href={profileHref(side.profileId)}>
               {side.displayName}
             </Link>
-            <span>chart version {side.version}</span>
+            <span>{t("chart version {version}", { version: side.version })}</span>
             {side.isSolarChart && (
-              <span className={styles.tag}>Solar chart</span>
+              <span className={styles.tag}>{t("Solar chart")}</span>
             )}
-            {moonReason(side) && (
-              <UncertaintyBadge reason={moonReason(side)!} />
+            {moonReason(side, t) && (
+              <UncertaintyBadge reason={moonReason(side, t)!} />
             )}
           </p>
         ))}
@@ -219,54 +231,58 @@ function SynastryPair({ d }: { d: SynastryPairData }) {
       {eitherSolar && (
         <p className={styles.notice} role="note">
           {a.isSolarChart && b.isSolarChart
-            ? "Both birth times are unknown, so both charts are solar."
-            : `${(a.isSolarChart ? a : b).displayName}'s birth time is unknown, so their chart is solar.`}{" "}
-          Sign-to-sign aspects are unaffected, but house overlays into a solar
-          chart are omitted — a solar chart has no houses.
+            ? t("Both birth times are unknown, so both charts are solar.")
+            : t("{name}’s birth time is unknown, so their chart is solar.", {
+                name: (a.isSolarChart ? a : b).displayName,
+              })}{" "}
+          {t(
+            "Sign-to-sign aspects are unaffected, but house overlays into a solar chart are omitted — a solar chart has no houses.",
+          )}
         </p>
       )}
 
       <OnThisPage
         sections={[
-          { id: "synastry-aspects", label: "Cross aspects" },
+          { id: "synastry-aspects", label: t("Cross aspects") },
           (angleContacts.aOnB.length > 0 || angleContacts.bOnA.length > 0) && {
             id: "synastry-angles",
-            label: "Angle contacts",
+            label: t("Angle contacts"),
           },
           (vertexContacts.aOnB.length > 0 || vertexContacts.bOnA.length > 0) && {
             id: "synastry-vertex",
-            label: "Vertex contacts",
+            label: t("Vertex contacts"),
           },
           !(a.isSolarChart && b.isSolarChart) && {
             id: "synastry-overlays",
-            label: "House overlays",
+            label: t("House overlays"),
           },
-          { id: "synastry-composite", label: "Composite" },
-          { id: "synastry-davison", label: "Davison" },
-          { id: "synastry-reading", label: "AI reading" },
+          { id: "synastry-composite", label: t("Composite") },
+          { id: "synastry-davison", label: t("Davison") },
+          { id: "synastry-reading", label: t("AI reading") },
         ].filter((s): s is PageSection => Boolean(s))}
       />
 
       <BiWheel a={a} b={b} aspects={aspects} />
 
-      <section id="synastry-aspects" aria-label="Cross aspects">
-        <h2 className={styles.sectionTitle}>Cross aspects</h2>
+      <section id="synastry-aspects" aria-label={t("Cross aspects")}>
+        <h2 className={styles.sectionTitle}>{t("Cross aspects")}</h2>
         <CrossAspectList
           aName={a.displayName}
           bName={b.displayName}
           aspects={aspects}
-          aMoonReason={moonReason(a)}
-          bMoonReason={moonReason(b)}
+          aMoonReason={moonReason(a, t)}
+          bMoonReason={moonReason(b, t)}
           prose={prose}
         />
       </section>
 
       {(angleContacts.aOnB.length > 0 || angleContacts.bOnA.length > 0) && (
-        <section id="synastry-angles" aria-label="Angle contacts">
-          <h2 className={styles.sectionTitle}>Angle contacts</h2>
+        <section id="synastry-angles" aria-label={t("Angle contacts")}>
+          <h2 className={styles.sectionTitle}>{t("Angle contacts")}</h2>
           <p className={styles.muted}>
-            Major aspects to the other person&rsquo;s Ascendant and Midheaven
-            (6° orb) — a Descendant contact shows as the Ascendant opposition.
+            {t(
+              "Major aspects to the other person’s Ascendant and Midheaven (6° orb) — a Descendant contact shows as the Ascendant opposition.",
+            )}
           </p>
           <AngleContactList
             ownerName={a.displayName}
@@ -284,13 +300,12 @@ function SynastryPair({ d }: { d: SynastryPairData }) {
       )}
 
       {(vertexContacts.aOnB.length > 0 || vertexContacts.bOnA.length > 0) && (
-        <section id="synastry-vertex" aria-label="Vertex contacts">
-          <h2 className={styles.sectionTitle}>Vertex contacts</h2>
+        <section id="synastry-vertex" aria-label={t("Vertex contacts")}>
+          <h2 className={styles.sectionTitle}>{t("Vertex contacts")}</h2>
           <p className={styles.muted}>
-            Planets on the other person&rsquo;s Vertex axis — where the
-            ecliptic crosses the prime vertical in the west, the point the
-            tradition gives to fated encounters. A conjunction sits on the
-            Vertex itself, an opposition on the Anti-Vertex (6° orb).
+            {t(
+              "Planets on the other person’s Vertex axis — where the ecliptic crosses the prime vertical in the west, the point the tradition gives to fated encounters. A conjunction sits on the Vertex itself, an opposition on the Anti-Vertex (6° orb).",
+            )}
           </p>
           {(
             [
@@ -302,7 +317,10 @@ function SynastryPair({ d }: { d: SynastryPairData }) {
               contacts.length > 0 && (
                 <div key={ownerName}>
                   <h4 className={styles.groupTitle}>
-                    {ownerName}&rsquo;s planets on {hostName}&rsquo;s Vertex
+                    {t("{owner}’s planets on {host}’s Vertex", {
+                      owner: ownerName,
+                      host: hostName,
+                    })}
                   </h4>
                   <ul className={styles.aspectList}>
                     {contacts.map((c) => (
@@ -310,13 +328,16 @@ function SynastryPair({ d }: { d: SynastryPairData }) {
                         <span className={styles.glyph} aria-hidden="true">
                           {PLANET_GLYPH_CHARS[c.planet] + "︎"}
                         </span>
-                        {PLANET_NAMES[c.planet]}{" "}
                         {c.type === "conjunction"
-                          ? "conjunct the Vertex"
-                          : "on the Anti-Vertex"}
+                          ? t("{planet} conjunct the Vertex", {
+                              planet: t(PLANET_NAMES[c.planet]),
+                            })
+                          : t("{planet} on the Anti-Vertex", {
+                              planet: t(PLANET_NAMES[c.planet]),
+                            })}
                         <span className={styles.orb}>
                           {" "}
-                          orb {c.orb.toFixed(1)}°
+                          {t("orb {orb}°", { orb: c.orb.toFixed(1) })}
                         </span>
                       </li>
                     ))}
@@ -329,7 +350,7 @@ function SynastryPair({ d }: { d: SynastryPairData }) {
 
       <section
         id="synastry-overlays"
-        aria-label="House overlays"
+        aria-label={t("House overlays")}
         className={styles.overlayTables}
       >
         {!b.isSolarChart && <OverlayTable owner={a} host={b} />}
@@ -367,7 +388,7 @@ function SynastryPair({ d }: { d: SynastryPairData }) {
       </div>
 
       <p className={styles.muted}>
-        <Link href="/">← All profiles</Link>
+        <Link href="/">{t("← All profiles")}</Link>
       </p>
     </main>
   );

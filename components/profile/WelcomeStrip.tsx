@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { useT } from "@/components/i18n/useT";
 import styles from "./profile.module.css";
 
 /**
@@ -11,6 +12,7 @@ import styles from "./profile.module.css";
  * the parameter, so a reload or a bookmark never shows it again.
  */
 export default function WelcomeStrip({ profileId }: { profileId: number }) {
+  const t = useT();
   const params = useSearchParams();
   const router = useRouter();
   const path = usePathname();
@@ -25,16 +27,18 @@ export default function WelcomeStrip({ profileId }: { profileId: number }) {
 
   const tab = (slug: string) => `/profile?id=${profileId}&tab=${slug}`;
   return (
-    <aside className={styles.welcome} aria-label="Your chart is ready">
+    <aside className={styles.welcome} aria-label={t("Your chart is ready")}>
       <p>
-        <strong>Your chart is ready.</strong> Next: the{" "}
-        <Link href={tab("reading")}>Reading</Link> puts it into words,{" "}
-        <Link href={tab("transits")}>Transits</Link> shows what the sky is doing
-        to it now, and the <Link href={tab("forecast")}>Forecast</Link> looks
-        at the week and month ahead. Ctrl+K finds everything else.
+        <strong>{t("Your chart is ready.")}</strong> {t("Next:")}{" "}
+        <Link href={tab("reading")}>{t("the Reading")}</Link>{" "}
+        {t("puts it into words,")}{" "}
+        <Link href={tab("transits")}>{t("Transits")}</Link>{" "}
+        {t("shows what the sky is doing to it now, and")}{" "}
+        <Link href={tab("forecast")}>{t("the Forecast")}</Link>{" "}
+        {t("looks at the week and month ahead. Ctrl+K finds everything else.")}
       </p>
       <button type="button" onClick={dismiss} className={styles.welcomeDismiss}>
-        Got it
+        {t("Got it")}
       </button>
     </aside>
   );

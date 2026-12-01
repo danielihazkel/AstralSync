@@ -1,3 +1,5 @@
+"use client";
+
 import {
   ageOn,
   personalDay,
@@ -9,6 +11,7 @@ import {
 } from "@astralsync/numero-core";
 import Markdown from "@/components/Markdown";
 import { todayLocalDate } from "@/components/atDate";
+import { useT } from "@/components/i18n/useT";
 import type { NumeroProseEntry } from "./NumerologyPanel";
 import styles from "./numerology.module.css";
 
@@ -20,10 +23,11 @@ export interface CyclesProse {
 }
 
 function Value({ n }: { n: CycleNumber }) {
+  const t = useT();
   return (
     <span className={styles.numberValue}>
       {n.value}
-      {n.isMaster && <span className={styles.masterBadge}>master number</span>}
+      {n.isMaster && <span className={styles.masterBadge}>{t("master number")}</span>}
     </span>
   );
 }
@@ -43,6 +47,7 @@ export default function NumerologyCycles({
   birthDate: string;
   prose: CyclesProse;
 }) {
+  const t = useT();
   const [by, bm, bd] = birthDate.split("-").map(Number);
   const birth = { year: by, month: bm, day: bd };
   const [ty, tm, td] = todayLocalDate().split("-").map(Number);
@@ -65,20 +70,20 @@ export default function NumerologyCycles({
   return (
     <section className={styles.cycles} aria-labelledby="numerology-cycles">
       <h3 id="numerology-cycles" className={styles.cyclesHeading}>
-        Your cycles now
+        {t("Your cycles now")}
       </h3>
 
       <div className={styles.numberCards}>
         <div className={styles.numberCard}>
-          <span className={styles.numberLabel}>Personal year {ty}</span>
+          <span className={styles.numberLabel}>{t("Personal year {year}", { year: ty })}</span>
           <Value n={year} />
         </div>
         <div className={styles.numberCard}>
-          <span className={styles.numberLabel}>Personal month</span>
+          <span className={styles.numberLabel}>{t("Personal month")}</span>
           <Value n={month} />
         </div>
         <div className={styles.numberCard}>
-          <span className={styles.numberLabel}>Personal day</span>
+          <span className={styles.numberLabel}>{t("Personal day")}</span>
           <Value n={day} />
         </div>
       </div>
@@ -91,8 +96,8 @@ export default function NumerologyCycles({
       )}
 
       <div className={styles.derivation}>
-        <h4>The next nine years</h4>
-        <ol className={styles.yearStrip} aria-label="Personal years ahead">
+        <h4>{t("The next nine years")}</h4>
+        <ol className={styles.yearStrip} aria-label={t("Personal years ahead")}>
           {nine.map(({ year: y, n }) => (
             <li key={y} aria-current={y === ty ? "true" : undefined}>
               <span className={styles.yearStripYear}>{y}</span>
@@ -101,23 +106,23 @@ export default function NumerologyCycles({
           ))}
         </ol>
         <p className={styles.note}>
-          Personal years run January to December: reduced birth month, plus
-          reduced birth day, plus the reduced calendar year. The month adds
-          the calendar month to the year; the day adds the date to the month.
+          {t(
+            "Personal years run January to December: reduced birth month, plus reduced birth day, plus the reduced calendar year. The month adds the calendar month to the year; the day adds the date to the month.",
+          )}
         </p>
       </div>
 
       <div className={styles.derivation}>
-        <h4>Pinnacles and challenges</h4>
+        <h4>{t("Pinnacles and challenges")}</h4>
         <div className="tableWrap">
           <table className={styles.table}>
             <thead>
               <tr>
-                <th scope="col">Chapter</th>
-                <th scope="col">Ages</th>
-                <th scope="col">Years</th>
-                <th scope="col">Pinnacle</th>
-                <th scope="col">Challenge</th>
+                <th scope="col">{t("Chapter")}</th>
+                <th scope="col">{t("Ages")}</th>
+                <th scope="col">{t("Years")}</th>
+                <th scope="col">{t("Pinnacle")}</th>
+                <th scope="col">{t("Challenge")}</th>
               </tr>
             </thead>
             <tbody>
@@ -129,14 +134,14 @@ export default function NumerologyCycles({
                 >
                   <td>
                     {p.index}
-                    {p === current && <span className={styles.nowTag}>now</span>}
+                    {p === current && <span className={styles.nowTag}>{t("now")}</span>}
                   </td>
                   <td>
                     {p.toAge === null ? `${p.fromAge}+` : `${p.fromAge}–${p.toAge}`}
                   </td>
                   <td>
                     {p.toAge === null
-                      ? `${by + p.fromAge} on`
+                      ? t("{year} on", { year: by + p.fromAge })
                       : `${by + p.fromAge}–${by + p.toAge}`}
                   </td>
                   <td>{p.number.value}</td>
@@ -147,24 +152,26 @@ export default function NumerologyCycles({
           </table>
         </div>
         <p className={styles.note}>
-          Pinnacles add the reduced birth month, day and year in pairs; challenges
-          subtract their root digits. The first chapter ends at 36 minus your
-          Life Path&rsquo;s root digit, the next two last nine years each, and the
-          fourth runs for the rest of life.
+          {t(
+            "Pinnacles add the reduced birth month, day and year in pairs; challenges subtract their root digits. The first chapter ends at 36 minus your Life Path’s root digit, the next two last nine years each, and the fourth runs for the rest of life.",
+          )}
         </p>
       </div>
 
       {pinnacleProse && (
         <div className={styles.derivation}>
           <h4>
-            Now: {pinnacleProse.title}, chapter {current.index} of 4
+            {t("Now: {title}, chapter {index} of 4", {
+              title: pinnacleProse.title,
+              index: current.index,
+            })}
           </h4>
           <Markdown md={pinnacleProse.bodyMd} />
         </div>
       )}
       {challengeProse && (
         <div className={styles.derivation}>
-          <h4>Alongside it: {challengeProse.title}</h4>
+          <h4>{t("Alongside it: {title}", { title: challengeProse.title })}</h4>
           <Markdown md={challengeProse.bodyMd} />
         </div>
       )}

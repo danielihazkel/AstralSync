@@ -5,6 +5,7 @@ import { useRef, useState } from "react";
 import { applySettingsBundle } from "@/lib/settingsBundle";
 import styles from "./ImportProfileButton.module.css";
 import { useRefreshView } from "@/components/view/useView";
+import { useT } from "@/components/i18n/useT";
 
 interface DuplicateMatch {
   index: number;
@@ -29,6 +30,7 @@ interface PendingImport {
  * since preferences never reach the server.
  */
 export default function ImportProfileButton() {
+  const t = useT();
   const router = useRouter();
   const refreshView = useRefreshView();
   const inputRef = useRef<HTMLInputElement>(null);
@@ -45,7 +47,7 @@ export default function ImportProfileButton() {
     try {
       data = JSON.parse(await file.text());
     } catch {
-      setError("That file isn't valid JSON.");
+      setError(t("That file isn't valid JSON."));
       return;
     }
     await submit(data, null);
@@ -73,11 +75,29 @@ export default function ImportProfileButton() {
           settings !== undefined && applySettingsBundle(settings);
         const n = body.ids.length;
         const skipped = typeof body.skipped === "number" ? body.skipped : 0;
+        const vars = { skipped };
         setDone(
-          `Imported ${n} ${n === 1 ? "profile" : "profiles"}` +
-            (skipped > 0 ? `, skipped ${skipped} already here` : "") +
-            (applied ? " and applied the settings" : "") +
-            ".",
+          skipped > 0 && applied
+            ? t.n(
+                n,
+                "Imported {count} profile, skipped {skipped} already here and applied the settings.",
+                "Imported {count} profiles, skipped {skipped} already here and applied the settings.",
+                vars,
+              )
+            : skipped > 0
+              ? t.n(
+                  n,
+                  "Imported {count} profile, skipped {skipped} already here.",
+                  "Imported {count} profiles, skipped {skipped} already here.",
+                  vars,
+                )
+              : applied
+                ? t.n(
+                    n,
+                    "Imported {count} profile and applied the settings.",
+                    "Imported {count} profiles and applied the settings.",
+                  )
+                : t.n(n, "Imported {count} profile.", "Imported {count} profiles."),
         );
         router.push("/");
         refreshView();
@@ -100,15 +120,15 @@ export default function ImportProfileButton() {
       const body = await res.json().catch(() => null);
       setError(
         body?.error === "unsupported_export_version"
-          ? "This export was made by a newer version of AstralSync."
-          : "That doesn't look like an AstralSync export file.",
+          ? t("This export was made by a newer version of AstralSync.")
+          : t("That doesn't look like an AstralSync export file."),
       );
       return;
     }
     setError(
       res?.status === 413
-        ? "That file is too large to import."
-        : "Import failed — is the server running?",
+        ? t("That file is too large to import.")
+        : t("Import failed — is the server running?"),
     );
   }
 
@@ -134,25 +154,32 @@ export default function ImportProfileButton() {
         onClick={() => inputRef.current?.click()}
         disabled={busy}
       >
-        {busy ? "Importing…" : "Import from file"}
+        {busy ? t("Importing…") : t("Import from file")}
       </button>
       {error && <span className={styles.error}>{error}</span>}
       {done && <span role="status">{done}</span>}
       {pending && (
-        <span className={styles.prompt} role="alertdialog" aria-label="Profiles already here">
+        <span className={styles.prompt} role="alertdialog" aria-label={t("Profiles already here")}>
           <span>
             {names.length === 1
-              ? `${names[0]} is already here.`
-              : `${names.length} of these profiles are already here (${names.slice(0, 3).join(", ")}${names.length > 3 ? "…" : ""}).`}
+              ? t("{name} is already here.", { name: names[0] })
+              : t("{count} of these profiles are already here ({names}).", {
+                  count: names.length,
+                  names: `${names.slice(0, 3).join(", ")}${names.length > 3 ? "…" : ""}`,
+                })}
           </span>
           <button className={styles.button} onClick={() => void submit(pending.data, "skip")}>
-            {allHere ? (names.length === 1 ? "Open it" : "Skip them") : "Skip those"}
+            {allHere
+              ? names.length === 1
+                ? t("Open it")
+                : t("Skip them")
+              : t("Skip those")}
           </button>
           <button className={styles.button} onClick={() => void submit(pending.data, "keep")}>
-            Import copies
+            {t("Import copies")}
           </button>
           <button className={styles.button} onClick={() => setPending(null)}>
-            Cancel
+            {t("Cancel")}
           </button>
         </span>
       )}

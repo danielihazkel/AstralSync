@@ -18,7 +18,8 @@ export const VIEW_REFRESH_EVENT = "astralsync:viewrefresh";
 export type ViewState<T> =
   | { kind: "loading" }
   | { kind: "notFound" }
-  | { kind: "error"; message: string }
+  /** `status`: the HTTP status when the view route answered with one. */
+  | { kind: "error"; message: string; status?: number }
   | { kind: "data"; data: T };
 
 /**
@@ -56,6 +57,7 @@ export function useView<T>(url: string | null): {
           setState({
             kind: "error",
             message: `The page failed to load (${res.status}).`,
+            status: res.status,
           });
           return;
         }

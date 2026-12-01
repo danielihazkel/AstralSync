@@ -6,6 +6,7 @@ import {
   sanitizeOrbSettings,
   type OrbSettings,
 } from "@/lib/orbSettings";
+import { useT } from "@/components/i18n/useT";
 import styles from "./settings.module.css";
 
 /**
@@ -21,6 +22,7 @@ export default function OrbSettingsControl({
   value: OrbSettings;
   onChange: (next: OrbSettings) => void;
 }) {
+  const t = useT();
   function set(patch: Partial<OrbSettings>) {
     onChange(sanitizeOrbSettings({ ...value, ...patch }));
   }
@@ -47,38 +49,41 @@ export default function OrbSettingsControl({
   return (
     <details className={styles.orbSettings}>
       <summary>
-        Aspect &amp; orb settings
+        {t("Aspect & orb settings")}
         {!isDefaultOrbSettings(value) && (
-          <span className={styles.customTag}>custom</span>
+          <span className={styles.customTag}>{t("custom")}</span>
         )}
       </summary>
       <div className={styles.fields}>
-        {orbField("Luminary orb", "luminary", "Max orb in degrees when the Sun or Moon is involved")}
-        {orbField("Planet orb", "default", "Max orb in degrees for other pairs")}
-        {orbField("Minor-aspect orb", "minor", "Max orb in degrees for minor aspects")}
+        {orbField(
+          t("Luminary orb"),
+          "luminary",
+          t("Max orb in degrees when the Sun or Moon is involved"),
+        )}
+        {orbField(t("Planet orb"), "default", t("Max orb in degrees for other pairs"))}
+        {orbField(t("Minor-aspect orb"), "minor", t("Max orb in degrees for minor aspects"))}
         <label className={styles.check}>
           <input
             type="checkbox"
             checked={value.includeMinors}
             onChange={(e) => set({ includeMinors: e.target.checked })}
           />{" "}
-          Include minor aspects (quincunx, semisextile, semisquare,
-          sesquiquadrate, quintile)
+          {t(
+            "Include minor aspects (quincunx, semisextile, semisquare, sesquiquadrate, quintile)",
+          )}
         </label>
         <button
           className={styles.reset}
           onClick={() => onChange(DEFAULT_ORB_SETTINGS)}
           disabled={isDefaultOrbSettings(value)}
         >
-          Reset to defaults
+          {t("Reset to defaults")}
         </button>
       </div>
       <p className={styles.note}>
-        Applies to live reads (transits, progressed aspects, the Today strip)
-        in this browser only. Stored AI forecasts keep the default orbs so
-        their cached text stays consistent with the sky summary that produced
-        it. Minor aspects have no authored prose — they list positions and
-        orbs only.
+        {t(
+          "Applies to live reads (transits, progressed aspects, the Today strip) in this browser only. Stored AI forecasts keep the default orbs so their cached text stays consistent with the sky summary that produced it. Minor aspects have no authored prose — they list positions and orbs only.",
+        )}
       </p>
     </details>
   );

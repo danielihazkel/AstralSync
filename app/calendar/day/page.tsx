@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { Suspense } from "react";
 import AlmanacPanel from "@/components/calendar/AlmanacPanel";
+import { useT } from "@/components/i18n/useT";
 import { useView } from "@/components/view/useView";
 import ViewShell from "@/components/view/ViewShell";
 import { isValidAlmanacDate } from "@/lib/almanacDate";
@@ -19,19 +20,22 @@ import type { CalendarDayPageData } from "@/lib/views/calendarDayPage";
  */
 
 function AlmanacNotFound() {
+  const t = useT();
   return (
     <main>
-      <h1>No such day</h1>
+      <h1>{t("No such day")}</h1>
       <p style={{ color: "var(--text-muted)", margin: "0.75rem 0" }}>
-        Almanac dates are YYYY-MM-DD and run 1700-01-01 to 2199-12-31 — the
-        range where the ephemeris holds.
+        {t(
+          "Almanac dates are YYYY-MM-DD and run 1700-01-01 to 2199-12-31 — the range where the ephemeris holds.",
+        )}
       </p>
-      <Link href="/calendar">Back to the Sky Calendar</Link>
+      <Link href="/calendar">{t("Back to the Sky Calendar")}</Link>
     </main>
   );
 }
 
 function AlmanacView() {
+  const t = useT();
   const params = useSearchParams();
   const raw = params.get("date");
   const date = raw !== null && isValidAlmanacDate(raw) ? raw : null;
@@ -42,9 +46,9 @@ function AlmanacView() {
     <ViewShell
       state={state}
       refresh={refresh}
-      loadingText="Loading the day…"
+      loadingText={t("Loading the day…")}
       notFound={<AlmanacNotFound />}
-      title={() => `Sky almanac — ${date}`}
+      title={() => t("Sky almanac — {date}", { date: date ?? "" })}
     >
       {(d) =>
         // A just-invalidated ?date= renders one frame before the view
@@ -53,7 +57,7 @@ function AlmanacView() {
           <AlmanacNotFound />
         ) : (
           <main>
-            <h1>Sky almanac</h1>
+            <h1>{t("Sky almanac")}</h1>
             <Suspense>
               <AlmanacPanel date={date} moonPhaseProse={d.moonPhaseProse} />
             </Suspense>

@@ -7,6 +7,7 @@ import {
   pngBlob,
   sanitizeFileName,
 } from "./exportSvg";
+import { useT } from "@/components/i18n/useT";
 import styles from "./chart.module.css";
 
 function shareFileName(baseName: string): string {
@@ -23,6 +24,7 @@ export default function DownloadChartButton({
   svgRef: RefObject<SVGSVGElement | null>;
   baseName: string;
 }) {
+  const t = useT();
   const [error, setError] = useState<string | null>(null);
   const [canShare, setCanShare] = useState(false);
 
@@ -46,7 +48,7 @@ export default function DownloadChartButton({
       if (kind === "svg") downloadSvg(svg, baseName);
       else await downloadPng(svg, baseName);
     } catch {
-      setError("Download failed — try the other format.");
+      setError(t("Download failed — try the other format."));
     }
   }
 
@@ -63,13 +65,13 @@ export default function DownloadChartButton({
     } catch (e) {
       // Closing the share sheet rejects with AbortError — not an error.
       if (e instanceof DOMException && e.name === "AbortError") return;
-      setError("Sharing failed — download the PNG instead.");
+      setError(t("Sharing failed — download the PNG instead."));
     }
   }
 
   return (
     <p className={styles.downloadRow}>
-      <span className={styles.downloadLabel}>Download</span>
+      <span className={styles.downloadLabel}>{t("Download")}</span>
       <button className={styles.downloadButton} onClick={() => void handle("svg")}>
         SVG
       </button>
@@ -78,7 +80,7 @@ export default function DownloadChartButton({
       </button>
       {canShare && (
         <button className={styles.downloadButton} onClick={() => void share()}>
-          Share
+          {t("Share")}
         </button>
       )}
       {error && <span className={styles.downloadError}>{error}</span>}

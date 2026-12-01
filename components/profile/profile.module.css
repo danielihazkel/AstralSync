@@ -131,7 +131,7 @@
 }
 
 .readingBody ul {
-  padding-left: 1.2rem;
+  padding-inline-start: 1.2rem;
   display: grid;
   gap: 0.3rem;
 }
@@ -208,7 +208,7 @@
 
 .missingKeyList {
   margin: 0.5rem 0 0;
-  padding-left: 1.2rem;
+  padding-inline-start: 1.2rem;
   font-size: 0.85rem;
   color: var(--text-muted);
 }
@@ -224,7 +224,7 @@
 
 .deleteRow {
   margin-top: 0.5rem;
-  margin-left: -1rem;
+  margin-inline-start: -1rem;
 }
 
 .hint {
@@ -267,7 +267,7 @@
   color: var(--text-muted);
   font-size: 0.82rem;
   font-style: italic;
-  margin-left: 1.5rem;
+  margin-inline-start: 1.5rem;
 }
 
 .saveToJournal {
@@ -382,4 +382,15 @@
 .panelLoading {
   color: var(--text-muted);
   padding: 1rem 0;
+}
+
+/* A button that reads as a link (actions that must run through fetch). */
+.linkButton {
+  background: none;
+  border: 0;
+  padding: 0;
+  font: inherit;
+  color: var(--accent-bright);
+  text-decoration: underline;
+  cursor: pointer;
 }

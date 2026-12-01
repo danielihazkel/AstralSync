@@ -36,6 +36,7 @@ import {
   saveHolidaySchedule,
   type HolidaySchedule,
 } from "@/lib/holidaySchedule";
+import { useT } from "@/components/i18n/useT";
 import styles from "./settings.module.css";
 
 const SCHEDULE_OPTIONS: Array<{ value: HolidaySchedule; label: string }> = [
@@ -50,6 +51,13 @@ const THEME_OPTIONS: Array<{ value: ThemePreference; label: string }> = [
   { value: "system", label: "Auto (follow the system)" },
 ];
 
+/** The page's h1 (app/settings/page.tsx is a server module for its
+ *  metadata, so the translated heading lives here). */
+export function SettingsHeading() {
+  const t = useT();
+  return <h1>{t("Settings")}</h1>;
+}
+
 /**
  * Every per-browser preference in one place. Each store keeps its own
  * localStorage key (theme, orbs, home location, chart-wheel display); this
@@ -58,6 +66,7 @@ const THEME_OPTIONS: Array<{ value: ThemePreference; label: string }> = [
  * the theme's same-tab event (the header toggle never remounts).
  */
 export default function SettingsPanel() {
+  const t = useT();
   const [loaded, setLoaded] = useState(false);
   const [theme, setTheme] = useState<ThemePreference>("dark");
   const [orbs, setOrbs] = useState<OrbSettings | null>(null);
@@ -97,11 +106,11 @@ export default function SettingsPanel() {
   return (
     <div className={styles.sections}>
       <section className={styles.section}>
-        <h2 className={styles.sectionTitle}>Theme</h2>
+        <h2 className={styles.sectionTitle}>{t("Theme")}</h2>
         <div
           className={styles.fields}
           role="radiogroup"
-          aria-label="Color theme"
+          aria-label={t("Color theme")}
         >
           {THEME_OPTIONS.map((o) => (
             <label key={o.value} className={styles.field}>
@@ -112,24 +121,24 @@ export default function SettingsPanel() {
                 checked={theme === o.value}
                 onChange={() => changeTheme(o.value)}
               />{" "}
-              {o.label}
+              {t(o.label)}
             </label>
           ))}
         </div>
       </section>
 
       <section className={styles.section} id="language">
-        <h2 className={styles.sectionTitle}>Language</h2>
+        <h2 className={styles.sectionTitle}>{t("Language")}</h2>
         <LanguagePanel />
       </section>
 
       <section className={styles.section} id="ai">
-        <h2 className={styles.sectionTitle}>AI interpretations</h2>
+        <h2 className={styles.sectionTitle}>{t("AI interpretations")}</h2>
         <AiSettingsPanel />
       </section>
 
       <section className={styles.section}>
-        <h2 className={styles.sectionTitle}>Aspect orbs</h2>
+        <h2 className={styles.sectionTitle}>{t("Aspect orbs")}</h2>
         {orbs && (
           <OrbSettingsControl
             value={orbs}
@@ -142,10 +151,11 @@ export default function SettingsPanel() {
       </section>
 
       <section className={styles.section}>
-        <h2 className={styles.sectionTitle}>Home location</h2>
+        <h2 className={styles.sectionTitle}>{t("Home location")}</h2>
         <p className={styles.note}>
-          Used for planetary hours on the Today strip, the electional day
-          picker, and candle-lighting times. Birth cities are never assumed.
+          {t(
+            "Used for planetary hours on the Today strip, the electional day picker, and candle-lighting times. Birth cities are never assumed.",
+          )}
         </p>
         {picking ? (
           <HomeLocationPicker
@@ -163,26 +173,26 @@ export default function SettingsPanel() {
                 <span className={styles.note}>({location.tzIana})</span>{" "}
               </>
             ) : (
-              "No home location set. "
+              `${t("No home location set.")} `
             )}
             <button className={styles.reset} onClick={() => setPicking(true)}>
-              {location ? "Change" : "Set location"}
+              {location ? t("Change") : t("Set location")}
             </button>
           </p>
         )}
       </section>
 
       <section className={styles.section}>
-        <h2 className={styles.sectionTitle}>Jewish calendar</h2>
+        <h2 className={styles.sectionTitle}>{t("Jewish calendar")}</h2>
         <p className={styles.note}>
-          Israel and the Diaspora keep different holiday schedules (one day of
-          Yom Tov or two) and, for part of most years, read different weekly
-          parashiot. Candle-lighting and havdalah times use the home location.
+          {t(
+            "Israel and the Diaspora keep different holiday schedules (one day of Yom Tov or two) and, for part of most years, read different weekly parashiot. Candle-lighting and havdalah times use the home location.",
+          )}
         </p>
         <div
           className={styles.fields}
           role="radiogroup"
-          aria-label="Holiday schedule"
+          aria-label={t("Holiday schedule")}
         >
           {SCHEDULE_OPTIONS.map((o) => (
             <label key={o.value} className={styles.field}>
@@ -196,27 +206,27 @@ export default function SettingsPanel() {
                   saveHolidaySchedule(o.value);
                 }}
               />{" "}
-              {o.label}
+              {t(o.label)}
             </label>
           ))}
         </div>
         {schedule === "auto" && (
           <p className={styles.note}>
-            Currently:{" "}
-            {resolveIsraelSchedule(
-              "auto",
-              location?.tzIana ?? null,
-              browserTimeZone(),
-            )
-              ? "Israel"
-              : "Diaspora"}
-            .
+            {t("Currently: {schedule}.", {
+              schedule: resolveIsraelSchedule(
+                "auto",
+                location?.tzIana ?? null,
+                browserTimeZone(),
+              )
+                ? t("Israel")
+                : t("Diaspora"),
+            })}
           </p>
         )}
       </section>
 
       <section className={styles.section}>
-        <h2 className={styles.sectionTitle}>Chart wheel</h2>
+        <h2 className={styles.sectionTitle}>{t("Chart wheel")}</h2>
         {chart && (
           <div className={styles.fields}>
             <label className={styles.check}>
@@ -225,10 +235,10 @@ export default function SettingsPanel() {
                 checked={chart.showPoints}
                 onChange={(e) => changeChart({ showPoints: e.target.checked })}
               />{" "}
-              Show points (nodes, Lilith, Fortune)
+              {t("Show points (nodes, Lilith, Fortune)")}
             </label>
             <label className={styles.field}>
-              Node:{" "}
+              {t("Node:")}{" "}
               <select
                 value={chart.nodeVariant}
                 onChange={(e) =>
@@ -237,8 +247,8 @@ export default function SettingsPanel() {
                   })
                 }
               >
-                <option value="true">True</option>
-                <option value="mean">Mean</option>
+                <option value="true">{t("True")}</option>
+                <option value="mean">{t("Mean")}</option>
               </select>
             </label>
             <label className={styles.check}>
@@ -249,10 +259,10 @@ export default function SettingsPanel() {
                   changeChart({ showMinorAspects: e.target.checked })
                 }
               />{" "}
-              Show minor aspects when available
+              {t("Show minor aspects when available")}
             </label>
             <label className={styles.field}>
-              Default chart view:{" "}
+              {t("Default chart view:")}{" "}
               <select
                 value={chart.chartView}
                 onChange={(e) =>
@@ -261,12 +271,12 @@ export default function SettingsPanel() {
                   })
                 }
               >
-                <option value="wheel">Wheel</option>
-                <option value="table">Table</option>
+                <option value="wheel">{t("Wheel")}</option>
+                <option value="table">{t("Table")}</option>
               </select>
             </label>
             <label className={styles.field}>
-              House system for new profiles:{" "}
+              {t("House system for new profiles:")}{" "}
               <select
                 value={chart.defaultHouseSystem}
                 onChange={(e) =>
@@ -277,7 +287,7 @@ export default function SettingsPanel() {
               >
                 {(Object.keys(HOUSE_SYSTEM_NAMES) as HouseSystem[]).map((h) => (
                   <option key={h} value={h}>
-                    {HOUSE_SYSTEM_NAMES[h]}
+                    {t(HOUSE_SYSTEM_NAMES[h])}
                   </option>
                 ))}
               </select>
@@ -285,30 +295,31 @@ export default function SettingsPanel() {
           </div>
         )}
         <p className={styles.note}>
-          The house system is otherwise a per-profile choice: the wizard
-          starts from this default, and a profile&rsquo;s Details tab can
-          switch it later (which recomputes a new chart version).
+          {t(
+            "The house system is otherwise a per-profile choice: the wizard starts from this default, and a profile’s Details tab can switch it later (which recomputes a new chart version).",
+          )}
         </p>
       </section>
 
       <section className={styles.section} id="notifications">
-        <h2 className={styles.sectionTitle}>Notifications</h2>
+        <h2 className={styles.sectionTitle}>{t("Notifications")}</h2>
         <NotificationsPanel />
       </section>
 
       <section className={styles.section} id="data">
-        <h2 className={styles.sectionTitle}>Your data</h2>
+        <h2 className={styles.sectionTitle}>{t("Your data")}</h2>
         <DataPanel />
       </section>
 
       <section className={styles.section} id="trash">
-        <h2 className={styles.sectionTitle}>Trash</h2>
+        <h2 className={styles.sectionTitle}>{t("Trash")}</h2>
         <TrashPanel />
       </section>
 
       <p className={styles.note}>
-        Preferences are stored in this browser only — use &ldquo;Export
-        settings&rdquo; above to carry them to another device.
+        {t(
+          "Preferences are stored in this browser only — use “Export settings” above to carry them to another device.",
+        )}
       </p>
     </div>
   );

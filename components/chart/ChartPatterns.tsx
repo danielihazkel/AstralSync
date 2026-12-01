@@ -1,5 +1,8 @@
+"use client";
+
 import type { ChartPattern, PatternType } from "@astralsync/astro-core";
 import { PLANET_NAMES, SIGN_NAMES } from "@/components/format";
+import { useT } from "@/components/i18n/useT";
 import { PLANET_GLYPH_CHARS } from "./glyphs";
 import styles from "./chart.module.css";
 
@@ -34,15 +37,16 @@ export default function ChartPatterns({
 }: {
   patterns: ChartPattern[];
 }) {
+  const t = useT();
   if (patterns.length === 0) return null;
   return (
-    <section className={styles.patterns} aria-label="Chart patterns">
-      <h3 className={styles.patternsTitle}>Chart patterns</h3>
+    <section className={styles.patterns} aria-label={t("Chart patterns")}>
+      <h3 className={styles.patternsTitle}>{t("Chart patterns")}</h3>
       <ul className={styles.patternList}>
         {patterns.map((p, i) => (
           <li key={`${p.type}-${i}`}>
             <p className={styles.patternHead}>
-              <strong>{PATTERN_LABELS[p.type]}</strong>
+              <strong>{t(PATTERN_LABELS[p.type])}</strong>
               {" — "}
               {p.planets.map((planet, j) => (
                 <span key={planet}>
@@ -50,19 +54,21 @@ export default function ChartPatterns({
                   <span className={styles.patternGlyph} aria-hidden="true">
                     {PLANET_GLYPH_CHARS[planet] + "︎"}
                   </span>
-                  {PLANET_NAMES[planet]}
-                  {p.apex === planet && " (apex)"}
+                  {t(PLANET_NAMES[planet])}
+                  {p.apex === planet && ` ${t("(apex)")}`}
                 </span>
               ))}
-              {p.type === "stellium" && ` in ${SIGN_NAMES[p.signs[0]]}`}
+              {p.type === "stellium" &&
+                ` ${t("in {sign}", { sign: t(SIGN_NAMES[p.signs[0]]) })}`}
             </p>
-            <p className={styles.patternCopy}>{PATTERN_COPY[p.type]}</p>
+            <p className={styles.patternCopy}>{t(PATTERN_COPY[p.type])}</p>
           </li>
         ))}
       </ul>
       <p className={styles.patternNote}>
-        Detected with standard orbs (7° legs, 3° yod quincunxes) — other
-        software may draw the line differently.
+        {t(
+          "Detected with standard orbs (7° legs, 3° yod quincunxes) — other software may draw the line differently.",
+        )}
       </p>
     </section>
   );

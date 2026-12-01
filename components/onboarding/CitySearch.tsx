@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import ManualLocation from "./ManualLocation";
 import type { CityOption } from "./types";
+import { useT } from "@/components/i18n/useT";
 import styles from "./wizard.module.css";
 
 interface CityResult {
@@ -26,8 +27,8 @@ function labelFor(c: CityResult): string {
 export default function CitySearch({
   selected,
   onSelect,
-  searchLabel = "Search birth city",
-  manualLabel = "Can’t find your birthplace? Enter coordinates",
+  searchLabel,
+  manualLabel,
 }: {
   selected: CityOption | null;
   onSelect: (city: CityOption) => void;
@@ -36,6 +37,7 @@ export default function CitySearch({
   /** Copy for the manual-coordinates fallback link; birth copy by default. */
   manualLabel?: string;
 }) {
+  const t = useT();
   const [query, setQuery] = useState("");
   const [results, setResults] = useState<CityResult[]>([]);
   const [searching, setSearching] = useState(false);
@@ -82,7 +84,7 @@ export default function CitySearch({
     <div>
       {selected && (
         <p className={styles.citySelected}>
-          Birthplace: <strong>{selected.label}</strong>
+          {t("Birthplace:")} <strong>{selected.label}</strong>
           <span className={styles.cityCoords}>
             {" "}
             ({selected.lat.toFixed(2)}°, {selected.lng.toFixed(2)}° ·{" "}
@@ -103,7 +105,7 @@ export default function CitySearch({
             className={styles.linkBtn}
             onClick={() => setManual(false)}
           >
-            Back to city search
+            {t("Back to city search")}
           </button>
         </>
       ) : (
@@ -112,17 +114,17 @@ export default function CitySearch({
             type="search"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Search for a city (min. 2 letters)…"
-            aria-label={searchLabel}
+            placeholder={t("Search for a city (min. 2 letters)…")}
+            aria-label={searchLabel ?? t("Search birth city")}
             autoComplete="off"
             className={styles.cityInput}
           />
-          {searching && <p className={styles.cityHint}>Searching…</p>}
+          {searching && <p className={styles.cityHint}>{t("Searching…")}</p>}
           {!searching && query.trim().length >= 2 && results.length === 0 && (
             <p className={styles.cityHint}>
-              No matching city. The offline dataset covers cities with 15,000+
-              inhabitants — try the nearest larger town, or enter coordinates
-              below.
+              {t(
+                "No matching city. The offline dataset covers cities with 15,000+ inhabitants — try the nearest larger town, or enter coordinates below.",
+              )}
             </p>
           )}
           <ul className={styles.cityResults}>
@@ -154,7 +156,7 @@ export default function CitySearch({
             className={styles.linkBtn}
             onClick={() => setManual(true)}
           >
-            {manualLabel}
+            {manualLabel ?? t("Can’t find your birthplace? Enter coordinates")}
           </button>
         </>
       )}

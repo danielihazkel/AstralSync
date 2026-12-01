@@ -3,6 +3,7 @@
 import { useState } from "react";
 import Markdown from "@/components/Markdown";
 import { useUiLanguage } from "@/components/useUiLanguage";
+import { useT } from "@/components/i18n/useT";
 import { textDirection } from "@/lib/languageSettings";
 import { useStreamedGeneration } from "@/components/useStreamedGeneration";
 import { localNoonIso, todayLocalDate } from "@/components/atDate";
@@ -27,6 +28,7 @@ const MAX_TURNS = 8;
  * the server persists nothing. Needs a connection, like everything LLM.
  */
 export default function ChatPanel({ profileId }: { profileId: number }) {
+  const t = useT();
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [input, setInput] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -61,7 +63,7 @@ export default function ChatPanel({ profileId }: { profileId: number }) {
     if (res?.ok) {
       setSaved((s) => new Set(s).add(index));
     } else {
-      setError("Could not save that answer to the journal.");
+      setError(t("Could not save that answer to the journal."));
     }
   }
 
@@ -72,7 +74,7 @@ export default function ChatPanel({ profileId }: { profileId: number }) {
     const question = input.trim();
     if (question === "" || busy || limitReached) return;
     if (typeof navigator !== "undefined" && !navigator.onLine) {
-      setError("The chat needs a live connection.");
+      setError(t("The chat needs a live connection."));
       return;
     }
     setError(null);
@@ -95,23 +97,23 @@ export default function ChatPanel({ profileId }: { profileId: number }) {
     reset();
     setError(
       result.errorCode === "chat_limit"
-        ? "This conversation has reached its question limit."
+        ? t("This conversation has reached its question limit.")
         : result.errorCode === "chat_rate_limited" || result.status === 429
-          ? "That's a lot of questions in one hour — come back in a bit."
+          ? t("That's a lot of questions in one hour — come back in a bit.")
           : result.status === 502 || result.errorCode === "llm_unavailable"
-            ? "The language model isn't reachable right now — try again once it's running."
-            : "Could not send the question.",
+            ? t("The language model isn't reachable right now — try again once it's running.")
+            : t("Could not send the question."),
     );
   }
 
   return (
-    <section className={styles.chat} aria-label="Ask about your chart">
-      <h4 className={styles.sectionTitle}>Ask about your chart</h4>
+    <section className={styles.chat} aria-label={t("Ask about your chart")}>
+      <h4 className={styles.sectionTitle}>{t("Ask about your chart")}</h4>
       <p className={styles.hint}>
-        Follow-up questions about this reading — nothing is stored unless you
-        save an answer to the journal, and the conversation ends when you
-        leave the page ({MAX_TURNS - turnsUsed} of {MAX_TURNS} questions
-        left).
+        {t(
+          "Follow-up questions about this reading — nothing is stored unless you save an answer to the journal, and the conversation ends when you leave the page ({left} of {max} questions left).",
+          { left: MAX_TURNS - turnsUsed, max: MAX_TURNS },
+        )}
       </p>
 
       {messages.length > 0 && (
@@ -135,10 +137,10 @@ export default function ChatPanel({ profileId }: { profileId: number }) {
                     disabled={saved.has(i) || savingIndex !== null}
                   >
                     {saved.has(i)
-                      ? "Saved to journal"
+                      ? t("Saved to journal")
                       : savingIndex === i
-                        ? "Saving…"
-                        : "Save to journal"}
+                        ? t("Saving…")
+                        : t("Save to journal")}
                   </button>
                 </>
               )}
@@ -167,15 +169,15 @@ export default function ChatPanel({ profileId }: { profileId: number }) {
           onChange={(e) => setInput(e.target.value)}
           placeholder={
             limitReached
-              ? "Question limit reached for this conversation"
-              : "e.g. What does my Saturn placement mean for work?"
+              ? t("Question limit reached for this conversation")
+              : t("e.g. What does my Saturn placement mean for work?")
           }
           maxLength={1000}
           disabled={busy || limitReached}
-          aria-label="Your question about this chart"
+          aria-label={t("Your question about this chart")}
         />
         <button type="submit" disabled={busy || limitReached || input.trim() === ""}>
-          {busy ? "Answering…" : "Ask"}
+          {busy ? t("Answering…") : t("Ask")}
         </button>
       </form>
       {error && <p className={styles.selectorError}>{error}</p>}

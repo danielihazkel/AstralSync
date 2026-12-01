@@ -15,6 +15,9 @@
   width: 100%;
   height: auto;
   display: block;
+  /* SVG geometry is physical: under an RTL page, text-anchor start/end
+     would flip and push the labels off their x. */
+  direction: ltr;
 }
 
 .signEven {
@@ -148,7 +151,8 @@
 }
 
 .solarNotice ul {
-  margin: 0.5rem 0 0 1.1rem;
+  margin: 0.5rem 0 0;
+  margin-inline-start: 1.1rem;
   color: var(--text-muted);
 }
 
@@ -211,7 +215,7 @@
   justify-content: center;
   width: 1rem;
   height: 1rem;
-  margin-left: 0.4rem;
+  margin-inline-start: 0.4rem;
   border-radius: 50%;
   background: var(--warn-bg);
   border: 1px solid var(--warn);
@@ -241,23 +245,25 @@
 }
 
 .table th {
-  text-align: left;
+  text-align: start;
   color: var(--text-muted);
   font-weight: normal;
   font-size: 0.82rem;
-  padding: 0.3rem 0.75rem 0.3rem 0;
+  padding-block: 0.3rem;
+  padding-inline: 0 0.75rem;
   border-bottom: 1px solid var(--border);
 }
 
 .table td {
-  padding: 0.35rem 0.75rem 0.35rem 0;
+  padding-block: 0.35rem;
+  padding-inline: 0 0.75rem;
   border-bottom: 1px solid var(--border);
 }
 
 .tableGlyph {
   color: var(--accent);
   font-family: "Segoe UI Symbol", "Noto Sans Symbols", "Apple Symbols", serif;
-  margin-right: 0.4rem;
+  margin-inline-end: 0.4rem;
 }
 
 .srOnly {
@@ -323,7 +329,7 @@
 }
 
 .patternGlyph {
-  margin-right: 0.25rem;
+  margin-inline-end: 0.25rem;
 }
 
 .patternCopy {

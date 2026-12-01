@@ -1,4 +1,93 @@
 /** Hebrew UI strings — calendar area. Keys are the exact English source text
  *  passed to t(); see lib/i18n/translate.ts. */
 export const calendar: Record<string, string> = {
+  "Previous day": "היום הקודם",
+  "‹ Prev": "‹ הקודם",
+  "Month view": "תצוגת חודש",
+  "Today": "היום",
+  "Next day": "היום הבא",
+  "Next ›": "הבא ›",
+  "Cast the full chart for noon this day →":
+    "להפקת המפה המלאה לצהרי היום הזה ←",
+  "universal year {year}": "שנה אוניברסלית {year}",
+  "Computing the day’s sky…": "מחשב את שמי היום…",
+  "Moon in {sign} at noon": "הירח ב{sign} בצהריים",
+  "{pct}% illuminated": "{pct}% מואר",
+  "mansion {index}, {name} ({meaning}) — the tradition gives it to {goodFor}.":
+    "אחוזת ירח {index}, {name} ({meaning}) — המסורת מייעדת אותה ל{goodFor}.",
+  "Moon enters {sign}": "הירח נכנס ל{sign}",
+  "Void of course {from} → {until} (then {sign})":
+    "ירח ריק ממהלך מ־{from} עד {until} (ואז ב{sign})",
+  "Aspects perfecting": "היבטים שמגיעים לדיוק",
+  "No planet-to-planet aspect perfects today (Moon aspects are part of the void-of-course story).":
+    "אף היבט בין כוכבי לכת לא מגיע לדיוק היום (היבטי הירח הם חלק מסיפור הירח הריק ממהלך).",
+  "Ingresses and stations": "כניסות ותחנות",
+  "Ingresses & stations": "כניסות ותחנות",
+  "No planet changes sign or direction today.":
+    "אף כוכב לכת לא מחליף היום מזל או כיוון.",
+  "Set a home location for candle-lighting and havdalah times.":
+    "הגדירו מיקום בית כדי לראות זמני הדלקת נרות והבדלה.",
+  "Timing windows": "חלונות תזמון",
+  "Intent": "מטרה",
+  "Any": "הכול",
+  "Hours for {place}": "שעות עבור {place}",
+  "No home location — scoring the whole day.":
+    "אין מיקום בית — מדרגים את היום כולו.",
+  "Scoring the day…": "מדרג את היום…",
+  "{planet} rules the day": "{planet} שולט ביום",
+  "Mercury retrograde": "מרקורי בנסיגה",
+  "{planet} hour (night)": "שעת {planet} (לילה)",
+  "{planet} hour": "שעת {planet}",
+  "good": "טוב",
+  "mixed": "מעורב",
+  "avoid": "להימנע",
+  "Rule-based, not a prediction: void-of-course Moon marks a window “avoid”; the Moon’s applying aspect, the planetary hour and day ruler for your intent, and Mercury retrograde do the rest.":
+    "מבוסס כללים, לא תחזית: ירח ריק ממהלך מסמן חלון כ„להימנע”; את השאר קובעים ההיבט המתקרב של הירח, השעה הפלנטרית ושליט היום המתאימים למטרה שלכם, ונסיגת מרקורי.",
+  "Times are shown in your device’s timezone; planetary hours follow the home location’s sun.":
+    "השעות מוצגות לפי אזור הזמן של המכשיר; השעות הפלנטריות נקבעות לפי השמש במיקום הבית.",
+  "Day": "יום",
+  "For": "עבור",
+  "Anyone (mundane)": "כל אחד (כללי)",
+  "Moon in {sign}": "הירח ב{sign}",
+  "Moon sign is shown but never scored.": "מזל הירח מוצג אך אינו נכנס לדירוג.",
+  "With a chart selected, factors marked “your natal” add that person's transits: benefics supporting or malefics afflicting the natal Sun and Moon, and the Moon perfecting a contact to them inside a window.":
+    "כשנבחרה מפה, גורמים המסומנים “your natal” מוסיפים את הטרנזיטים של אותו אדם: כוכבים מיטיבים התומכים בשמש ובירח הלידתיים או מזיקים הפוגעים בהם, והירח המשלים אליהם היבט בתוך החלון.",
+  "Communication & contracts": "תקשורת וחוזים",
+  "Love & beauty": "אהבה ויופי",
+  "Action & courage": "פעולה ואומץ",
+  "Growth & fortune": "צמיחה ושפע",
+  "Commitment & structure": "מחויבות ומבנה",
+  "Visibility & leadership": "נראות ומנהיגות",
+  "Home & family": "בית ומשפחה",
+  "Calendar view": "תצוגת לוח",
+  "Day picker": "בוחר ימים",
+  "Jewish calendar .ics": "לוח עברי ל־.ics",
+  "Computing the month’s sky…": "מחשב את שמי החודש…",
+  "Times are shown in your device’s timezone. “v/c” marks a void-of-course window: the Moon perfects no further major aspect before leaving its sign.":
+    "השעות מוצגות לפי אזור הזמן של המכשיר. “v/c” מסמן חלון של ירח ריק ממהלך: הירח לא משלים עוד היבט מרכזי לפני שהוא עוזב את המזל שלו.",
+  "Details for {date}": "פרטים עבור {date}",
+  "Moon in {sign} at noon, {pct}% illuminated.":
+    "הירח ב{sign} בצהריים, {pct}% מואר.",
+  "Full day view →": "תצוגת היום המלאה ←",
+  "{date}: Moon in {sign}": "{date}: הירח ב{sign}",
+  "{pct}% lit": "{pct}% מואר",
+  "void-of-course window": "חלון ירח ריק ממהלך",
+  "eclipse": "ליקוי",
+  "Eclipse": "ליקוי",
+  "v/c": "v/c",
+  "Moon calendar": "לוח ירח",
+  "Sh'vat": "שבט",
+  "No such day": "אין יום כזה",
+  "Almanac dates are YYYY-MM-DD and run 1700-01-01 to 2199-12-31 — the range where the ephemeris holds.":
+    "תאריכי האלמנך נכתבים בתבנית YYYY-MM-DD ונעים בין 1700-01-01 ל־2199-12-31 — הטווח שבו האפמריס תקף.",
+  "Back to the Sky Calendar": "חזרה ללוח השמיים",
+  "Loading the day…": "טוען את היום…",
+  "Sky almanac — {date}": "אלמנך השמיים — {date}",
+  "Sky almanac": "אלמנך השמיים",
+  "Your charts on this day": "המפות שלכם ביום הזה",
+  "Your charts on this day:": "המפות שלכם ביום הזה:",
+  "transits": "טרנזיטים",
+  "cycles": "מחזורים",
+  "journal": "יומן",
+  "and {count} more": "ועוד {count}",
 };

@@ -14,7 +14,7 @@
 .axis {
   position: relative;
   height: 1rem;
-  margin-left: 8.5rem;
+  margin-inline-start: 8.5rem;
   border-bottom: 1px solid var(--border);
 }
 
@@ -37,7 +37,7 @@
 .rowLabel {
   color: var(--text-muted);
   font-size: 0.78rem;
-  text-align: right;
+  text-align: end;
   cursor: help;
 }
 
@@ -69,7 +69,9 @@
   color: var(--accent-bright);
 }
 
-/* A loosing of the bond — the jump to the opposite sign. */
+/* A loosing of the bond — the jump to the opposite sign. Physical left on
+   purpose: bands sit at an inline `left: x%`, so age runs left-to-right in
+   either direction and the jump is always the band's left edge. */
 .loosed {
   border-left-width: 3px;
   border-left-color: var(--accent-bright);
@@ -98,7 +100,8 @@
 }
 
 .caption {
-  margin: 0.35rem 0 0 8.5rem;
+  margin: 0.35rem 0 0;
+  margin-inline-start: 8.5rem;
   min-height: 1.2rem;
   color: var(--text-muted);
   font-size: 0.82rem;
@@ -120,13 +123,13 @@
 @media (max-width: 40rem) {
   .axis,
   .caption {
-    margin-left: 0;
+    margin-inline-start: 0;
   }
   .row {
     grid-template-columns: 1fr;
     gap: 0.1rem;
   }
   .rowLabel {
-    text-align: left;
+    text-align: start;
   }
 }

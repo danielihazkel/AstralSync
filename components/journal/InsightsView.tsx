@@ -21,6 +21,10 @@ import type { JournalMood } from "@/lib/journalMeta";
 import type { WheelChart } from "@/lib/view-types";
 import { todayLocalDate } from "@/components/atDate";
 import { MOOD_LABELS } from "./moodLabels";
+import { moonPhaseLabel } from "./moonPhaseLabel";
+import { useT } from "@/components/i18n/useT";
+import { formatCivilDate } from "@/lib/i18n/format";
+import type { TFunction } from "@/lib/i18n/translate";
 import styles from "./journal.module.css";
 
 /** The slice of a loaded entry the Insights view needs. */
@@ -35,12 +39,13 @@ type BaselineState =
   | { kind: "sampling"; done: number; total: number }
   | { kind: "data"; days: BaselineDay[] };
 
-const ELEMENT_LABELS: Record<string, string> = {
-  fire: "Fire",
-  earth: "Earth",
-  air: "Air",
-  water: "Water",
-};
+function elementLabel(t: TFunction, element: string): string {
+  if (element === "fire") return t("Fire");
+  if (element === "earth") return t("Earth");
+  if (element === "air") return t("Air");
+  if (element === "water") return t("Water");
+  return element;
+}
 
 /**
  * Journal↔sky correlations: entry distributions against a baseline sampled
@@ -55,6 +60,7 @@ export default function InsightsView({
   entries: InsightsEntryInput[];
   chart: WheelChart;
 }) {
+  const t = useT();
   const [baseline, setBaseline] = useState<BaselineState>({
     kind: "sampling",
     done: 0,
@@ -128,8 +134,9 @@ export default function InsightsView({
   if (entries.length === 0) {
     return (
       <p className={styles.muted}>
-        No notes yet — Insights needs a journal to correlate. Write a few
-        notes in the Notes view first.
+        {t(
+          "No notes yet — Insights needs a journal to correlate. Write a few notes in the Notes view first.",
+        )}
       </p>
     );
   }
@@ -137,10 +144,12 @@ export default function InsightsView({
   if (baseline.kind === "sampling") {
     return (
       <p className={styles.muted} role="status">
-        Sampling the sky for every day your journal covers
         {baseline.total > 0
-          ? ` (${baseline.done} of ${baseline.total} days)…`
-          : "…"}
+          ? t("Sampling the sky for every day your journal covers ({done} of {total} days)…", {
+              done: baseline.done,
+              total: baseline.total,
+            })
+          : t("Sampling the sky for every day your journal covers…")}
       </p>
     );
   }
@@ -153,26 +162,32 @@ export default function InsightsView({
     <div className={styles.panel}>
       {report.entriesWithSky < MIN_ENTRIES && (
         <p className={styles.notice}>
-          Keep journaling — patterns need at least {MIN_ENTRIES} notes with a
-          stored sky before differences from the baseline mean much
-          {tag !== "" ? " (this tag has fewer)" : ""}.
+          {tag !== ""
+            ? t(
+                "Keep journaling — patterns need at least {min} notes with a stored sky before differences from the baseline mean much (this tag has fewer).",
+                { min: MIN_ENTRIES },
+              )
+            : t(
+                "Keep journaling — patterns need at least {min} notes with a stored sky before differences from the baseline mean much.",
+                { min: MIN_ENTRIES },
+              )}
         </p>
       )}
 
       {tags.length > 0 && (
         <div className={styles.dateRow}>
           <label htmlFor="insights-tag" className={styles.muted}>
-            Slice by tag
+            {t("Slice by tag")}
           </label>
           <select
             id="insights-tag"
             value={tag}
             onChange={(e) => setTag(e.target.value)}
           >
-            <option value="">All notes</option>
-            {tags.map((t) => (
-              <option key={t.tag} value={t.tag}>
-                #{t.tag} ({t.count})
+            <option value="">{t("All notes")}</option>
+            {tags.map((tc) => (
+              <option key={tc.tag} value={tc.tag}>
+                #{tc.tag} ({tc.count})
               </option>
             ))}
           </select>
@@ -180,8 +195,8 @@ export default function InsightsView({
       )}
 
       {heads.length > 0 && (
-        <section aria-label="Highlights">
-          <h3 className={styles.sectionTitle}>Highlights</h3>
+        <section aria-label={t("Highlights")}>
+          <h3 className={styles.sectionTitle}>{t("Highlights")}</h3>
           <ul className={styles.entryList}>
             {heads.map((h) => (
               <li key={h.text} className={styles.skyChip}>
@@ -193,73 +208,85 @@ export default function InsightsView({
       )}
 
       <StatSection
-        title="Moon sign on note days"
+        title={t("Moon sign on note days")}
         stats={report.moonSign}
-        label={(k) => SIGN_NAMES[k as Sign]}
+        label={(k) => t(SIGN_NAMES[k as Sign])}
       />
       <StatSection
-        title="Moon element"
+        title={t("Moon element")}
         stats={report.moonElement}
-        label={(k) => ELEMENT_LABELS[k] ?? k}
+        label={(k) => elementLabel(t, k)}
       />
       <StatSection
-        title="Moon phase"
+        title={t("Moon phase")}
         stats={report.phase}
-        label={(k) => k}
+        label={(k) => moonPhaseLabel(t, k)}
       />
       <StatSection
-        title="Retrogrades in effect"
+        title={t("Retrogrades in effect")}
         stats={report.retrograde}
-        label={(k) => `${PLANET_NAMES[k as Planet]} retrograde`}
+        label={(k) => t("{planet} retrograde", { planet: t(PLANET_NAMES[k as Planet]) })}
       />
       <StatSection
-        title="Transits touching your chart"
+        title={t("Transits touching your chart")}
         stats={report.aspectPlanet}
-        label={(k) => PLANET_NAMES[k as Planet]}
+        label={(k) => t(PLANET_NAMES[k as Planet])}
       />
 
-      <section aria-label="Mood">
-        <h3 className={styles.sectionTitle}>Mood</h3>
+      <section aria-label={t("Mood")}>
+        <h3 className={styles.sectionTitle}>{t("Mood")}</h3>
         {report.moodAverage === null ? (
           <p className={styles.muted}>
-            No moods recorded yet — set a mood when adding a note to see how
-            it moves with the sky.
+            {t(
+              "No moods recorded yet — set a mood when adding a note to see how it moves with the sky.",
+            )}
           </p>
         ) : (
           <>
             <p>
-              Average mood {report.moodAverage.toFixed(1)} of 5 across{" "}
-              {report.moodCounts.reduce((n, m) => n + m.count, 0)} rated notes
-              (
-              {report.moodCounts
-                .filter((m) => m.count > 0)
-                .map((m) => `${MOOD_LABELS[m.mood]} ×${m.count}`)
-                .join(", ")}
-              ).
+              {t("Average mood {average} of 5 across {count} rated notes ({moods}).", {
+                average: report.moodAverage.toFixed(1),
+                count: report.moodCounts.reduce((n, m) => n + m.count, 0),
+                moods: report.moodCounts
+                  .filter((m) => m.count > 0)
+                  .map((m) => `${t(MOOD_LABELS[m.mood])} ×${m.count}`)
+                  .join(", "),
+              })}
             </p>
             <MoodSlices
-              title="By Moon element"
+              title={t("By Moon element")}
               slices={report.moodByElement}
-              label={(k) => ELEMENT_LABELS[k] ?? k}
+              label={(k) => elementLabel(t, k)}
             />
             <MoodSlices
-              title="By Moon phase"
+              title={t("By Moon phase")}
               slices={report.moodByPhase}
-              label={(k) => k}
+              label={(k) => moonPhaseLabel(t, k)}
             />
           </>
         )}
       </section>
 
       <p className={styles.muted}>
-        Baseline: the sky at local noon of each of the {report.baselineDays}{" "}
-        days from {from} to {today}, at the same orbs as the stored skies.
+        {t(
+          "Baseline: the sky at local noon of each of the {days} days from {from} to {to}, at the same orbs as the stored skies.",
+          {
+            days: report.baselineDays,
+            from: formatCivilDate(t.lang, from),
+            to: formatCivilDate(t.lang, today),
+          },
+        )}
         {skylessCount > 0 &&
-          ` ${skylessCount} note${skylessCount === 1 ? "" : "s"} without a stored sky ${skylessCount === 1 ? "is" : "are"} excluded from the sky distributions.`}{" "}
-        Baseline aspects use the current chart; each note&rsquo;s stored
-        aspects used the chart version active when it was saved.
+          ` ${t.n(
+            skylessCount,
+            "{count} note without a stored sky is excluded from the sky distributions.",
+            "{count} notes without a stored sky are excluded from the sky distributions.",
+          )}`}{" "}
+        {t(
+          "Baseline aspects use the current chart; each note’s stored aspects used the chart version active when it was saved.",
+        )}
         {report.baselineDays < MIN_BASELINE_DAYS &&
-          " The span is still short — highlights appear once it covers at least a month."}
+          ` ${t("The span is still short — highlights appear once it covers at least a month.")}`}
       </p>
     </div>
   );
@@ -274,6 +301,7 @@ function StatSection({
   stats: CategoryStat[];
   label: (key: string) => string;
 }) {
+  const t = useT();
   if (stats.length === 0) return null;
   return (
     <section aria-label={title}>
@@ -293,8 +321,11 @@ function StatSection({
               />
             </span>
             <span className={styles.statNums}>
-              {formatShare(s.entryShare)} vs {formatShare(s.baselineShare)} ·{" "}
-              {s.entryCount} note{s.entryCount === 1 ? "" : "s"}
+              {t("{entry} vs {baseline}", {
+                entry: formatShare(s.entryShare),
+                baseline: formatShare(s.baselineShare),
+              })}{" "}
+              · {t.n(s.entryCount, "{count} note", "{count} notes")}
             </span>
           </li>
         ))}
@@ -312,6 +343,7 @@ function MoodSlices({
   slices: MoodSlice[];
   label: (key: string) => string;
 }) {
+  const t = useT();
   if (slices.length === 0) return null;
   return (
     <>
@@ -320,7 +352,9 @@ function MoodSlices({
         {slices.map((s) => (
           <li key={s.key} className={styles.skyChip}>
             {label(s.key)}: {s.avgMood.toFixed(1)}{" "}
-            <span className={styles.muted}>({s.count} notes)</span>
+            <span className={styles.muted}>
+              ({t.n(s.count, "{count} note", "{count} notes")})
+            </span>
           </li>
         ))}
       </ul>

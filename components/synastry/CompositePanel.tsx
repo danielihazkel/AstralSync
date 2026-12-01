@@ -1,3 +1,5 @@
+"use client";
+
 import { type Aspect } from "@astralsync/astro-core";
 import type { CompositeView } from "@/lib/synastry";
 import { natalAspectKey } from "@/lib/contentKeys";
@@ -7,6 +9,7 @@ import ChartWheel from "@/components/chart/LazyChartWheel";
 import Markdown from "@/components/Markdown";
 import type { AspectProse } from "./CrossAspectList";
 import RelationshipSignProse from "./RelationshipSignProse";
+import { useT } from "@/components/i18n/useT";
 import styles from "./synastry.module.css";
 
 /**
@@ -29,31 +32,33 @@ export default function CompositePanel({
   /** composite_in_sign entries for the bond's Sun/Moon/Venus/Mars. */
   signProse?: Record<string, AspectProse>;
 }) {
+  const t = useT();
   const { chart } = composite;
   const sorted: Aspect[] = [...chart.aspects].sort((x, y) => x.orb - y.orb);
 
   return (
-    <section aria-label="Composite chart">
-      <h2 className={styles.sectionTitle}>Composite chart</h2>
+    <section aria-label={t("Composite chart")}>
+      <h2 className={styles.sectionTitle}>{t("Composite chart")}</h2>
       <p className={styles.muted}>
-        The relationship&rsquo;s own chart: each planet sits at the midpoint
-        of {aName}&rsquo;s and {bName}&rsquo;s positions. Composites have no
-        houses or birth moment — read the signs and aspects.
+        {t(
+          "The relationship’s own chart: each planet sits at the midpoint of {a}’s and {b}’s positions. Composites have no houses or birth moment — read the signs and aspects.",
+          { a: aName, b: bName },
+        )}
         {composite.eitherSolar &&
-          " One birth time is unknown, so midpoints use noon-estimate positions."}
+          ` ${t("One birth time is unknown, so midpoints use noon-estimate positions.")}`}
         {composite.moonUncertain &&
-          " The composite Moon inherits a natal Moon-sign uncertainty."}
+          ` ${t("The composite Moon inherits a natal Moon-sign uncertainty.")}`}
       </p>
 
       <ChartWheel chart={chart} downloadName={`${aName} × ${bName} composite`} />
 
-      <h3 className={styles.sectionTitle}>Composite placements</h3>
+      <h3 className={styles.sectionTitle}>{t("Composite placements")}</h3>
       <div className="tableWrap">
       <table className={styles.table}>
         <thead>
           <tr>
-            <th scope="col">Planet</th>
-            <th scope="col">Midpoint position</th>
+            <th scope="col">{t("Planet")}</th>
+            <th scope="col">{t("Midpoint position")}</th>
           </tr>
         </thead>
         <tbody>
@@ -63,10 +68,10 @@ export default function CompositePanel({
                 <span className={styles.glyph} aria-hidden="true">
                   {PLANET_GLYPH_CHARS[p.planet] + "︎"}
                 </span>
-                {PLANET_NAMES[p.planet]}
+                {t(PLANET_NAMES[p.planet])}
               </td>
               <td>
-                {formatDegreeInSign(p.degreeInSign)} {SIGN_NAMES[p.sign]}
+                {formatDegreeInSign(p.degreeInSign)} {t(SIGN_NAMES[p.sign])}
               </td>
             </tr>
           ))}
@@ -75,27 +80,31 @@ export default function CompositePanel({
       </div>
 
       <RelationshipSignProse
-        label="Composite"
+        label={t("Composite")}
         placements={chart.placements}
         prose={signProse}
       />
 
       {sorted.length > 0 && (
         <>
-          <h3 className={styles.sectionTitle}>Composite aspects</h3>
+          <h3 className={styles.sectionTitle}>{t("Composite aspects")}</h3>
           <ul className={styles.aspectList}>
             {sorted.map((a) => {
               const entry = prose[natalAspectKey(a.a, a.b, a.type)];
               return (
                 <li key={`${a.a}-${a.b}-${a.type}`}>
-                  {PLANET_NAMES[a.a]} {ASPECT_NAMES[a.type].toLowerCase()}{" "}
-                  {PLANET_NAMES[a.b]}
-                  <span className={styles.orb}> orb {a.orb.toFixed(1)}°</span>
+                  {t(PLANET_NAMES[a.a])} {t(ASPECT_NAMES[a.type]).toLowerCase()}{" "}
+                  {t(PLANET_NAMES[a.b])}
+                  <span className={styles.orb}>
+                    {" "}
+                    {t("orb {orb}°", { orb: a.orb.toFixed(1) })}
+                  </span>
                   {entry && (
                     <div className={styles.prose}>
                       <p className={styles.muted}>
-                        Natal archetype for this pair — read it as the
-                        relationship&rsquo;s own dynamic:
+                        {t(
+                          "Natal archetype for this pair — read it as the relationship’s own dynamic:",
+                        )}
                       </p>
                       <Markdown md={entry.bodyMd} />
                     </div>

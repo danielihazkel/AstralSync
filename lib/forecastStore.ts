@@ -1,6 +1,6 @@
 import type { Aspect } from "@astralsync/astro-core";
 import { Prisma } from "@prisma/client";
-import { prisma } from "./db";
+import { prisma } from "@/lib/db";
 import type { CivilDate, ForecastKind, ForecastMode } from "./forecast";
 import type { StoredChart, WheelChart } from "./view-types";
 import type { UiLanguage } from "./appSettings";

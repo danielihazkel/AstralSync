@@ -18,6 +18,7 @@ import {
   formatDeclination,
   formatDegreeInSign,
 } from "@/components/format";
+import { useT } from "@/components/i18n/useT";
 import UncertaintyBadge from "./UncertaintyBadge";
 import styles from "./chart.module.css";
 
@@ -45,11 +46,12 @@ export default function PlacementDetail({
   /** Read-time declinations per planet (OOB noted). */
   declinations?: PlanetDeclination[];
 }) {
+  const t = useT();
   if (!selection) {
     return (
       <aside className={styles.detail} aria-live="polite">
         <p className={styles.detailHint}>
-          Hover or tap a planet or aspect line to inspect it.
+          {t("Hover or tap a planet or aspect line to inspect it.")}
         </p>
       </aside>
     );
@@ -67,33 +69,35 @@ export default function PlacementDetail({
     return (
       <aside className={styles.detail} aria-live="polite">
         <h3 className={styles.detailTitle}>
-          {PLANET_NAMES[p.planet]}
-          {p.retrograde && <span className={styles.retroTag}> ℞ retrograde</span>}
+          {t(PLANET_NAMES[p.planet])}
+          {p.retrograde && (
+            <span className={styles.retroTag}> ℞ {t("retrograde")}</span>
+          )}
         </h3>
         <dl className={styles.detailList}>
-          <dt>Position</dt>
+          <dt>{t("Position")}</dt>
           <dd>
-            {formatDegreeInSign(p.degreeInSign)} {SIGN_NAMES[p.sign]}
+            {formatDegreeInSign(p.degreeInSign)} {t(SIGN_NAMES[p.sign])}
             {moonUncertainty && (
               <UncertaintyBadge reason={moonUncertainty.reason} />
             )}
           </dd>
           {p.house !== null && (
             <>
-              <dt>House</dt>
+              <dt>{t("House")}</dt>
               <dd>{p.house}</dd>
             </>
           )}
           {dignities?.[p.planet]?.dignity && (
             <>
-              <dt>Dignity</dt>
-              <dd>{DIGNITY_NAMES[dignities[p.planet]!.dignity!]}</dd>
+              <dt>{t("Dignity")}</dt>
+              <dd>{t(DIGNITY_NAMES[dignities[p.planet]!.dignity!])}</dd>
             </>
           )}
           {dignities?.[p.planet]?.solar && (
             <>
-              <dt>Solar condition</dt>
-              <dd>{SOLAR_CONDITION_NAMES[dignities[p.planet]!.solar!]}</dd>
+              <dt>{t("Solar condition")}</dt>
+              <dd>{t(SOLAR_CONDITION_NAMES[dignities[p.planet]!.solar!])}</dd>
             </>
           )}
           {(() => {
@@ -101,33 +105,37 @@ export default function PlacementDetail({
             if (!dec) return null;
             return (
               <>
-                <dt>Declination</dt>
+                <dt>{t("Declination")}</dt>
                 <dd>
-                  {formatDeclination(dec.declination)}
-                  {dec.outOfBounds && " · out of bounds"}
+                  {formatDeclination(dec.declination, t.lang)}
+                  {dec.outOfBounds && ` · ${t("out of bounds")}`}
                 </dd>
               </>
             );
           })()}
-          <dt>Longitude</dt>
+          <dt>{t("Longitude")}</dt>
           <dd>{p.longitude.toFixed(2)}°</dd>
         </dl>
         {aspects.length > 0 && (
           <>
-            <h4 className={styles.detailSub}>Aspects</h4>
+            <h4 className={styles.detailSub}>{t("Aspects")}</h4>
             <ul className={styles.detailAspects}>
               {aspects.map((a) => (
                 <li key={`${a.a}-${a.b}-${a.type}`}>
-                  {ASPECT_NAMES[a.type]}{" "}
-                  {PLANET_NAMES[a.a === p.planet ? a.b : a.a]}{" "}
-                  <span className={styles.orb}>orb {a.orb.toFixed(1)}°</span>
+                  {t("{aspect} {planet}", {
+                    aspect: t(ASPECT_NAMES[a.type]),
+                    planet: t(PLANET_NAMES[a.a === p.planet ? a.b : a.a]),
+                  })}{" "}
+                  <span className={styles.orb}>
+                    {t("orb {orb}°", { orb: a.orb.toFixed(1) })}
+                  </span>
                 </li>
               ))}
             </ul>
           </>
         )}
         {!pinned && (
-          <p className={styles.detailHint}>Click to pin this selection.</p>
+          <p className={styles.detailHint}>{t("Click to pin this selection.")}</p>
         )}
       </aside>
     );
@@ -139,25 +147,27 @@ export default function PlacementDetail({
     return (
       <aside className={styles.detail} aria-live="polite">
         <h3 className={styles.detailTitle}>
-          {POINT_NAMES[p.point]}
-          {p.retrograde && <span className={styles.retroTag}> ℞ retrograde</span>}
+          {t(POINT_NAMES[p.point])}
+          {p.retrograde && (
+            <span className={styles.retroTag}> ℞ {t("retrograde")}</span>
+          )}
         </h3>
         <dl className={styles.detailList}>
-          <dt>Position</dt>
+          <dt>{t("Position")}</dt>
           <dd>
-            {formatDegreeInSign(p.degreeInSign)} {SIGN_NAMES[p.sign]}
+            {formatDegreeInSign(p.degreeInSign)} {t(SIGN_NAMES[p.sign])}
           </dd>
           {p.house !== null && (
             <>
-              <dt>House</dt>
+              <dt>{t("House")}</dt>
               <dd>{p.house}</dd>
             </>
           )}
-          <dt>Longitude</dt>
+          <dt>{t("Longitude")}</dt>
           <dd>{p.longitude.toFixed(2)}°</dd>
         </dl>
         {!pinned && (
-          <p className={styles.detailHint}>Click to pin this selection.</p>
+          <p className={styles.detailHint}>{t("Click to pin this selection.")}</p>
         )}
       </aside>
     );
@@ -168,17 +178,20 @@ export default function PlacementDetail({
   return (
     <aside className={styles.detail} aria-live="polite">
       <h3 className={styles.detailTitle}>
-        {PLANET_NAMES[a.a]} {ASPECT_NAMES[a.type].toLowerCase()}{" "}
-        {PLANET_NAMES[a.b]}
+        {t("{a} {aspect} {b}", {
+          a: t(PLANET_NAMES[a.a]),
+          aspect: t(ASPECT_NAMES[a.type]).toLowerCase(),
+          b: t(PLANET_NAMES[a.b]),
+        })}
       </h3>
       <dl className={styles.detailList}>
-        <dt>Exact angle</dt>
+        <dt>{t("Exact angle")}</dt>
         <dd>{a.angle}°</dd>
-        <dt>Orb</dt>
-        <dd>{a.orb.toFixed(1)}° from exact</dd>
+        <dt>{t("Orb")}</dt>
+        <dd>{t("{orb}° from exact", { orb: a.orb.toFixed(1) })}</dd>
       </dl>
       {!pinned && (
-        <p className={styles.detailHint}>Click to pin this selection.</p>
+        <p className={styles.detailHint}>{t("Click to pin this selection.")}</p>
       )}
     </aside>
   );

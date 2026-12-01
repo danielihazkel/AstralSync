@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, type ReactNode } from "react";
+import { useT } from "@/components/i18n/useT";
 import { ViewRefreshProvider, type ViewState } from "./useView";
 
 /**
@@ -13,7 +14,7 @@ import { ViewRefreshProvider, type ViewState } from "./useView";
 export default function ViewShell<T>({
   state,
   refresh,
-  loadingText = "Loading…",
+  loadingText,
   notFound,
   title,
   children,
@@ -26,6 +27,7 @@ export default function ViewShell<T>({
   title?: (data: T) => string | null;
   children: (data: T) => ReactNode;
 }) {
+  const t = useT();
   const pageTitle = state.kind === "data" && title ? title(state.data) : null;
   useEffect(() => {
     if (pageTitle) document.title = `${pageTitle} · AstralSync`;
@@ -34,7 +36,7 @@ export default function ViewShell<T>({
   if (state.kind === "loading") {
     return (
       <main aria-busy="true">
-        <p style={{ color: "var(--text-muted)" }}>{loadingText}</p>
+        <p style={{ color: "var(--text-muted)" }}>{loadingText ?? t("Loading…")}</p>
       </main>
     );
   }
@@ -42,11 +44,11 @@ export default function ViewShell<T>({
     return (
       notFound ?? (
         <main>
-          <h1>Nothing here</h1>
+          <h1>{t("Nothing here")}</h1>
           <p style={{ color: "var(--text-muted)", margin: "0.75rem 0" }}>
-            That page doesn&rsquo;t exist — it may have been deleted.
+            {t("That page doesn’t exist — it may have been deleted.")}
           </p>
-          <Link href="/">Back to profiles</Link>
+          <Link href="/">{t("Back to profiles")}</Link>
         </main>
       )
     );
@@ -54,12 +56,14 @@ export default function ViewShell<T>({
   if (state.kind === "error") {
     return (
       <main>
-        <h1>Something went wrong</h1>
+        <h1>{t("Something went wrong")}</h1>
         <p style={{ color: "var(--text-muted)", margin: "0.75rem 0" }}>
-          {state.message}
+          {state.status !== undefined
+            ? t("The page failed to load ({status}).", { status: state.status })
+            : t("The page failed to load.")}
         </p>
         <button type="button" onClick={() => void refresh()}>
-          Try again
+          {t("Try again")}
         </button>
       </main>
     );

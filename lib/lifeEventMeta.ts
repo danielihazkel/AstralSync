@@ -8,6 +8,8 @@
  * LifeEventPrecision enums in prisma/schema.prisma.
  */
 
+import type { UiLanguage } from "./appSettingsMeta";
+
 export const LIFE_EVENT_CATEGORIES = [
   "marriage",
   "child",
@@ -76,15 +78,26 @@ export function isCanonicalEventDate(
 
 /**
  * Canonical date → what the user actually knows: "March 12, 2014" (day),
- * "March 2014" (month), "2014" (year). Pure string math — no Date, no
- * locale — so it is SSR-safe like components/format.ts formatBirthDate.
+ * "March 2014" (month), "2014" (year). English is pure string math — no
+ * Date, no locale — so it is SSR-safe like components/format.ts
+ * formatBirthDate; `lang: "he"` formats through Intl at UTC.
  */
 export function formatEventDate(
   date: string,
   precision: LifeEventPrecision,
+  lang: UiLanguage = "en",
 ): string {
   const [y, m, d] = date.split("-").map(Number);
   if (precision === "year") return String(y);
+  if (lang === "he") {
+    // "מרץ 2014" / "12 במרץ 2014" — Intl only, still no Date-zone shift.
+    return new Intl.DateTimeFormat("he-IL", {
+      ...(precision === "month"
+        ? { month: "long", year: "numeric" }
+        : { dateStyle: "long" }),
+      timeZone: "UTC",
+    }).format(new Date(Date.UTC(y, m - 1, d)));
+  }
   const month = MONTH_NAMES[m - 1] ?? "";
   if (precision === "month") return `${month} ${y}`;
   return `${month} ${d}, ${y}`;

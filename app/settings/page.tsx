@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import SettingsPanel from "@/components/settings/SettingsPanel";
+import SettingsPanel, { SettingsHeading } from "@/components/settings/SettingsPanel";
 
 export const metadata: Metadata = {
   title: "Settings",
@@ -9,7 +9,7 @@ export const metadata: Metadata = {
 export default function SettingsPage() {
   return (
     <main>
-      <h1>Settings</h1>
+      <SettingsHeading />
       <SettingsPanel />
     </main>
   );

@@ -3,9 +3,12 @@
 import { useEffect } from "react";
 
 // NEXT_PUBLIC_SW_DEV=1 enables registration in dev for HTTPS mobile testing.
+// The offline Android build serves its files from the app package and has
+// no /sw.js route, so it never registers one.
 const ENABLED =
-  process.env.NODE_ENV === "production" ||
-  process.env.NEXT_PUBLIC_SW_DEV === "1";
+  process.env.NEXT_PUBLIC_BUILD_TARGET !== "mobile" &&
+  (process.env.NODE_ENV === "production" ||
+    process.env.NEXT_PUBLIC_SW_DEV === "1");
 
 export function ServiceWorkerRegistration() {
   useEffect(() => {

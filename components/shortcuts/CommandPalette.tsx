@@ -7,6 +7,7 @@ import {
   paletteCommands,
   type PaletteCommand,
 } from "@/lib/shortcuts";
+import { useT } from "@/components/i18n/useT";
 import styles from "./shortcuts.module.css";
 
 /**
@@ -23,6 +24,7 @@ export default function CommandPalette({
   path: string;
   onClose: () => void;
 }) {
+  const t = useT();
   const router = useRouter();
   const [query, setQuery] = useState("");
   const [active, setActive] = useState(0);
@@ -59,7 +61,18 @@ export default function CommandPalette({
 
   if (!open) return null;
 
-  const items = filterCommands(paletteCommands(path, profiles), query);
+  // Labels are shown — and filtered — in the UI language; profile names
+  // are the user's own text and stay as typed.
+  const commands = paletteCommands(path, profiles).map((c) => ({
+    ...c,
+    label:
+      c.group === "Profiles"
+        ? c.label
+        : c.tab
+          ? t("{tab} tab", { tab: t(c.tab) })
+          : t(c.label),
+  }));
+  const items = filterCommands(commands, query);
   const activeIndex = Math.min(active, Math.max(0, items.length - 1));
 
   function run(item: PaletteCommand) {
@@ -97,7 +110,7 @@ export default function CommandPalette({
         className={styles.palette}
         role="dialog"
         aria-modal="true"
-        aria-label="Command palette"
+        aria-label={t("Command palette")}
       >
         <input
           ref={inputRef}
@@ -108,18 +121,20 @@ export default function CommandPalette({
             setActive(0);
           }}
           onKeyDown={onKeyDown}
-          placeholder="Jump to a page, tab or profile…"
-          aria-label="Command palette search"
+          placeholder={t("Jump to a page, tab or profile…")}
+          aria-label={t("Command palette search")}
         />
         {items.length === 0 ? (
-          <p className={styles.noMatch}>Nothing matches “{query.trim()}”.</p>
+          <p className={styles.noMatch}>
+            {t("Nothing matches “{query}”.", { query: query.trim() })}
+          </p>
         ) : (
           <ul className={styles.list} role="listbox">
             {rows.map(({ item, index, header }) => (
               <React.Fragment key={`${item.group}-${item.href}-${item.label}`}>
                 {header !== null && (
                   <li className={styles.group} role="presentation">
-                    {header}
+                    {t(header)}
                   </li>
                 )}
                 <li

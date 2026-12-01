@@ -33,6 +33,16 @@
   --radius: 8px;
 }
 
+/* Hebrew: the same stacks, extended with faces that carry Hebrew glyphs
+   (Georgia and system-ui fall through to these per glyph, so Latin text
+   keeps its usual face). Tokens, not font-family, so headings keep the
+   display stack. */
+:lang(he) {
+  --font-display: Georgia, "Palatino Linotype", "Book Antiqua", "Times New Roman",
+    "Noto Serif Hebrew", serif;
+  --font-body: system-ui, -apple-system, "Segoe UI", Arial, "Noto Sans Hebrew", sans-serif;
+}
+
 /* Light screen palette (opt-in via <html data-theme="light">, stamped
    pre-paint by ThemeScript). Same token-swap trick as the print block, but
    tuned for screen: warm paper ground, darker accent for contrast. Every
@@ -211,7 +221,7 @@ main {
 /* Visible only on keyboard focus: the first stop on every page. */
 .skipLink {
   position: absolute;
-  left: 0.75rem;
+  inset-inline-start: 0.75rem;
   top: -3rem;
   z-index: 100;
   padding: 0.4rem 0.8rem;

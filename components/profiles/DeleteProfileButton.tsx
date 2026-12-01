@@ -5,6 +5,7 @@ import { useState } from "react";
 import { announceUndo, restoreFromTrash } from "@/components/undo/undoBus";
 import styles from "./DeleteProfileButton.module.css";
 import { useRefreshView } from "@/components/view/useView";
+import { useT } from "@/components/i18n/useT";
 
 /**
  * Delete with inline confirmation (PRD §4.6). The profile moves to the
@@ -22,6 +23,7 @@ export default function DeleteProfileButton({
   displayName: string;
   redirectTo?: string;
 }) {
+  const t = useT();
   const router = useRouter();
   const refreshView = useRefreshView();
   const [confirming, setConfirming] = useState(false);
@@ -36,12 +38,12 @@ export default function DeleteProfileButton({
     }).catch(() => null);
     if (!res || (!res.ok && res.status !== 404)) {
       setBusy(false);
-      setError("Delete failed — is the server running?");
+      setError(t("Delete failed — is the server running?"));
       return;
     }
     if (res.ok) {
       announceUndo({
-        message: `Moved “${displayName}” to the Trash.`,
+        message: t("Moved “{name}” to the Trash.", { name: displayName }),
         restore: () => restoreFromTrash("profile", profileId),
       });
     }
@@ -56,9 +58,9 @@ export default function DeleteProfileButton({
       <button
         className={styles.trigger}
         onClick={() => setConfirming(true)}
-        aria-label={`Delete profile ${displayName}`}
+        aria-label={t("Delete profile {name}", { name: displayName })}
       >
-        Delete
+        {t("Delete")}
       </button>
     );
   }
@@ -69,11 +71,13 @@ export default function DeleteProfileButton({
         <span className={styles.error}>{error}</span>
       ) : (
         <span className={styles.prompt}>
-          Move “{displayName}” and all its chart versions to the Trash?
+          {t("Move “{name}” and all its chart versions to the Trash?", {
+            name: displayName,
+          })}
         </span>
       )}
       <button className={styles.confirm} onClick={handleDelete} disabled={busy}>
-        {busy ? "Deleting…" : "Delete"}
+        {busy ? t("Deleting…") : t("Delete")}
       </button>
       <button
         className={styles.cancel}
@@ -83,7 +87,7 @@ export default function DeleteProfileButton({
         }}
         disabled={busy}
       >
-        Cancel
+        {t("Cancel")}
       </button>
     </span>
   );

@@ -11,6 +11,8 @@ import Markdown from "@/components/Markdown";
 import type { LineNear, Relocated, RelocationPlace } from "@/lib/relocation";
 import type { RelocationProse } from "@/lib/relocationProse";
 import type { WheelChart } from "@/lib/view-types";
+import { useT } from "@/components/i18n/useT";
+import { slotVars, withSlots } from "@/components/transits/slotText";
 import styles from "./relocation.module.css";
 
 const ANGLE_LABEL: Record<AcgAngle, string> = {
@@ -78,6 +80,7 @@ export default function RelocationPanel({
   /** Line and angle-sign prose, resolved on the server. */
   prose: RelocationProse;
 }) {
+  const t = useT();
   const searchParams = useSearchParams();
   const [computed, setComputed] = useState<Computed | null>(null);
   const [highlight, setHighlight] = useState<Planet>("sun");
@@ -159,13 +162,13 @@ export default function RelocationPanel({
   return (
     <div className={styles.panel}>
       <p className={styles.muted}>
-        Where on Earth each planet was on an angle at your birth — rising,
-        setting, culminating or anti-culminating. Near a line, that planet
-        comes to the fore; the recast chart below shows how.
+        {t(
+          "Where on Earth each planet was on an angle at your birth — rising, setting, culminating or anti-culminating. Near a line, that planet comes to the fore; the recast chart below shows how.",
+        )}
       </p>
 
       <fieldset className={styles.chips}>
-        <legend className={styles.muted}>Highlight</legend>
+        <legend className={styles.muted}>{t("Highlight")}</legend>
         {PLANETS.map((planet) => (
           <label key={planet} className={planet === highlight ? styles.chipActive : styles.chip}>
             <input
@@ -175,20 +178,30 @@ export default function RelocationPanel({
               onChange={() => setHighlight(planet)}
             />
             <span aria-hidden="true">{PLANET_GLYPH_CHARS[planet] + "︎"}</span>{" "}
-            {PLANET_NAMES[planet]}
+            {t(PLANET_NAMES[planet])}
           </label>
         ))}
       </fieldset>
 
       {computed === null ? (
-        <p className={styles.muted}>Drawing the lines…</p>
+        <p className={styles.muted}>{t("Drawing the lines…")}</p>
       ) : (
         <figure className={styles.figure}>
           <svg
             className={styles.map}
             viewBox={VIEWBOX}
             role="img"
-            aria-label={`Astrocartography map with ${PLANET_NAMES[highlight]}'s lines highlighted${place ? `; ${place.label} marked` : ""}. Click to choose a place.`}
+            aria-label={
+              place
+                ? t(
+                    "Astrocartography map with {planet}'s lines highlighted; {place} marked. Click to choose a place.",
+                    { planet: t(PLANET_NAMES[highlight]), place: place.label },
+                  )
+                : t(
+                    "Astrocartography map with {planet}'s lines highlighted. Click to choose a place.",
+                    { planet: t(PLANET_NAMES[highlight]) },
+                  )
+            }
             onClick={pickFromMap}
           >
             <rect x={0} y={90 - MAX_LAT} width={360} height={2 * MAX_LAT} className={styles.sea} />
@@ -200,7 +213,7 @@ export default function RelocationPanel({
               const on = line.planet === highlight;
               return (
                 <g key={`${line.planet}-${line.angle}`} className={on ? styles.lineOn : styles.lineOff}>
-                  <title>{`${PLANET_NAMES[line.planet]} ${ANGLE_WORDS[line.angle]}`}</title>
+                  <title>{`${t(PLANET_NAMES[line.planet])} ${t(ANGLE_WORDS[line.angle])}`}</title>
                   {line.segments.map((seg, i) => {
                     const d = seg.map(([lng, lat], j) => `${j ? "L" : "M"}${x(lng)} ${y(lat)}`).join("");
                     return (
@@ -241,7 +254,9 @@ export default function RelocationPanel({
               </span>
             ))}
             <span className={styles.muted}>
-              Highlighted: {PLANET_NAMES[highlight]} · 75°S–75°N · lines drawn in mundo
+              {t("Highlighted: {planet} · 75°S–75°N · lines drawn in mundo", {
+                planet: t(PLANET_NAMES[highlight]),
+              })}
             </span>
           </figcaption>
         </figure>
@@ -249,7 +264,7 @@ export default function RelocationPanel({
 
       <section className={styles.section} aria-labelledby="reloc-place">
         <h2 id="reloc-place" className={styles.sectionTitle}>
-          {place ? place.label : "Choose a place"}
+          {place ? place.label : t("Choose a place")}
         </h2>
         {picking || place === null ? (
           <div className={styles.picker}>
@@ -259,39 +274,43 @@ export default function RelocationPanel({
                 setPlace({ label: city.label, lat: city.lat, lng: city.lng });
                 setPicking(false);
               }}
-              searchLabel="Search a place to relocate to"
-              manualLabel="Can’t find it? Enter coordinates"
+              searchLabel={t("Search a place to relocate to")}
+              manualLabel={t("Can’t find it? Enter coordinates")}
             />
             {place !== null && (
               <button type="button" className={styles.linkButton} onClick={() => setPicking(false)}>
-                Cancel
+                {t("Cancel")}
               </button>
             )}
           </div>
         ) : (
           <button type="button" className={styles.linkButton} onClick={() => setPicking(true)}>
-            Choose another place
+            {t("Choose another place")}
           </button>
         )}
 
         {place && relocated && (
           <>
-            <h3 className={styles.subTitle}>Lines within 700 km</h3>
+            <h3 className={styles.subTitle}>{t("Lines within 700 km")}</h3>
             {Math.abs(place.lat) > MAX_LAT && (
               <p className={styles.muted}>
-                {place.label} lies beyond the map&rsquo;s {MAX_LAT}° edge, so it is not
-                marked there; the distances below still hold.
+                {t(
+                  "{place} lies beyond the map’s {max}° edge, so it is not marked there; the distances below still hold.",
+                  { place: place.label, max: MAX_LAT },
+                )}
               </p>
             )}
             {relocated.near.length === 0 ? (
-              <p className={styles.muted}>No line passes within 700 km of here.</p>
+              <p className={styles.muted}>
+                {t("No line passes within 700 km of here.")}
+              </p>
             ) : (
               <div className="tableWrap">
                 <table className={styles.table}>
                   <thead>
                     <tr>
-                      <th scope="col">Line</th>
-                      <th scope="col">Distance</th>
+                      <th scope="col">{t("Line")}</th>
+                      <th scope="col">{t("Distance")}</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -299,10 +318,14 @@ export default function RelocationPanel({
                       <tr key={`${n.planet}-${n.angle}`}>
                         <td>
                           <span aria-hidden="true">{PLANET_GLYPH_CHARS[n.planet] + "︎"}</span>{" "}
-                          {PLANET_NAMES[n.planet]} {ANGLE_LABEL[n.angle]}
+                          {t(PLANET_NAMES[n.planet])} {ANGLE_LABEL[n.angle]}
                         </td>
                         <td>
-                          {n.km < 10 ? "right here" : `${Math.round(n.km)} km ${n.side}`}
+                          {n.km < 10
+                            ? t("right here")
+                            : n.side === "east"
+                              ? t("{km} km east", { km: Math.round(n.km) })
+                              : t("{km} km west", { km: Math.round(n.km) })}
                         </td>
                       </tr>
                     ))}
@@ -313,8 +336,9 @@ export default function RelocationPanel({
             {relocated.near.some((n) => prose.lines[`${n.planet}-${n.angle}`]) && (
               <div className={styles.prose}>
                 <p className={styles.muted}>
-                  Under a line, its planet sits on that angle here — the same as
-                  having it there in a birth chart, so the natal reading applies.
+                  {t(
+                    "Under a line, its planet sits on that angle here — the same as having it there in a birth chart, so the natal reading applies.",
+                  )}
                 </p>
                 {relocated.near.map((n) => {
                   const entry = prose.lines[`${n.planet}-${n.angle}`];
@@ -322,7 +346,7 @@ export default function RelocationPanel({
                     entry && (
                       <details key={`${n.planet}-${n.angle}`} className={styles.proseItem}>
                         <summary>
-                          {PLANET_NAMES[n.planet]} {ANGLE_WORDS[n.angle]}
+                          {t(PLANET_NAMES[n.planet])} {t(ANGLE_WORDS[n.angle])}
                         </summary>
                         <Markdown md={entry.bodyMd} />
                       </details>
@@ -334,26 +358,52 @@ export default function RelocationPanel({
 
             {relocated.result && (
               <>
-                <h3 className={styles.subTitle}>The chart recast here</h3>
+                <h3 className={styles.subTitle}>{t("The chart recast here")}</h3>
                 <ul className={styles.facts}>
                   <li>
-                    Ascendant {SIGN_NAMES[relocated.result.ascendant.natal]} →{" "}
-                    <strong>{SIGN_NAMES[relocated.result.ascendant.here]}</strong>
+                    {withSlots(
+                      t("Ascendant {natal} → {here}", {
+                        natal: t(SIGN_NAMES[relocated.result.ascendant.natal]),
+                        ...slotVars("here"),
+                      }),
+                      {
+                        here: (
+                          <strong>
+                            {t(SIGN_NAMES[relocated.result.ascendant.here])}
+                          </strong>
+                        ),
+                      },
+                    )}
                   </li>
                   <li>
-                    Midheaven {SIGN_NAMES[relocated.result.mc.natal]} →{" "}
-                    <strong>{SIGN_NAMES[relocated.result.mc.here]}</strong>
+                    {withSlots(
+                      t("Midheaven {natal} → {here}", {
+                        natal: t(SIGN_NAMES[relocated.result.mc.natal]),
+                        ...slotVars("here"),
+                      }),
+                      {
+                        here: (
+                          <strong>{t(SIGN_NAMES[relocated.result.mc.here])}</strong>
+                        ),
+                      },
+                    )}
                   </li>
                   {relocated.result.angular.map((a) => (
                     <li key={`${a.planet}-${a.angle}`}>
-                      {PLANET_NAMES[a.planet]} {ANGLE_WORDS[a.angle]} — within{" "}
-                      {a.orb.toFixed(1)}°
+                      {t("{planet} {angle} — within {orb}°", {
+                        planet: t(PLANET_NAMES[a.planet]),
+                        angle: t(ANGLE_WORDS[a.angle]),
+                        orb: a.orb.toFixed(1),
+                      })}
                     </li>
                   ))}
                   {relocated.result.houseChanges.map((h) => (
                     <li key={h.planet}>
-                      {PLANET_NAMES[h.planet]}: {ordinalHouse(h.natal)} house →{" "}
-                      {ordinalHouse(h.here)}
+                      {t("{planet}: {natal} house → {here}", {
+                        planet: t(PLANET_NAMES[h.planet]),
+                        natal: ordinalHouse(h.natal, t.lang),
+                        here: ordinalHouse(h.here, t.lang),
+                      })}
                     </li>
                   ))}
                 </ul>
@@ -368,13 +418,21 @@ export default function RelocationPanel({
                     <div className={styles.prose}>
                       {asc && (
                         <details className={styles.proseItem}>
-                          <summary>{asc.title} — the face this place brings out</summary>
+                          <summary>
+                            {t("{title} — the face this place brings out", {
+                              title: asc.title,
+                            })}
+                          </summary>
                           <Markdown md={asc.bodyMd} />
                         </details>
                       )}
                       {mc && (
                         <details className={styles.proseItem}>
-                          <summary>{mc.title} — the work and standing it favours</summary>
+                          <summary>
+                            {t("{title} — the work and standing it favours", {
+                              title: mc.title,
+                            })}
+                          </summary>
                           <Markdown md={mc.bodyMd} />
                         </details>
                       )}
@@ -386,11 +444,12 @@ export default function RelocationPanel({
                   downloadName={`relocated chart ${place.label}`}
                 />
                 <p className={styles.muted}>
-                  The same birth instant cast for {place.label}: the planets
-                  are where they were; the angles and houses are this
-                  place&rsquo;s.{" "}
+                  {t(
+                    "The same birth instant cast for {place}: the planets are where they were; the angles and houses are this place’s.",
+                    { place: place.label },
+                  )}{" "}
                   <a href={`/profile?id=${profileId}&tab=cycles`}>
-                    The Cycles tab can relocate the solar and lunar returns too.
+                    {t("The Cycles tab can relocate the solar and lunar returns too.")}
                   </a>
                 </p>
               </>

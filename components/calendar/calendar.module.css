@@ -58,7 +58,7 @@
   gap: 0.15rem;
   align-content: start;
   cursor: pointer;
-  text-align: left;
+  text-align: start;
   color: var(--text);
   font-family: inherit;
 }
@@ -168,7 +168,7 @@
 
 .window {
   border: 1px solid var(--border);
-  border-left-width: 4px;
+  border-inline-start-width: 4px;
   border-radius: var(--radius);
   padding: 0.45rem 0.7rem;
   display: grid;
@@ -176,15 +176,15 @@
 }
 
 .windowGood {
-  border-left-color: var(--ok);
+  border-inline-start-color: var(--ok);
 }
 
 .windowMixed {
-  border-left-color: var(--warn);
+  border-inline-start-color: var(--warn);
 }
 
 .windowAvoid {
-  border-left-color: var(--danger);
+  border-inline-start-color: var(--danger);
 }
 
 .factorList {

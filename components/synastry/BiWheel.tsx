@@ -27,18 +27,27 @@ import {
 import DownloadChartButton from "@/components/chart/DownloadChartButton";
 import SolarChartNotice from "@/components/chart/SolarChartNotice";
 import chartStyles from "@/components/chart/chart.module.css";
+import { useT } from "@/components/i18n/useT";
+import type { TFunction } from "@/lib/i18n/translate";
 import styles from "./synastry.module.css";
 import SynastryDetail, { type SynastrySelection } from "./SynastryDetail";
 
-function planetAriaLabel(side: SynastrySide, planet: Planet): string {
+function planetAriaLabel(
+  side: SynastrySide,
+  planet: Planet,
+  t: TFunction,
+): string {
   const p = side.chart.placements.find((pl) => pl.planet === planet)!;
   const parts = [
-    `${side.displayName}'s ${PLANET_NAMES[p.planet]}`,
-    `${formatDegreeInSign(p.degreeInSign)} ${SIGN_NAMES[p.sign]}`,
+    t("{name}’s {planet}", {
+      name: side.displayName,
+      planet: t(PLANET_NAMES[p.planet]),
+    }),
+    `${formatDegreeInSign(p.degreeInSign)} ${t(SIGN_NAMES[p.sign])}`,
   ];
-  if (p.house !== null) parts.push(`house ${p.house}`);
-  if (p.retrograde) parts.push("retrograde");
-  if (p.planet === "moon" && side.moonUncertain) parts.push("sign uncertain");
+  if (p.house !== null) parts.push(t("house {n}", { n: p.house }));
+  if (p.retrograde) parts.push(t("retrograde"));
+  if (p.planet === "moon" && side.moonUncertain) parts.push(t("sign uncertain"));
   return parts.join(", ");
 }
 
@@ -58,6 +67,7 @@ export default function BiWheel({
   b: SynastrySide;
   aspects: CrossAspect[];
 }) {
+  const t = useT();
   const svgRef = useRef<SVGSVGElement>(null);
   const layout = useMemo(
     () =>
@@ -136,7 +146,7 @@ export default function BiWheel({
     return {
       role: "button" as const,
       tabIndex: 0,
-      "aria-label": planetAriaLabel(side === "a" ? a : b, planet),
+      "aria-label": planetAriaLabel(side === "a" ? a : b, planet, t),
       className: chartStyles.planet,
       opacity: isPlanetActive(side, planet) ? 1 : 0.35,
       onMouseEnter: () => setHovered({ kind: "planet", side, planet }),
@@ -157,10 +167,10 @@ export default function BiWheel({
         <div
           className={chartStyles.viewSwitch}
           role="tablist"
-          aria-label="Chart display"
+          aria-label={t("Chart display")}
         >
-          <button {...viewTabs.getTabProps(0)}>Wheel</button>
-          <button {...viewTabs.getTabProps(1)}>Table</button>
+          <button {...viewTabs.getTabProps(0)}>{t("Wheel")}</button>
+          <button {...viewTabs.getTabProps(1)}>{t("Table")}</button>
         </div>
         {view === "table" ? (
           <div {...viewTabs.getPanelProps(1)}>
@@ -180,7 +190,10 @@ export default function BiWheel({
           role={wheelPanel.role}
           id={wheelPanel.id}
           tabIndex={wheelPanel.tabIndex}
-          aria-label={`Synastry bi-wheel: ${b.displayName}'s planets around ${a.displayName}'s chart`}
+          aria-label={t("Synastry bi-wheel: {b}’s planets around {a}’s chart", {
+            a: a.displayName,
+            b: b.displayName,
+          })}
         >
           {/* Partner band boundary */}
           <circle
@@ -203,7 +216,7 @@ export default function BiWheel({
             ))}
             {base.signs.map((s) => (
               <g key={`label-${s.sign}`}>
-                <title>{SIGN_NAMES[s.sign]}</title>
+                <title>{t(SIGN_NAMES[s.sign])}</title>
                 <Glyph
                   char={SIGN_GLYPH_CHARS[s.sign]}
                   x={s.labelPoint.x}
@@ -310,7 +323,17 @@ export default function BiWheel({
                 strokeWidth={10}
                 role="button"
                 tabIndex={0}
-                aria-label={`${a.displayName}'s ${PLANET_NAMES[c.a]} ${ASPECT_NAMES[c.type].toLowerCase()} ${b.displayName}'s ${PLANET_NAMES[c.b]}, orb ${c.orb.toFixed(1)} degrees`}
+                aria-label={t(
+                  "{owner}’s {planet} {aspect} {host}’s {target}, orb {orb} degrees",
+                  {
+                    owner: a.displayName,
+                    planet: t(PLANET_NAMES[c.a]),
+                    aspect: t(ASPECT_NAMES[c.type]).toLowerCase(),
+                    host: b.displayName,
+                    target: t(PLANET_NAMES[c.b]),
+                    orb: c.orb.toFixed(1),
+                  },
+                )}
                 className={chartStyles.hit}
                 onMouseEnter={() => setHovered({ kind: "aspect", index: i })}
                 onMouseLeave={() => setHovered(null)}
@@ -383,17 +406,17 @@ export default function BiWheel({
         <p className={styles.legend}>
           <span>
             <span className={styles.legendSwatchA} aria-hidden="true" />
-            {a.displayName} (inner)
+            {t("{name} (inner)", { name: a.displayName })}
           </span>
           <span>
             <span className={styles.legendSwatchB} aria-hidden="true" />
-            {b.displayName} (outer)
+            {t("{name} (outer)", { name: b.displayName })}
           </span>
         </p>
 
         {a.chart.houses?.fallbackApplied && (
           <p className={chartStyles.fallbackChip}>
-            Whole Sign houses shown — Placidus is undefined at this latitude.
+            {t("Whole Sign houses shown — Placidus is undefined at this latitude.")}
           </p>
         )}
         {a.isSolarChart && <SolarChartNotice chart={a.chart} />}

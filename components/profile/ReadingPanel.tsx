@@ -15,9 +15,17 @@ import { ELEMENTS, MODALITIES } from "@/lib/dominance";
 import OnThisPage from "@/components/OnThisPage";
 import styles from "./profile.module.css";
 import { useRefreshView } from "@/components/view/useView";
+import { useT } from "@/components/i18n/useT";
+import type { TFunction } from "@/lib/i18n/translate";
 
 function cap(s: string): string {
   return s[0].toUpperCase() + s.slice(1);
+}
+
+/** "Fire and Water" — the locale's own list conjunction in Hebrew. */
+function joinAnd(t: TFunction, items: string[]): string {
+  if (t.lang === "en") return items.join(" and ");
+  return new Intl.ListFormat("he", { type: "conjunction" }).format(items);
 }
 
 function dateOnly(value: Date | string): string {
@@ -74,6 +82,7 @@ export default function ReadingPanel({
   isSolarChart: boolean;
   llmEnabled: boolean;
 }) {
+  const t = useT();
   const refreshView = useRefreshView();
   const [error, setError] = useState<string | null>(null);
   const { busy, streamText, generate: streamGenerate, reset } = useStreamedGeneration();
@@ -111,8 +120,12 @@ export default function ReadingPanel({
     reset();
     setError(
       result.status === 502 || result.errorCode === "llm_unavailable"
-        ? "The language model isn't reachable right now. Your chart and readings are unaffected — try again once it's running."
-        : `Could not generate the reading${result.status ? ` (HTTP ${result.status})` : ""}.`,
+        ? t(
+            "The language model isn't reachable right now. Your chart and readings are unaffected — try again once it's running.",
+          )
+        : result.status
+          ? t("Could not generate the reading (HTTP {status}).", { status: result.status })
+          : t("Could not generate the reading."),
     );
   }
 
@@ -132,56 +145,64 @@ export default function ReadingPanel({
       {reading.stale && (
         <p className={styles.staleNote}>
           {reading.snapshotContentVersion === "0"
-            ? "This chart version was computed before the interpretation library existed; the readings below use the current library."
-            : `This chart version was computed under content library v${reading.snapshotContentVersion}; the readings below use the current library (v${reading.contentVersion}).`}
+            ? t(
+                "This chart version was computed before the interpretation library existed; the readings below use the current library.",
+              )
+            : t(
+                "This chart version was computed under content library v{then}; the readings below use the current library (v{now}).",
+                { then: reading.snapshotContentVersion, now: reading.contentVersion },
+              )}
         </p>
       )}
 
       {isSolarChart && (
         <p className={styles.staleNote}>
-          Birth time unknown — this is a solar chart, so there is no rising
-          sign reading and no house placements.
+          {t(
+            "Birth time unknown — this is a solar chart, so there is no rising sign reading and no house placements.",
+          )}
         </p>
       )}
 
-      <div className={styles.chipRow} aria-label="Element distribution">
+      <div className={styles.chipRow} aria-label={t("Element distribution")}>
         {ELEMENTS.map((e) => (
           <span
             key={e}
             className={e === dominance.dominant ? styles.chipActive : styles.chip}
           >
-            {cap(e)} {dominance.counts[e]}
+            {t(cap(e))} {dominance.counts[e]}
           </span>
         ))}
         {dominance.tied.length > 1 && (
           <span className={styles.hint}>
-            {dominance.tied.map(cap).join(" and ")} are tied —{" "}
-            {cap(dominance.dominant)} leads via your Sun, Moon, or element
-            order.
+            {t("{tied} are tied — {leader} leads via your Sun, Moon, or element order.", {
+              tied: joinAnd(t, dominance.tied.map((e) => t(cap(e)))),
+              leader: t(cap(dominance.dominant)),
+            })}
           </span>
         )}
       </div>
 
-      <div className={styles.chipRow} aria-label="Modality distribution">
+      <div className={styles.chipRow} aria-label={t("Modality distribution")}>
         {MODALITIES.map((m) => (
           <span
             key={m}
             className={m === modality.dominant ? styles.chipActive : styles.chip}
           >
-            {cap(m)} {modality.counts[m]}
+            {t(cap(m))} {modality.counts[m]}
           </span>
         ))}
         {modality.tied.length > 1 && (
           <span className={styles.hint}>
-            {modality.tied.map(cap).join(" and ")} are tied —{" "}
-            {cap(modality.dominant)} leads via your Sun, Moon, or modality
-            order.
+            {t("{tied} are tied — {leader} leads via your Sun, Moon, or modality order.", {
+              tied: joinAnd(t, modality.tied.map((m) => t(cap(m)))),
+              leader: t(cap(modality.dominant)),
+            })}
           </span>
         )}
       </div>
 
       <OnThisPage
-        sections={[...groupIds.keys()].map((g) => ({ id: groupId(g), label: g }))}
+        sections={[...groupIds.keys()].map((g) => ({ id: groupId(g), label: t(g) }))}
       />
 
       {sections.map((section, i) => {
@@ -196,7 +217,7 @@ export default function ReadingPanel({
                 className={styles.readingGroup}
                 id={groupIds.get(group) === i ? groupId(group) : undefined}
               >
-                {group}
+                {t(group)}
               </h2>
             )}
             <section
@@ -214,11 +235,13 @@ export default function ReadingPanel({
       })}
 
       {llmReading ? (
-        <section className={styles.readingSection} aria-label="AI synthesis">
-          <h3 className={styles.sectionTitle}>AI synthesis</h3>
+        <section className={styles.readingSection} aria-label={t("AI synthesis")}>
+          <h3 className={styles.sectionTitle}>{t("AI synthesis")}</h3>
           <p className={styles.readingSource}>
-            Generated once by {llmReading.modelName ?? "a local model"} on{" "}
-            {dateOnly(llmReading.createdAt)} — stored with this snapshot.
+            {t("Generated once by {model} on {date} — stored with this snapshot.", {
+              model: llmReading.modelName ?? t("a local model"),
+              date: dateOnly(llmReading.createdAt),
+            })}
           </p>
           <div className={styles.readingBody} {...textDirection(llmReading.lang)}>
             <Markdown md={llmReading.bodyMd} />
@@ -235,11 +258,11 @@ export default function ReadingPanel({
           {streamText !== null && (
             <section
               className={styles.readingSection}
-              aria-label="AI synthesis (generating)"
+              aria-label={t("AI synthesis (generating)")}
             >
-              <h3 className={styles.sectionTitle}>AI synthesis</h3>
+              <h3 className={styles.sectionTitle}>{t("AI synthesis")}</h3>
               <p className={styles.readingSource}>
-                {busy ? "Generating…" : "Finishing up…"}
+                {busy ? t("Generating…") : t("Finishing up…")}
               </p>
               <div
                 className={styles.readingBody}
@@ -253,11 +276,11 @@ export default function ReadingPanel({
           {llmEnabled && (
             <div className={styles.actionRow}>
               <button onClick={generate} disabled={busy}>
-                {busy ? "Generating…" : "Generate AI reading"}
+                {busy ? t("Generating…") : t("Generate AI reading")}
               </button>
               <span className={styles.hint}>
                 {" "}
-                Runs once for this chart version and is stored permanently.
+                {t("Runs once for this chart version and is stored permanently.")}
               </span>
               {error && <p className={styles.selectorError}>{error}</p>}
             </div>

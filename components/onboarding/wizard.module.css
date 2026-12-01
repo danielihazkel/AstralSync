@@ -52,7 +52,7 @@
   border: 1px solid var(--border);
   border-radius: 999px;
   padding: 0 0.4rem;
-  margin-left: 0.35rem;
+  margin-inline-start: 0.35rem;
 }
 
 .radioRow {
@@ -141,7 +141,7 @@
 }
 
 .nav > :only-child {
-  margin-left: auto;
+  margin-inline-start: auto;
 }
 
 .backBtn {
@@ -195,7 +195,7 @@
   display: flex;
   justify-content: space-between;
   gap: 1rem;
-  text-align: left;
+  text-align: start;
   padding: 0.5rem 0.65rem;
   border-radius: var(--radius);
   border: 1px solid transparent;

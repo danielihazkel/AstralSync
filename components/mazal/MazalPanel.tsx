@@ -16,6 +16,8 @@ import { buildIcs } from "@/lib/ics";
 import { downloadIcs } from "@/components/downloadIcs";
 import styles from "./mazal.module.css";
 import { useRefreshView } from "@/components/view/useView";
+import { useT } from "@/components/i18n/useT";
+import { formatDate } from "@/lib/i18n/format";
 
 function dateOnly(value: Date | string): string {
   return new Date(value).toISOString().slice(0, 10);
@@ -57,6 +59,7 @@ export default function MazalPanel({
   version: number;
   llmEnabled: boolean;
 }) {
+  const t = useT();
   const refreshView = useRefreshView();
   const [genError, setGenError] = useState<string | null>(null);
   const { busy, streamText, generate: streamGenerate, reset } = useStreamedGeneration();
@@ -83,44 +86,50 @@ export default function MazalPanel({
     reset();
     setGenError(
       result.status === 502 || result.errorCode === "llm_unavailable"
-        ? "The language model isn't reachable right now. Your chart and readings are unaffected — try again once it's running."
-        : `Could not generate the reading${result.status ? ` (HTTP ${result.status})` : ""}.`,
+        ? t(
+            "The language model isn't reachable right now. Your chart and readings are unaffected — try again once it's running.",
+          )
+        : result.status
+          ? t("Could not generate the reading (HTTP {status}).", { status: result.status })
+          : t("Could not generate the reading."),
     );
   }
   if (hebrew === null || reading === null) {
     return (
       <p className={styles.notice}>
-        The Hebrew chart was not computed for this snapshot version — it
-        predates the Mazal feature. The current version has one; older
-        versions stay exactly as they were computed.
+        {t(
+          "The Hebrew chart was not computed for this snapshot version — it predates the Mazal feature. The current version has one; older versions stay exactly as they were computed.",
+        )}
       </p>
     );
   }
 
   const mazal = toStoredMazal(hebrew);
   const gematria = toStoredHebrewGematria(hebrew);
-  const summary = buildMazalSummary(mazal, gematria);
+  const summary = buildMazalSummary(mazal, gematria, t.lang);
+  const [daytimeBefore, daytimeAfter] = t("(daytime would have been {date})").split("{date}");
 
   // Unicode glyphs with the text-presentation selector, same as the wheel.
   const signGlyph = SIGN_GLYPH_CHARS[summary.sign as Sign] ?? "";
 
   return (
     <div className={styles.panel}>
-      <section className={styles.summaryCard} aria-label="Mazal summary">
+      <section className={styles.summaryCard} aria-label={t("Mazal summary")}>
         <dl className={styles.summaryGrid}>
-          <dt>Hebrew date</dt>
+          <dt>{t("Hebrew date")}</dt>
           <dd>
             <span className={styles.hebrewDate} lang="he">
               {summary.dateDisplay}
             </span>
             {summary.afterSunset && (
               <span className={styles.muted}>
-                born after sunset — the Hebrew day had already begun
+                {t("born after sunset — the Hebrew day had already begun")}
                 {summary.alternateDate && (
                   <>
                     {" "}
-                    (daytime would have been{" "}
-                    <span lang="he">{summary.alternateDate}</span>)
+                    {daytimeBefore}
+                    <span lang="he">{summary.alternateDate}</span>
+                    {daytimeAfter}
                   </>
                 )}
               </span>
@@ -129,24 +138,29 @@ export default function MazalPanel({
 
           {hebrewBirthday && (
             <>
-              <dt>Hebrew birthday</dt>
+              <dt>{t("Hebrew birthday")}</dt>
               <dd>
                 <span className={styles.hebrewDate} lang="he">
                   {hebrewBirthday.hebrew}
                 </span>
                 <span className={styles.muted}>
-                  next on{" "}
-                  {new Date(
-                    hebrewBirthday.civil.year,
-                    hebrewBirthday.civil.month - 1,
-                    hebrewBirthday.civil.day,
-                  ).toLocaleDateString(undefined, {
-                    weekday: "short",
-                    month: "short",
-                    day: "numeric",
-                    year: "numeric",
-                  })}{" "}
-                  — turning {hebrewBirthday.age}
+                  {t("next on {date} — turning {age}", {
+                    date: formatDate(
+                      t.lang,
+                      new Date(
+                        hebrewBirthday.civil.year,
+                        hebrewBirthday.civil.month - 1,
+                        hebrewBirthday.civil.day,
+                      ),
+                      {
+                        weekday: "short",
+                        month: "short",
+                        day: "numeric",
+                        year: "numeric",
+                      },
+                    ),
+                    age: hebrewBirthday.age,
+                  })}
                 </span>
                 {hebrewBirthdays.length > 0 && (
                   <button
@@ -154,21 +168,26 @@ export default function MazalPanel({
                     className={styles.icsButton}
                     onClick={() =>
                       downloadIcs(
-                        buildIcs(hebrewBirthdayIcsEvents(hebrewBirthdays, profileId, displayName), {
-                          calName: `${displayName} — Hebrew birthdays`,
-                        }),
+                        buildIcs(
+                          hebrewBirthdayIcsEvents(hebrewBirthdays, profileId, displayName, t.lang),
+                          { calName: t("{name} — Hebrew birthdays", { name: displayName }) },
+                        ),
                         `${displayName} hebrew birthdays`,
                       )
                     }
                   >
-                    Export the next {hebrewBirthdays.length} (.ics)
+                    {t.n(
+                      hebrewBirthdays.length,
+                      "Export the next {count} (.ics)",
+                      "Export the next {count} (.ics)",
+                    )}
                   </button>
                 )}
               </dd>
             </>
           )}
 
-          <dt>Month mazal</dt>
+          <dt>{t("Month mazal")}</dt>
           <dd>
             <span className={styles.glyph} aria-hidden="true">
               {signGlyph + "︎"}
@@ -176,7 +195,7 @@ export default function MazalPanel({
             {summary.monthLabel}
           </dd>
 
-          <dt>Day planet</dt>
+          <dt>{t("Day planet")}</dt>
           <dd>
             <span className={styles.glyph} aria-hidden="true">
               {PLANET_GLYPH_CHARS[summary.dayPlanet] + "︎"}
@@ -184,7 +203,7 @@ export default function MazalPanel({
             {summary.dayPlanetLabel}
           </dd>
 
-          <dt>Hour planet</dt>
+          <dt>{t("Hour planet")}</dt>
           <dd>
             {summary.hourPlanet !== null && summary.hourLabel !== null ? (
               <>
@@ -195,12 +214,12 @@ export default function MazalPanel({
               </>
             ) : (
               <span className={styles.muted}>
-                not computed — see the notes below
+                {t("not computed — see the notes below")}
               </span>
             )}
           </dd>
 
-          <dt>Sefer Yetzirah</dt>
+          <dt>{t("Sefer Yetzirah")}</dt>
           <dd>
             <span className={styles.hebrewDate} lang="he" aria-hidden="true">
               {mazal.seferYetzirah.letter}
@@ -208,22 +227,22 @@ export default function MazalPanel({
             {summary.seferLabel}
           </dd>
 
-          <dt>Date number</dt>
+          <dt>{t("Date number")}</dt>
           <dd>
             {summary.dateGematria.value}
             {summary.dateGematria.isMaster && (
-              <span className={styles.masterBadge}>master number</span>
+              <span className={styles.masterBadge}>{t("master number")}</span>
             )}
           </dd>
         </dl>
       </section>
 
       {summary.chips.length > 0 && (
-        <div className={styles.chipRow} aria-label="Uncertainty notes">
+        <div className={styles.chipRow} aria-label={t("Uncertainty notes")}>
           {summary.chips.map((u) => (
             // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- focusable on purpose: keyboard users need focus to reach the title tooltip
-            <span key={u.field} className={styles.chip} title={u.reason} tabIndex={0}>
-              {u.field.replace(/_/g, " ")}
+            <span key={u.field} className={styles.chip} title={t(u.reason)} tabIndex={0}>
+              {t(u.field.replace(/_/g, " "))}
             </span>
           ))}
         </div>
@@ -232,8 +251,13 @@ export default function MazalPanel({
       {reading.stale && (
         <p className={styles.notice}>
           {reading.snapshotContentVersion === "0"
-            ? "This snapshot predates the Hebrew content library; the sections below use the current library."
-            : `This snapshot was computed under content library v${reading.snapshotContentVersion}; the sections below use the current library (v${reading.contentVersion}).`}
+            ? t(
+                "This snapshot predates the Hebrew content library; the sections below use the current library.",
+              )
+            : t(
+                "This snapshot was computed under content library v{then}; the sections below use the current library (v{now}).",
+                { then: reading.snapshotContentVersion, now: reading.contentVersion },
+              )}
         </p>
       )}
 
@@ -254,12 +278,13 @@ export default function MazalPanel({
       ))}
 
       {hebrew.llmReading ? (
-        <section className={styles.hebrewSection} aria-label="AI synthesis">
-          <h3 className={styles.hebrewTitle}>AI synthesis</h3>
+        <section className={styles.hebrewSection} aria-label={t("AI synthesis")}>
+          <h3 className={styles.hebrewTitle}>{t("AI synthesis")}</h3>
           <p className={styles.hebrewSource}>
-            Generated once by {hebrew.llmReading.modelName ?? "a local model"}{" "}
-            on {dateOnly(hebrew.llmReading.createdAt)} — stored with this
-            snapshot.
+            {t("Generated once by {model} on {date} — stored with this snapshot.", {
+              model: hebrew.llmReading.modelName ?? t("a local model"),
+              date: dateOnly(hebrew.llmReading.createdAt),
+            })}
           </p>
           {/* Stored readings are never regenerated: ones from before the
               English-prompt switch are Hebrew text stored as "en", so the
@@ -283,11 +308,11 @@ export default function MazalPanel({
           {streamText !== null && (
             <section
               className={styles.hebrewSection}
-              aria-label="AI synthesis (generating)"
+              aria-label={t("AI synthesis (generating)")}
             >
-              <h3 className={styles.hebrewTitle}>AI synthesis</h3>
+              <h3 className={styles.hebrewTitle}>{t("AI synthesis")}</h3>
               <p className={styles.hebrewSource}>
-                {busy ? "Generating…" : "Finishing up…"}
+                {busy ? t("Generating…") : t("Finishing up…")}
               </p>
               <div
                 className={styles.hebrewBody}
@@ -301,12 +326,12 @@ export default function MazalPanel({
           {llmEnabled && (
             <div className={styles.actionRow}>
               <button onClick={generate} disabled={busy}>
-                {busy ? "Generating…" : "Generate AI reading"}
+                {busy ? t("Generating…") : t("Generate AI reading")}
               </button>
               <span className={styles.muted}>
                 {" "}
-                {uiLang === "he" ? "Written in Hebrew." : "Written in English."} Runs once for this chart version and is
-                stored permanently.
+                {uiLang === "he" ? t("Written in Hebrew.") : t("Written in English.")}{" "}
+                {t("Runs once for this chart version and is stored permanently.")}
               </span>
               {genError && <p className={styles.error}>{genError}</p>}
             </div>

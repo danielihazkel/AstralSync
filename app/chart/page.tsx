@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
-import MomentChart from "@/components/moment/MomentChart";
+import MomentChart, { MomentChartTitle } from "@/components/moment/MomentChart";
 
 export const metadata: Metadata = {
   title: "Chart of the moment",
@@ -16,7 +16,7 @@ export const metadata: Metadata = {
 export default function ChartPage() {
   return (
     <main>
-      <h1>Chart of the moment</h1>
+      <MomentChartTitle />
       <Suspense>
         <MomentChart />
       </Suspense>

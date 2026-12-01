@@ -13,7 +13,7 @@ import {
   type Sign,
 } from "@astralsync/astro-core";
 import type { LifeEventCategory, LifeEventPrecision } from "./lifeEventMeta";
-import { resolveBirthMoment } from "./tz";
+import { resolveBirthMoment } from "@/lib/tz";
 
 /**
  * Birth-time sensitivity and rectification.

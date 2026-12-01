@@ -4,6 +4,7 @@ import CitySearch from "@/components/onboarding/CitySearch";
 import type { CityOption } from "@/components/onboarding/types";
 import { saveHomeLocation } from "@/lib/homeLocation";
 import type { HomeLocation } from "@/lib/today";
+import { useT } from "@/components/i18n/useT";
 
 /**
  * The shared "pick a home location" flow: city search with home-flavored
@@ -21,6 +22,7 @@ export default function HomeLocationPicker({
   onCancel: () => void;
   cancelClassName?: string;
 }) {
+  const t = useT();
   function pickCity(city: CityOption) {
     const loc: HomeLocation = {
       label: city.label,
@@ -37,11 +39,11 @@ export default function HomeLocationPicker({
       <CitySearch
         selected={null}
         onSelect={pickCity}
-        searchLabel="Search home city"
-        manualLabel="Can’t find your city? Enter coordinates"
+        searchLabel={t("Search home city")}
+        manualLabel={t("Can’t find your city? Enter coordinates")}
       />
       <button type="button" className={cancelClassName} onClick={onCancel}>
-        Cancel
+        {t("Cancel")}
       </button>
     </div>
   );

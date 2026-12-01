@@ -14,6 +14,9 @@ import HomeLocationPicker from "@/components/settings/HomeLocationPicker";
 import { buildIcs } from "@/lib/ics";
 import { downloadIcs } from "@/components/downloadIcs";
 import { electionalDayIcsEvents } from "./calendarIcsEvents";
+import { timeOf } from "./calendarFormat";
+import { useT } from "@/components/i18n/useT";
+import type { TFunction } from "@/lib/i18n/translate";
 import styles from "./calendar.module.css";
 
 /** Local copy of the intent list (lib/electional's INTENT_LABELS is a value
@@ -75,13 +78,15 @@ function todayStr(): string {
   return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
 }
 
-function timeRange(w: ScoredWindow): string {
-  const fmt = (iso: string) =>
-    new Date(iso).toLocaleTimeString([], {
-      hour: "2-digit",
-      minute: "2-digit",
-    });
-  return `${fmt(w.startUtc)}–${fmt(w.endUtc)}`;
+function timeRange(w: ScoredWindow, t: TFunction): string {
+  return `${timeOf(w.startUtc, t.lang)}–${timeOf(w.endUtc, t.lang)}`;
+}
+
+/** A window's verdict word ("good" / "mixed" / "avoid"), translated. */
+export function verdictLabel(t: TFunction, v: ScoredWindow["verdict"]): string {
+  if (v === "good") return t("good");
+  if (v === "mixed") return t("mixed");
+  return t("avoid");
 }
 
 const VERDICT_CLASS: Record<ScoredWindow["verdict"], string> = {
@@ -97,6 +102,7 @@ const VERDICT_CLASS: Record<ScoredWindow["verdict"], string> = {
  * factors — nothing is a black box.
  */
 export default function DayPicker() {
+  const t = useT();
   const [dateStr, setDateStr] = useState(todayStr());
   const [intent, setIntent] = useState<Intent | "">("");
   const [location, setLocation] = useState<HomeLocation | null>(null);
@@ -158,7 +164,7 @@ export default function DayPicker() {
     <div className={styles.panel}>
       <div className={styles.locationRow}>
         <label>
-          Day{" "}
+          {t("Day")}{" "}
           <input
             type="date"
             value={dateStr}
@@ -166,22 +172,22 @@ export default function DayPicker() {
           />
         </label>
         <label>
-          Intent{" "}
+          {t("Intent")}{" "}
           <select
             value={intent}
             onChange={(e) => setIntent(e.target.value as Intent | "")}
           >
-            <option value="">Any</option>
+            <option value="">{t("Any")}</option>
             {INTENT_OPTIONS.map((o) => (
               <option key={o.value} value={o.value}>
-                {o.label}
+                {t(o.label)}
               </option>
             ))}
           </select>
         </label>
         {profiles.length > 0 && (
           <label>
-            For{" "}
+            {t("For")}{" "}
             <select
               value={profileId}
               onChange={(e) =>
@@ -190,7 +196,7 @@ export default function DayPicker() {
                 )
               }
             >
-              <option value="">Anyone (mundane)</option>
+              <option value="">{t("Anyone (mundane)")}</option>
               {profiles.map((p) => (
                 <option key={p.id} value={p.id}>
                   {p.displayName}
@@ -201,13 +207,13 @@ export default function DayPicker() {
         )}
         {location ? (
           <span className={styles.muted}>
-            Hours for {location.label}{" "}
-            <button onClick={() => setPicking(true)}>Change</button>
+            {t("Hours for {place}", { place: location.label })}{" "}
+            <button onClick={() => setPicking(true)}>{t("Change")}</button>
           </span>
         ) : (
           <span className={styles.muted}>
-            No home location — scoring the whole day.{" "}
-            <button onClick={() => setPicking(true)}>Set location</button>
+            {t("No home location — scoring the whole day.")}{" "}
+            <button onClick={() => setPicking(true)}>{t("Set location")}</button>
           </span>
         )}
       </div>
@@ -223,13 +229,15 @@ export default function DayPicker() {
       )}
 
       {result === null ? (
-        <p className={styles.muted}>Scoring the day…</p>
+        <p className={styles.muted}>{t("Scoring the day…")}</p>
       ) : (
         <>
           <p>
-            Moon in {SIGN_NAMES[result.moonSign]} ·{" "}
-            {CLASSICAL_PLANET_LABELS[result.dayRuler]} rules the day
-            {result.mercuryRetrograde && " · Mercury retrograde"}{" "}
+            {t("Moon in {sign}", { sign: t(SIGN_NAMES[result.moonSign]) })} ·{" "}
+            {t("{planet} rules the day", {
+              planet: t(CLASSICAL_PLANET_LABELS[result.dayRuler]),
+            })}
+            {result.mercuryRetrograde && ` · ${t("Mercury retrograde")}`}{" "}
             <button
               onClick={() => {
                 const label =
@@ -242,7 +250,7 @@ export default function DayPicker() {
                 );
               }}
             >
-              Export .ics
+              {t("Export .ics")}
             </button>
           </p>
           <ul className={styles.windowList}>
@@ -252,15 +260,21 @@ export default function DayPicker() {
                 className={`${styles.window} ${VERDICT_CLASS[w.verdict]}`}
               >
                 <span>
-                  <strong>{timeRange(w)}</strong>
+                  <strong>{timeRange(w, t)}</strong>
                   {w.hourRuler && (
                     <>
                       {" "}
-                      · {CLASSICAL_PLANET_LABELS[w.hourRuler]} hour
-                      {w.isDay === false && " (night)"}
+                      ·{" "}
+                      {w.isDay === false
+                        ? t("{planet} hour (night)", {
+                            planet: t(CLASSICAL_PLANET_LABELS[w.hourRuler]),
+                          })
+                        : t("{planet} hour", {
+                            planet: t(CLASSICAL_PLANET_LABELS[w.hourRuler]),
+                          })}
                     </>
                   )}{" "}
-                  · {w.verdict}
+                  · {verdictLabel(t, w.verdict)}
                 </span>
                 {w.factors.length > 0 && (
                   <ul className={styles.factorList}>
@@ -277,12 +291,12 @@ export default function DayPicker() {
             ))}
           </ul>
           <p className={styles.muted}>
-            Rule-based, not a prediction: void-of-course Moon marks a window
-            “avoid”; the Moon’s applying aspect, the planetary hour and day
-            ruler for your intent, and Mercury retrograde do the rest. Moon
-            sign is shown but never scored.
+            {t(
+              "Rule-based, not a prediction: void-of-course Moon marks a window “avoid”; the Moon’s applying aspect, the planetary hour and day ruler for your intent, and Mercury retrograde do the rest.",
+            )}{" "}
+            {t("Moon sign is shown but never scored.")}
             {profileId !== "" &&
-              " With a chart selected, factors marked “your natal” add that person's transits: benefics supporting or malefics afflicting the natal Sun and Moon, and the Moon perfecting a contact to them inside a window."}
+              ` ${t("With a chart selected, factors marked “your natal” add that person's transits: benefics supporting or malefics afflicting the natal Sun and Moon, and the Moon perfecting a contact to them inside a window.")}`}
           </p>
         </>
       )}

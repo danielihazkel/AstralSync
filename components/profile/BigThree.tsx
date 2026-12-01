@@ -1,4 +1,7 @@
+"use client";
+
 import type { WheelChart } from "@/lib/view-types";
+import { useT } from "@/components/i18n/useT";
 import { SIGN_NAMES } from "@/components/format";
 import { SIGN_GLYPH_CHARS } from "@/components/chart/glyphs";
 import UncertaintyBadge from "@/components/chart/UncertaintyBadge";
@@ -7,6 +10,7 @@ import styles from "./profile.module.css";
 /** Sun, Moon, Rising — prominently, with Rising gracefully omitted on solar
  *  charts and uncertainty badges when the birth time is approximate. */
 export default function BigThree({ chart }: { chart: WheelChart }) {
+  const t = useT();
   const { sun, moon, ascendant } = chart.bigThree;
   const moonUncertainty = chart.uncertainties.find(
     (u) => u.field === "moon_sign",
@@ -16,36 +20,36 @@ export default function BigThree({ chart }: { chart: WheelChart }) {
   );
 
   return (
-    <section className={styles.bigThree} aria-label="Big Three">
+    <section className={styles.bigThree} aria-label={t("Big Three")}>
       <div className={styles.bigThreeCard}>
-        <span className={styles.bigThreeLabel}>Sun</span>
+        <span className={styles.bigThreeLabel}>{t("Sun")}</span>
         <span className={styles.bigThreeSign}>
           <span className={styles.bigThreeGlyph} aria-hidden="true">
             {SIGN_GLYPH_CHARS[sun]}
           </span>
-          {SIGN_NAMES[sun]}
+          {t(SIGN_NAMES[sun])}
         </span>
       </div>
       <div className={styles.bigThreeCard}>
-        <span className={styles.bigThreeLabel}>Moon</span>
+        <span className={styles.bigThreeLabel}>{t("Moon")}</span>
         <span className={styles.bigThreeSign}>
           <span className={styles.bigThreeGlyph} aria-hidden="true">
             {SIGN_GLYPH_CHARS[moon]}
           </span>
-          {SIGN_NAMES[moon]}
+          {t(SIGN_NAMES[moon])}
           {moonUncertainty && (
             <UncertaintyBadge reason={moonUncertainty.reason} />
           )}
         </span>
       </div>
       <div className={styles.bigThreeCard}>
-        <span className={styles.bigThreeLabel}>Rising</span>
+        <span className={styles.bigThreeLabel}>{t("Rising")}</span>
         {ascendant ? (
           <span className={styles.bigThreeSign}>
             <span className={styles.bigThreeGlyph} aria-hidden="true">
               {SIGN_GLYPH_CHARS[ascendant]}
             </span>
-            {SIGN_NAMES[ascendant]}
+            {t(SIGN_NAMES[ascendant])}
             {ascUncertainty && (
               <UncertaintyBadge reason={ascUncertainty.reason} />
             )}
@@ -54,7 +58,7 @@ export default function BigThree({ chart }: { chart: WheelChart }) {
           <span className={styles.bigThreeSign}>
             —{" "}
             <span className={styles.bigThreeNote}>
-              needs a birth time
+              {t("needs a birth time")}
             </span>
           </span>
         )}

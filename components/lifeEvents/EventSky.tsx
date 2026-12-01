@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import type { CrossAspect, Placement } from "@astralsync/astro-core";
 import Link from "next/link";
 import { localNoonIso, momentHref, skyHref } from "@/components/atDate";
-import { PLANET_NAMES, POINT_NAMES, SIGN_NAMES } from "@/components/format";
+import { PLANET_NAMES, POINT_NAMES, SIGN_NAMES, ordinalHouse } from "@/components/format";
 import Markdown from "@/components/Markdown";
 import {
   TransitAspectList,
@@ -14,13 +14,14 @@ import {
 import {
   filterAspectsForPrecision,
   filterPlacementsForPrecision,
-  precisionCaveat,
   timeLordLines,
   type EventCyclesInput,
   type TimeLordLine,
 } from "@/lib/eventSky";
 import { eventNumerology } from "@/lib/eventNumerology";
 import type { LifeEventPrecision } from "@/lib/lifeEventMeta";
+import { useT } from "@/components/i18n/useT";
+import type { TFunction } from "@/lib/i18n/translate";
 import styles from "./lifeEvents.module.css";
 
 /**
@@ -48,20 +49,28 @@ type State =
   | { kind: "offline" }
   | { kind: "error" };
 
-const ORDINAL = [
-  "1st", "2nd", "3rd", "4th", "5th", "6th",
-  "7th", "8th", "9th", "10th", "11th", "12th",
-];
-
 /** Firdaria lords include the nodes, which live in POINT_NAMES. */
-function lordName(lord: string): string {
-  return lord === "north_node" || lord === "south_node"
-    ? POINT_NAMES[lord]
-    : (PLANET_NAMES[lord as keyof typeof PLANET_NAMES] ?? lord);
+function lordName(t: TFunction, lord: string): string {
+  if (lord === "north_node" || lord === "south_node") return t(POINT_NAMES[lord]);
+  const name = PLANET_NAMES[lord as keyof typeof PLANET_NAMES];
+  return name ? t(name) : lord;
 }
 
-function signName(sign: string): string {
-  return SIGN_NAMES[sign as keyof typeof SIGN_NAMES] ?? sign;
+function signName(t: TFunction, sign: string): string {
+  const name = SIGN_NAMES[sign as keyof typeof SIGN_NAMES];
+  return name ? t(name) : sign;
+}
+
+/** Why the sky is thinned for an event dated only to a month or year. */
+function precisionCaveat(t: TFunction, precision: LifeEventPrecision): string | null {
+  if (precision === "day") return null;
+  return precision === "month"
+    ? t(
+        "Dated to the month, so the sky here is the month's starting day. The Moon, Sun, Mercury, Venus and Mars move too far in a month for their positions to mean anything — they are hidden. The slower planets and the time-lords below barely move, so they still hold.",
+      )
+    : t(
+        "Dated to the year, so the sky here is the year's starting day. The Moon, Sun, Mercury, Venus and Mars move too far in a year for their positions to mean anything — they are hidden. The slower planets and the time-lords below barely move, so they still hold.",
+      );
 }
 
 /** The section's authored prose, folded — the event block is already an
@@ -83,15 +92,19 @@ function TimeLordRow({
   line: TimeLordLine;
   prose: EventCyclesInput["prose"];
 }) {
+  const t = useT();
   switch (line.kind) {
     case "profection":
       return (
         <div className={styles.lordRow}>
-          <dt>Annual profection</dt>
+          <dt>{t("Annual profection")}</dt>
           <dd>
-            {ORDINAL[line.house - 1]} house in {signName(line.sign)} —{" "}
-            {lordName(line.lord)} lord of the year
-            <span className={styles.muted}> · age {line.age}</span>
+            {t("{house} house in {sign} — {lord} lord of the year", {
+              house: ordinalHouse(line.house, t.lang),
+              sign: signName(t, line.sign),
+              lord: lordName(t, line.lord),
+            })}
+            <span className={styles.muted}> · {t("age {age}", { age: line.age })}</span>
             <LordProse entry={prose?.profection} />
           </dd>
         </div>
@@ -99,12 +112,12 @@ function TimeLordRow({
     case "firdaria":
       return (
         <div className={styles.lordRow}>
-          <dt>Firdaria</dt>
+          <dt>{t("Firdaria")}</dt>
           <dd>
-            {lordName(line.major)}
-            {line.sub ? ` / ${lordName(line.sub)}` : ""}
+            {lordName(t, line.major)}
+            {line.sub ? ` / ${lordName(t, line.sub)}` : ""}
             {line.secondCycle && (
-              <span className={styles.muted}> · second cycle</span>
+              <span className={styles.muted}> · {t("second cycle")}</span>
             )}
             <LordProse entry={prose?.firdaria} />
           </dd>
@@ -112,15 +125,19 @@ function TimeLordRow({
       );
     case "releasing": {
       const marks = [
-        line.peak ? "peak period" : null,
-        line.loosedBond ? "loosed the bond" : null,
+        line.peak ? t("peak period") : null,
+        line.loosedBond ? t("loosed the bond") : null,
       ].filter(Boolean);
       return (
         <div className={styles.lordRow}>
-          <dt>Releasing from {line.lot === "fortune" ? "Fortune" : "Spirit"}</dt>
+          <dt>
+            {line.lot === "fortune"
+              ? t("Releasing from Fortune")
+              : t("Releasing from Spirit")}
+          </dt>
           <dd>
-            {signName(line.sign)} ({lordName(line.lord)})
-            {line.subSign ? ` → ${signName(line.subSign)}` : ""}
+            {signName(t, line.sign)} ({lordName(t, line.lord)})
+            {line.subSign ? ` → ${signName(t, line.subSign)}` : ""}
             {marks.length > 0 && (
               <span className={styles.muted}> · {marks.join(", ")}</span>
             )}
@@ -131,9 +148,9 @@ function TimeLordRow({
     case "progressed-sun":
       return (
         <div className={styles.lordRow}>
-          <dt>Progressed Sun</dt>
+          <dt>{t("Progressed Sun")}</dt>
           <dd>
-            {signName(line.sign)}
+            {signName(t, line.sign)}
             <LordProse entry={prose?.progressedSun} />
           </dd>
         </div>
@@ -154,6 +171,7 @@ export default function EventSky({
   eventDate: string;
   precision: LifeEventPrecision;
 }) {
+  const t = useT();
   const [state, setState] = useState<State>({ kind: "loading" });
 
   useEffect(() => {
@@ -191,25 +209,25 @@ export default function EventSky({
   }, [profileId, eventDate]);
 
   if (state.kind === "loading") {
-    return <p className={styles.muted}>Casting the sky for that day…</p>;
+    return <p className={styles.muted}>{t("Casting the sky for that day…")}</p>;
   }
   if (state.kind === "offline") {
     return (
       <p className={styles.muted}>
-        The sky for a past date is computed fresh and needs a connection.
+        {t("The sky for a past date is computed fresh and needs a connection.")}
       </p>
     );
   }
   if (state.kind === "error") {
     return (
       <p className={styles.muted}>
-        Could not compute the sky for that date.
+        {t("Could not compute the sky for that date.")}
       </p>
     );
   }
 
   const { sky, cycles } = state;
-  const caveat = precisionCaveat(precision);
+  const caveat = precisionCaveat(t, precision);
   const placements = filterPlacementsForPrecision(sky.placements, precision);
   const aspects = filterAspectsForPrecision(sky.crossAspects, precision);
   const lords = timeLordLines(cycles);
@@ -220,43 +238,48 @@ export default function EventSky({
     <div className={styles.eventSky}>
       {caveat && <p className={styles.muted}>{caveat}</p>}
       <p className={styles.muted}>
-        Open this day in{" "}
-        <Link href={momentHref(profileId, "transits", eventDate)}>Transits</Link>{" "}
-        or <Link href={momentHref(profileId, "cycles", eventDate)}>Cycles</Link>
+        {t("Open this day in")}{" "}
+        <Link href={momentHref(profileId, "transits", eventDate)}>{t("Transits")}</Link>{" "}
+        {t("or")}{" "}
+        <Link href={momentHref(profileId, "cycles", eventDate)}>{t("Cycles")}</Link>
         {precision === "day" && (
           <>
             {" "}
-            — or <Link href={skyHref(eventDate)}>cast the day&rsquo;s full chart</Link>
+            — {t("or")}{" "}
+            <Link href={skyHref(eventDate)}>{t("cast the day’s full chart")}</Link>
           </>
         )}
       </p>
 
-      <section aria-label="Time lords at this event">
-        <h4 className={styles.skyHeading}>Who was in charge</h4>
+      <section aria-label={t("Time lords at this event")}>
+        <h4 className={styles.skyHeading}>{t("Who was in charge")}</h4>
         <dl className={styles.lordList}>
           {lords.map((line, i) => (
             <TimeLordRow key={`${line.kind}-${i}`} line={line} prose={cycles.prose} />
           ))}
           <div className={styles.lordRow}>
-            <dt>Personal year</dt>
+            <dt>{t("Personal year")}</dt>
             <dd>{numerology.personalYear.value}</dd>
           </div>
           <div className={styles.lordRow}>
-            <dt>Pinnacle</dt>
+            <dt>{t("Pinnacle")}</dt>
             <dd>
               {numerology.pinnacle ? (
                 <>
-                  {numerology.pinnacle.number.value}, challenge{" "}
-                  {numerology.pinnacle.challenge}
+                  {t("{pinnacle}, challenge {challenge}", {
+                    pinnacle: numerology.pinnacle.number.value,
+                    challenge: numerology.pinnacle.challenge,
+                  })}
                   <span className={styles.muted}>
                     {" "}
-                    · chapter {numerology.pinnacle.index} of 4
+                    · {t("chapter {index} of 4", { index: numerology.pinnacle.index })}
                   </span>
                 </>
               ) : (
                 <span className={styles.muted}>
-                  a pinnacle changes within this {precision} — add the day to
-                  know which
+                  {precision === "year"
+                    ? t("a pinnacle changes within this year — add the day to know which")
+                    : t("a pinnacle changes within this month — add the day to know which")}
                 </span>
               )}
             </dd>
@@ -264,8 +287,8 @@ export default function EventSky({
         </dl>
       </section>
 
-      <section aria-label="Transits at this event">
-        <h4 className={styles.skyHeading}>Transits to the natal chart</h4>
+      <section aria-label={t("Transits at this event")}>
+        <h4 className={styles.skyHeading}>{t("Transits to the natal chart")}</h4>
         <TransitAspectList
           aspects={aspects}
           prose={sky.prose}
@@ -273,19 +296,19 @@ export default function EventSky({
           moonReason=""
           emptyText={
             precision === "day"
-              ? "Nothing within orb that day."
-              : "No slow-planet contacts within orb."
+              ? t("Nothing within orb that day.")
+              : t("No slow-planet contacts within orb.")
           }
         />
       </section>
 
-      <section aria-label="Positions at this event">
-        <h4 className={styles.skyHeading}>Where the planets were</h4>
+      <section aria-label={t("Positions at this event")}>
+        <h4 className={styles.skyHeading}>{t("Where the planets were")}</h4>
         <TransitPositionsTable
           placements={placements}
           showHouses={showHouses}
-          positionHeader="Position"
-          houseHeader="Natal house"
+          positionHeader={t("Position")}
+          houseHeader={t("Natal house")}
         />
       </section>
     </div>

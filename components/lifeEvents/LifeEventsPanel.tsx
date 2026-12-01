@@ -45,6 +45,9 @@ import {
 } from "@/lib/drafts";
 import styles from "./lifeEvents.module.css";
 import { useRefreshView } from "@/components/view/useView";
+import { useT } from "@/components/i18n/useT";
+import { formatCivilDate, formatDate } from "@/lib/i18n/format";
+import type { TFunction } from "@/lib/i18n/translate";
 
 /** Serialized over JSON: Date fields arrive as strings. */
 type EventJson = Omit<LifeEventView, "createdAt" | "updatedAt"> & {
@@ -58,17 +61,13 @@ type EventsState =
   | { kind: "offline" }
   | { kind: "error" };
 
-const PRECISION_LABEL: Record<LifeEventPrecision, string> = {
-  day: "Exact date",
-  month: "Month & year",
-  year: "Year only",
-};
+function precisionLabel(t: TFunction, p: LifeEventPrecision): string {
+  if (p === "day") return t("Exact date");
+  if (p === "month") return t("Month & year");
+  return t("Year only");
+}
 
 const EMPTY_INPUTS: EventDateInputs = { day: "", month: "", year: "" };
-
-function dateOnly(value: Date | string): string {
-  return new Date(value).toISOString().slice(0, 10);
-}
 
 /** The precision-appropriate native date input (no picker library). */
 function DateInput({
@@ -80,6 +79,7 @@ function DateInput({
   inputs: EventDateInputs;
   onChange: (v: EventDateInputs) => void;
 }) {
+  const t = useT();
   if (precision === "day") {
     return (
       <input
@@ -87,7 +87,7 @@ function DateInput({
         value={inputs.day}
         min={MIN_EVENT_DATE}
         max={MAX_EVENT_DATE}
-        aria-label="Event date"
+        aria-label={t("Event date")}
         onChange={(e) => onChange({ ...inputs, day: e.target.value })}
       />
     );
@@ -99,7 +99,7 @@ function DateInput({
         value={inputs.month}
         min="1700-01"
         max="2199-12"
-        aria-label="Event month"
+        aria-label={t("Event month")}
         onChange={(e) => onChange({ ...inputs, month: e.target.value })}
       />
     );
@@ -112,8 +112,8 @@ function DateInput({
       min={MIN_EVENT_YEAR}
       max={MAX_EVENT_YEAR}
       inputMode="numeric"
-      placeholder="Year"
-      aria-label="Event year"
+      placeholder={t("Year")}
+      aria-label={t("Event year")}
       onChange={(e) => onChange({ ...inputs, year: e.target.value })}
     />
   );
@@ -147,6 +147,7 @@ export default function LifeEventsPanel({
   /** Releasing + firdaria bands; null on a solar chart. */
   arcPeriods?: LifeArcPeriods | null;
 }) {
+  const t = useT();
   const refreshView = useRefreshView();
   const [events, setEvents] = useState<EventsState>({ kind: "loading" });
   // The add form's draft, kept per profile across tab switches and reloads;
@@ -265,7 +266,7 @@ export default function LifeEventsPanel({
       });
       if (res.status === 409) {
         setFormError(
-          "This profile has reached the life-event limit — delete an old event first.",
+          t("This profile has reached the life-event limit — delete an old event first."),
         );
         return;
       }
@@ -274,7 +275,7 @@ export default function LifeEventsPanel({
         setComposer((c) => ({ ...c, title: "", date: EMPTY_INPUTS, notes: "" }));
         await loadEvents();
       } else {
-        setFormError("Could not save the event.");
+        setFormError(t("Could not save the event."));
       }
     } catch {
       // Leave the draft intact; the list keeps its current state.
@@ -313,19 +314,23 @@ export default function LifeEventsPanel({
     reset();
     setGenError(
       result.status === 502 || result.errorCode === "llm_unavailable"
-        ? "The language model isn't reachable right now. Your events are saved — try again once it's running."
-        : `Could not generate the Life Story${result.status ? ` (HTTP ${result.status})` : ""}.`,
+        ? t(
+            "The language model isn't reachable right now. Your events are saved — try again once it's running.",
+          )
+        : result.status
+          ? t("Could not generate the Life Story (HTTP {status}).", { status: result.status })
+          : t("Could not generate the Life Story."),
     );
   }
 
   return (
     <div className={styles.panel}>
-      <section aria-label="Major life events">
-        <h3 className={styles.sectionTitle}>Major life events</h3>
+      <section aria-label={t("Major life events")}>
+        <h3 className={styles.sectionTitle}>{t("Major life events")}</h3>
         <p className={styles.muted}>
-          Record the big milestones — marriages, births, moves, career turns.
-          The Life Story reading below weaves them together with your chart
-          and numerology.
+          {t(
+            "Record the big milestones — marriages, births, moves, career turns. The Life Story reading below weaves them together with your chart and numerology.",
+          )}
         </p>
 
         <div className={styles.addForm}>
@@ -335,21 +340,21 @@ export default function LifeEventsPanel({
             className={styles.titleInput}
             value={title}
             maxLength={MAX_LIFE_EVENT_TITLE}
-            placeholder="What happened? (e.g. Moved abroad)"
-            aria-label="Event title"
+            placeholder={t("What happened? (e.g. Moved abroad)")}
+            aria-label={t("Event title")}
             onChange={(e) => setTitle(e.target.value)}
           />
           <div className={styles.formRow}>
             <select
               value={precision}
-              aria-label="Date precision"
+              aria-label={t("Date precision")}
               onChange={(e) =>
                 setPrecision(e.target.value as LifeEventPrecision)
               }
             >
               {LIFE_EVENT_PRECISIONS.map((p) => (
                 <option key={p} value={p}>
-                  {PRECISION_LABEL[p]}
+                  {precisionLabel(t, p)}
                 </option>
               ))}
             </select>
@@ -360,14 +365,14 @@ export default function LifeEventsPanel({
             />
             <select
               value={category}
-              aria-label="Category"
+              aria-label={t("Category")}
               onChange={(e) =>
                 setCategory(e.target.value as LifeEventCategory)
               }
             >
               {LIFE_EVENT_CATEGORIES.map((c) => (
                 <option key={c} value={c}>
-                  {LIFE_EVENT_CATEGORY_LABELS[c]}
+                  {t(LIFE_EVENT_CATEGORY_LABELS[c])}
                 </option>
               ))}
             </select>
@@ -377,36 +382,38 @@ export default function LifeEventsPanel({
             rows={2}
             maxLength={MAX_LIFE_EVENT_NOTES}
             value={notes}
-            placeholder="Notes (optional) — what it meant, how it felt…"
-            aria-label="Notes"
+            placeholder={t("Notes (optional) — what it meant, how it felt…")}
+            aria-label={t("Event notes")}
             onChange={(e) => setNotes(e.target.value)}
           />
           <button onClick={() => void addEvent()} disabled={!canAdd}>
-            {saving ? "Saving…" : "Add event"}
+            {saving ? t("Saving…") : t("Add event")}
           </button>
           {formError && <p className={styles.error}>{formError}</p>}
         </div>
 
         {events.kind === "loading" && (
-          <p className={styles.muted}>Loading events…</p>
+          <p className={styles.muted}>{t("Loading events…")}</p>
         )}
         {events.kind === "offline" && (
           <div className={styles.notice} role="status">
-            <p>Life events need a connection to load.</p>
-            <button onClick={() => void loadEvents()}>Retry</button>
+            <p>{t("Life events need a connection to load.")}</p>
+            <button onClick={() => void loadEvents()}>{t("Retry")}</button>
           </div>
         )}
         {events.kind === "error" && (
           <div className={styles.notice} role="status">
-            <p>Could not load life events.</p>
-            <button onClick={() => void loadEvents()}>Retry</button>
+            <p>{t("Could not load life events.")}</p>
+            <button onClick={() => void loadEvents()}>{t("Retry")}</button>
           </div>
         )}
         {events.kind === "data" &&
           (events.events.length === 0 ? (
             <EmptyState
-              title="No life events yet"
-              hint="Add the moments that shaped your story — then generate the Life Story reading below."
+              title={t("No life events yet")}
+              hint={t(
+                "Add the moments that shaped your story — then generate the Life Story reading below.",
+              )}
             />
           ) : (
             <>
@@ -424,7 +431,7 @@ export default function LifeEventsPanel({
               />
               <p className={styles.muted}>
                 <Link href={`/profile/birth-time?id=${profileId}`}>
-                  Test the birth time against these events →
+                  {t("Test the birth time against these events →")}
                 </Link>
               </p>
               <ul className={styles.entryList}>
@@ -441,21 +448,22 @@ export default function LifeEventsPanel({
               </ul>
               {hebrew !== null && hebrew.info.size > 0 && (
                 <p className={styles.muted}>
-                  Hebrew dates assume the event happened in daylight — after
-                  sunset it belongs to the next Hebrew day.{" "}
+                  {t(
+                    "Hebrew dates assume the event happened in daylight — after sunset it belongs to the next Hebrew day.",
+                  )}{" "}
                   <button
                     className={styles.linkButton}
                     onClick={() =>
                       downloadIcs(
                         buildIcs(
                           hebrew.mod.anniversaryIcsEvents(events.events, todayLocalDate()),
-                          { calName: "AstralSync — Hebrew anniversaries" },
+                          { calName: t("AstralSync — Hebrew anniversaries") },
                         ),
                         "astralsync-hebrew-anniversaries",
                       )
                     }
                   >
-                    Export the next ten years of Hebrew anniversaries (.ics)
+                    {t("Export the next ten years of Hebrew anniversaries (.ics)")}
                   </button>
                 </p>
               )}
@@ -463,19 +471,21 @@ export default function LifeEventsPanel({
           ))}
       </section>
 
-      <section aria-label="Life Story reading">
-        <h3 className={styles.sectionTitle}>Life Story</h3>
+      <section aria-label={t("Life Story reading")}>
+        <h3 className={styles.sectionTitle}>{t("Life Story")}</h3>
         {lifeStoryReading ? (
           <>
             <p className={styles.readingSource}>
-              Generated by {lifeStoryReading.modelName ?? "a local model"} on{" "}
-              {dateOnly(lifeStoryReading.createdAt)} — stored with this chart
-              version.
+              {t("Generated by {model} on {date} — stored with this chart version.", {
+                model: lifeStoryReading.modelName ?? t("a local model"),
+                date: formatDate(t.lang, lifeStoryReading.createdAt),
+              })}
             </p>
             {stale && (
               <p className={styles.staleNote}>
-                Events have changed since this story was generated — discard
-                it and generate again to include them.
+                {t(
+                  "Events have changed since this story was generated — discard it and generate again to include them.",
+                )}
               </p>
             )}
             <div className={styles.readingBody} {...textDirection(lifeStoryReading.lang)}>
@@ -490,9 +500,9 @@ export default function LifeEventsPanel({
         ) : (
           <>
             {streamText !== null && (
-              <div aria-label="Life Story (generating)">
+              <div aria-label={t("Life Story (generating)")}>
                 <p className={styles.readingSource}>
-                  {busy ? "Generating…" : "Finishing up…"}
+                  {busy ? t("Generating…") : t("Finishing up…")}
                 </p>
                 <div
                   className={styles.readingBody}
@@ -512,26 +522,26 @@ export default function LifeEventsPanel({
                       busy || events.kind !== "data" || eventCount === 0
                     }
                   >
-                    {busy ? "Generating…" : "Generate Life Story"}
+                    {busy ? t("Generating…") : t("Generate Life Story")}
                   </button>
                   {eventCount === 0 && (
                     <span className={styles.muted}>
-                      Record at least one life event first.
+                      {t("Record at least one life event first.")}
                     </span>
                   )}
                 </div>
                 <p className={styles.muted}>
-                  Like every personal reading, this shares your exact birth
-                  date, time and place with the language model — together
-                  with the events above. Discard and regenerate any time to
-                  fold in new events.
+                  {t(
+                    "Like every personal reading, this shares your exact birth date, time and place with the language model — together with the events above. Discard and regenerate any time to fold in new events.",
+                  )}
                 </p>
                 {genError && <p className={styles.error}>{genError}</p>}
               </div>
             ) : (
               <p className={styles.muted}>
-                The Life Story reading needs an AI provider (Settings → AI
-                interpretations) — your events are stored either way.
+                {t(
+                  "The Life Story reading needs an AI provider (Settings → AI interpretations) — your events are stored either way.",
+                )}
               </p>
             )}
           </>
@@ -555,6 +565,7 @@ function EventRow({
   hebrew: EventHebrewInfo | null;
   onChanged: () => Promise<void>;
 }) {
+  const t = useT();
   const [editing, setEditing] = useState(false);
   // Fetched on expand, never up front: a profile can hold 200 events, and
   // each open costs two live computations.
@@ -617,7 +628,7 @@ function EventRow({
       );
       if (res.ok) {
         announceUndo({
-          message: `“${event.title}” moved to the Trash.`,
+          message: t("“{title}” moved to the Trash.", { title: event.title }),
           restore: () => restoreFromTrash("event", event.id),
           onRestored: () => void onChanged(),
         });
@@ -636,7 +647,7 @@ function EventRow({
         <span className={styles.entryTitle}>
           <strong dir="auto">{event.title}</strong>{" "}
           <span className={styles.entryDate}>
-            {formatEventDate(event.eventDate, event.precision)}
+            {formatEventDate(event.eventDate, event.precision, t.lang)}
           </span>
           {hebrew && (
             <span className={styles.hebrewDate}>
@@ -646,14 +657,13 @@ function EventRow({
               {hebrew.next && (
                 <>
                   {" · "}
-                  {hebrew.kind === "yahrzeit" ? "yahrzeit" : "Hebrew anniversary"}{" "}
-                  {new Date(`${hebrew.next.date}T12:00:00Z`).toLocaleDateString(undefined, {
+                  {hebrew.kind === "yahrzeit" ? t("yahrzeit") : t("Hebrew anniversary")}{" "}
+                  {formatCivilDate(t.lang, hebrew.next.date, {
                     day: "numeric",
                     month: "short",
                     year: "numeric",
-                    timeZone: "UTC",
-                  })}
-                  {" "}(from the evening before)
+                  })}{" "}
+                  {t("(from the evening before)")}
                 </>
               )}
             </span>
@@ -666,7 +676,7 @@ function EventRow({
               aria-expanded={skyOpen}
               onClick={() => setSkyOpen((v) => !v)}
             >
-              {skyOpen ? "Hide the sky" : "The sky then"}
+              {skyOpen ? t("Hide the sky") : t("The sky then")}
             </button>
           )}
           {!editing && (
@@ -681,7 +691,7 @@ function EventRow({
                 setConfirmingDelete(false);
               }}
             >
-              Edit
+              {t("Edit")}
             </button>
           )}
           {confirmingDelete ? (
@@ -691,14 +701,14 @@ function EventRow({
                 onClick={() => void remove()}
                 disabled={busy}
               >
-                {busy ? "Deleting…" : "Confirm delete"}
+                {busy ? t("Deleting…") : t("Confirm delete")}
               </button>
               <button onClick={() => setConfirmingDelete(false)}>
-                Cancel
+                {t("Cancel")}
               </button>
             </>
           ) : (
-            <button onClick={() => setConfirmingDelete(true)}>Delete</button>
+            <button onClick={() => setConfirmingDelete(true)}>{t("Delete")}</button>
           )}
         </span>
       </div>
@@ -710,20 +720,20 @@ function EventRow({
             className={styles.titleInput}
             value={title}
             maxLength={MAX_LIFE_EVENT_TITLE}
-            aria-label="Edit title"
+            aria-label={t("Edit title")}
             onChange={(e) => setTitle(e.target.value)}
           />
           <div className={styles.formRow}>
             <select
               value={precision}
-              aria-label="Date precision"
+              aria-label={t("Date precision")}
               onChange={(e) =>
                 setPrecision(e.target.value as LifeEventPrecision)
               }
             >
               {LIFE_EVENT_PRECISIONS.map((p) => (
                 <option key={p} value={p}>
-                  {PRECISION_LABEL[p]}
+                  {precisionLabel(t, p)}
                 </option>
               ))}
             </select>
@@ -734,14 +744,14 @@ function EventRow({
             />
             <select
               value={category}
-              aria-label="Category"
+              aria-label={t("Category")}
               onChange={(e) =>
                 setCategory(e.target.value as LifeEventCategory)
               }
             >
               {LIFE_EVENT_CATEGORIES.map((c) => (
                 <option key={c} value={c}>
-                  {LIFE_EVENT_CATEGORY_LABELS[c]}
+                  {t(LIFE_EVENT_CATEGORY_LABELS[c])}
                 </option>
               ))}
             </select>
@@ -751,21 +761,21 @@ function EventRow({
             rows={2}
             maxLength={MAX_LIFE_EVENT_NOTES}
             value={notes}
-            placeholder="Notes (optional)"
-            aria-label="Edit notes"
+            placeholder={t("Notes (optional)")}
+            aria-label={t("Edit notes")}
             onChange={(e) => setNotes(e.target.value)}
           />
           <span className={styles.entryActions}>
             <button onClick={() => void save()} disabled={!canSave}>
-              {busy ? "Saving…" : "Save"}
+              {busy ? t("Saving…") : t("Save")}
             </button>
-            <button onClick={() => setEditing(false)}>Cancel</button>
+            <button onClick={() => setEditing(false)}>{t("Cancel")}</button>
           </span>
         </div>
       ) : (
         <>
           <span className={styles.chip}>
-            {LIFE_EVENT_CATEGORY_LABELS[event.category]}
+            {t(LIFE_EVENT_CATEGORY_LABELS[event.category])}
           </span>
           {event.notesMd && (
             <div className={styles.entryBody} dir="auto">

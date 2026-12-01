@@ -11,6 +11,8 @@ import {
   formatDegreeInSign,
 } from "@/components/format";
 import { useView } from "@/components/view/useView";
+import { useT } from "@/components/i18n/useT";
+import type { TFunction } from "@/lib/i18n/translate";
 import ViewShell from "@/components/view/ViewShell";
 import type { Hit, Point, SignSpan } from "@/lib/rectification";
 import { profileHref, profileSubpageHref } from "@/lib/routes";
@@ -22,22 +24,26 @@ function hhmm(minutes: number): string {
   return `${String(Math.floor(minutes / 60)).padStart(2, "0")}:${String(minutes % 60).padStart(2, "0")}`;
 }
 
-function pointName(p: Point): string {
-  if (p === "ascendant") return "Ascendant";
+function pointName(p: Point, t: TFunction): string {
+  if (p === "ascendant") return t("Ascendant");
   if (p === "mc") return "MC";
-  return PLANET_NAMES[p];
+  return t(PLANET_NAMES[p]);
 }
 
-function hitText(h: Hit): string {
-  const aspect = ASPECT_NAMES[h.aspect].toLowerCase();
-  const orb = `${h.orb.toFixed(2)}°`;
+function hitText(h: Hit, t: TFunction): string {
+  const vars = {
+    mover: pointName(h.mover, t),
+    aspect: t(ASPECT_NAMES[h.aspect]).toLowerCase(),
+    target: pointName(h.target, t),
+    orb: `${h.orb.toFixed(2)}°`,
+  };
   switch (h.technique) {
     case "solar_arc":
-      return `Solar-arc ${pointName(h.mover)} ${aspect} natal ${pointName(h.target)} (${orb})`;
+      return t("Solar-arc {mover} {aspect} natal {target} ({orb})", vars);
     case "progressed":
-      return `Progressed ${pointName(h.mover)} ${aspect} natal ${pointName(h.target)} (${orb})`;
+      return t("Progressed {mover} {aspect} natal {target} ({orb})", vars);
     case "transit":
-      return `Transiting ${pointName(h.mover)} ${aspect} the ${pointName(h.target)} (${orb})`;
+      return t("Transiting {mover} {aspect} the {target} ({orb})", vars);
   }
 }
 
@@ -50,12 +56,13 @@ function SpanRow({
   spans: SignSpan[];
   recorded: number | null;
 }) {
+  const t = useT();
   return (
     <tr>
       <th scope="row">{label}</th>
       <td>
         {spans.length === 1 ? (
-          <>{SIGN_NAMES[spans[0].sign]} throughout</>
+          <>{t("{sign} throughout", { sign: t(SIGN_NAMES[spans[0].sign]) })}</>
         ) : (
           spans.map((s, i) => {
             const holdsRecorded =
@@ -64,7 +71,7 @@ function SpanRow({
               <span key={`${s.sign}-${s.fromMinutes}`}>
                 {i > 0 && " · "}
                 <span className={holdsRecorded ? styles.recordedSpan : undefined}>
-                  {SIGN_NAMES[s.sign]} {hhmm(s.fromMinutes)}–{hhmm(s.toMinutes)}
+                  {t(SIGN_NAMES[s.sign])} {hhmm(s.fromMinutes)}–{hhmm(s.toMinutes)}
                 </span>
               </span>
             );
@@ -85,6 +92,7 @@ function ScoreChart({
   recorded: number | null;
   picks: number[];
 }) {
+  const t = useT();
   const W = 640;
   const H = 120;
   const max = Math.max(...scored.map((s) => s.score), 1e-9);
@@ -97,7 +105,10 @@ function ScoreChart({
       className={styles.chart}
       viewBox={`0 0 ${W} ${H + 18}`}
       role="img"
-      aria-label={`Scores for each candidate time from ${hhmm(first)} to ${hhmm(scored[scored.length - 1].minutes)}; the best are listed below.`}
+      aria-label={t(
+        "Scores for each candidate time from {from} to {to}; the best are listed below.",
+        { from: hhmm(first), to: hhmm(scored[scored.length - 1].minutes) },
+      )}
     >
       {scored.map((s) => {
         const h = (s.score / max) * H;
@@ -126,6 +137,7 @@ function ScoreChart({
 }
 
 function BirthTimeView() {
+  const t = useT();
   const params = useSearchParams();
   const id = positiveIntParam(params.get("id"));
   const requested = params.get("window");
@@ -140,8 +152,8 @@ function BirthTimeView() {
     <ViewShell
       state={state}
       refresh={refresh}
-      loadingText="Sweeping candidate birth times…"
-      title={(d) => `${d.profile.displayName} — birth time`}
+      loadingText={t("Sweeping candidate birth times…")}
+      title={(d) => t("{name} — birth time", { name: d.profile.displayName })}
     >
       {(d) => <BirthTimeBody d={d} />}
     </ViewShell>
@@ -149,6 +161,7 @@ function BirthTimeView() {
 }
 
 function BirthTimeBody({ d }: { d: ProfileBirthTimePageData }) {
+  const t = useT();
   const {
     profile,
     recorded,
@@ -170,126 +183,161 @@ function BirthTimeBody({ d }: { d: ProfileBirthTimePageData }) {
   return (
     <main className={styles.page}>
       <p className={styles.muted}>
-        <Link href={profileHref(id)}>← {profile.displayName}</Link>
+        <Link href={profileHref(id)}>
+          {t.lang === "he" ? "→" : "←"} {profile.displayName}
+        </Link>
       </p>
-      <h1>Birth time</h1>
+      <h1>{t("Birth time")}</h1>
       <p>
-        Recorded:{" "}
+        {t("Recorded:")}{" "}
         <strong>
-          {profile.birthTime ?? "unknown"}
-          {profile.timeCertainty === "approx" && " (approximate)"}
+          {profile.birthTime ?? t("unknown")}
+          {profile.timeCertainty === "approx" && ` (${t("approximate")})`}
         </strong>
-        . A birth time decides the Ascendant, the MC and the houses, and
-        sometimes the Moon&rsquo;s sign; the rest of the chart is the same for
-        every time that day.
+        .{" "}
+        {t(
+          "A birth time decides the Ascendant, the MC and the houses, and sometimes the Moon’s sign; the rest of the chart is the same for every time that day.",
+        )}
       </p>
 
-      <nav className={styles.windows} aria-label="Window">
+      <nav className={styles.windows} aria-label={t("Window")}>
         {windows.map((w) =>
           w.key === windowKey ? (
             <span key={w.key} className={styles.windowActive} aria-current="true">
-              {w.label}
+              {t(w.label)}
             </span>
           ) : (
             <Link key={w.key} href={profileSubpageHref(id, "birth-time", { window: w.key })}>
-              {w.label}
+              {t(w.label)}
             </Link>
           ),
         )}
       </nav>
       {notes.clipped && (
         <p className={styles.muted}>
-          This window stops at midnight: a birth time is only tested on its
-          recorded date, so the hours past the date line are left out.
+          {t(
+            "This window stops at midnight: a birth time is only tested on its recorded date, so the hours past the date line are left out.",
+          )}
         </p>
       )}
       {notes.clockChange === "forward" && (
         <p className={styles.muted}>
-          The clocks went forward inside this window. The skipped hour never
-          happened on this date, so it is not tested.
+          {t(
+            "The clocks went forward inside this window. The skipped hour never happened on this date, so it is not tested.",
+          )}
         </p>
       )}
       {notes.clockChange === "back" && (
         <p className={styles.muted}>
-          The clocks went back inside this window, so one hour happened twice;
-          only its first pass (before the change) is tested.
+          {t(
+            "The clocks went back inside this window, so one hour happened twice; only its first pass (before the change) is tested.",
+          )}
         </p>
       )}
 
       <section className={styles.section} aria-labelledby="sensitivity">
-        <h2 id="sensitivity">What changes from {hhmm(firstMinutes)} to {hhmm(lastMinutes)}</h2>
+        <h2 id="sensitivity">
+          {t("What changes from {from} to {to}", {
+            from: hhmm(firstMinutes),
+            to: hhmm(lastMinutes),
+          })}
+        </h2>
         <div className="tableWrap">
           <table className={styles.table}>
             <tbody>
-              <SpanRow label="Ascendant" spans={sens.ascendant} recorded={recorded} />
+              <SpanRow label={t("Ascendant")} spans={sens.ascendant} recorded={recorded} />
               <SpanRow label="MC" spans={sens.mc} recorded={recorded} />
-              <SpanRow label="Moon" spans={sens.moon} recorded={recorded} />
+              <SpanRow label={t("Moon")} spans={sens.moon} recorded={recorded} />
             </tbody>
           </table>
         </div>
         <p className={styles.muted}>
-          The Ascendant moves about a degree every four minutes and the house
-          cusps move with it, so a house placement within a few degrees of a
-          cusp is only as certain as the minute of birth. The span holding the
-          recorded time is highlighted.
+          {t(
+            "The Ascendant moves about a degree every four minutes and the house cusps move with it, so a house placement within a few degrees of a cusp is only as certain as the minute of birth. The span holding the recorded time is highlighted.",
+          )}
         </p>
       </section>
 
       <section className={styles.section} aria-labelledby="rectify">
-        <h2 id="rectify">Testing times against your life events</h2>
+        <h2 id="rectify">{t("Testing times against your life events")}</h2>
         {usable < 3 ? (
           <p>
-            This needs at least three life events dated to the day or the
-            month — {usable === 0 ? "there are none yet" : `there ${usable === 1 ? "is one" : `are ${usable}`}`}.
-            Year-only dates are too coarse to time an angle.{" "}
-            <Link href={profileHref(id, { tab: "life-events" })}>Add life events</Link>.
+            {t("This needs at least three life events dated to the day or the month — {have}.", {
+              have:
+                usable === 0
+                  ? t("there are none yet")
+                  : usable === 1
+                    ? t("there is one")
+                    : t("there are {count}", { count: usable }),
+            })}{" "}
+            {t("Year-only dates are too coarse to time an angle.")}{" "}
+            <Link href={profileHref(id, { tab: "life-events" })}>{t("Add life events")}</Link>.
           </p>
         ) : (
           <>
             <p>
-              Each candidate time is scored by how tightly its angles were
-              triggered when your {usable} dated events happened: solar-arc
-              directions to and from the Ascendant and MC, the progressed
-              angles, and slow transits over the angles — hard aspects only,
-              weighted by how precisely each event is dated, with extra weight
-              when the angle suits the event (career on the MC, partnership on
-              the Ascendant–Descendant).
+              {t(
+                "Each candidate time is scored by how tightly its angles were triggered when your {count} dated events happened: solar-arc directions to and from the Ascendant and MC, the progressed angles, and slow transits over the angles — hard aspects only, weighted by how precisely each event is dated, with extra weight when the angle suits the event (career on the MC, partnership on the Ascendant–Descendant).",
+                { count: usable },
+              )}
             </p>
             {scored.length > 0 && (
               <ScoreChart
                 scored={scored}
                 recorded={recorded}
-                picks={top.map((t) => t.minutes)}
+                picks={top.map((cand) => cand.minutes)}
               />
             )}
             <p className={styles.verdict}>
               {verdict.verdict === "clear"
-                ? `A clear standout: the best time scores ${verdict.ratio.toFixed(1)}× the window's typical time.`
+                ? t(
+                    "A clear standout: the best time scores {ratio}× the window's typical time.",
+                    { ratio: verdict.ratio.toFixed(1) },
+                  )
                 : verdict.verdict === "suggestive"
-                  ? `Suggestive, not decisive: the best time scores ${verdict.ratio.toFixed(1)}× the window's typical time.`
-                  : `Inconclusive: the best time scores only ${Number.isFinite(verdict.ratio) ? verdict.ratio.toFixed(1) : "—"}× the window's typical time, so many times fit about as well. More events dated to the day would sharpen it.`}
+                  ? t(
+                      "Suggestive, not decisive: the best time scores {ratio}× the window's typical time.",
+                      { ratio: verdict.ratio.toFixed(1) },
+                    )
+                  : t(
+                      "Inconclusive: the best time scores only {ratio}× the window's typical time, so many times fit about as well. More events dated to the day would sharpen it.",
+                      {
+                        ratio: Number.isFinite(verdict.ratio) ? verdict.ratio.toFixed(1) : "—",
+                      },
+                    )}
             </p>
             <ol className={styles.candidates}>
-              {top.map((t) => {
+              {top.map((cand) => {
                 // The loader attaches each pick's candidate angles.
-                const c = { ascendant: t.ascendant, mc: t.mc };
+                const c = { ascendant: cand.ascendant, mc: cand.mc };
                 return (
-                  <li key={t.minutes}>
+                  <li key={cand.minutes}>
                     <p>
-                      <strong>{hhmm(t.minutes)}</strong>
-                      {recorded !== null && t.minutes === recorded && " (the recorded time)"}{" "}
-                      — Ascendant {formatDegreeInSign(c.ascendant % 30)}{" "}
-                      {SIGN_NAMES[signOf(c.ascendant)]}, MC{" "}
-                      {formatDegreeInSign(c.mc % 30)} {SIGN_NAMES[signOf(c.mc)]}
-                      <span className={styles.muted}> · score {t.score.toFixed(1)}</span>
+                      <strong>{hhmm(cand.minutes)}</strong>
+                      {recorded !== null &&
+                        cand.minutes === recorded &&
+                        ` (${t("the recorded time")})`}{" "}
+                      —{" "}
+                      {t("Ascendant {asc} {ascSign}, MC {mc} {mcSign}", {
+                        asc: formatDegreeInSign(c.ascendant % 30),
+                        ascSign: t(SIGN_NAMES[signOf(c.ascendant)]),
+                        mc: formatDegreeInSign(c.mc % 30),
+                        mcSign: t(SIGN_NAMES[signOf(c.mc)]),
+                      })}
+                      <span className={styles.muted}>
+                        {" "}
+                        · {t("score {score}", { score: cand.score.toFixed(1) })}
+                      </span>
                     </p>
                     <details>
-                      <summary>{t.hits.length} contacts</summary>
+                      <summary>
+                        {t.n(cand.hits.length, "{count} contacts", "{count} contacts")}
+                      </summary>
                       <ul className={styles.hits}>
-                        {t.hits.map((h, i) => (
+                        {cand.hits.map((h, i) => (
                           <li key={i}>
                             <span className={styles.eventTitle}>{eventTitles[h.eventId]}</span>:{" "}
-                            {hitText(h)}
+                            {hitText(h, t)}
                           </li>
                         ))}
                       </ul>
@@ -299,11 +347,11 @@ function BirthTimeBody({ d }: { d: ProfileBirthTimePageData }) {
               })}
             </ol>
             <p className={styles.muted}>
-              Rectification is an interpretive art, not a measurement: a
-              handful of events can fit several times, and this never changes
-              your profile. If a time convinces you,{" "}
-              <Link href={profileSubpageHref(id, "edit")}>edit the birth time</Link>{" "}
-              yourself — the chart keeps its earlier versions.
+              {t(
+                "Rectification is an interpretive art, not a measurement: a handful of events can fit several times, and this never changes your profile. If a time convinces you,",
+              )}{" "}
+              <Link href={profileSubpageHref(id, "edit")}>{t("edit the birth time")}</Link>{" "}
+              {t("yourself — the chart keeps its earlier versions.")}
             </p>
           </>
         )}

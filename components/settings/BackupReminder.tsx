@@ -11,6 +11,7 @@ import {
   type BackupState,
 } from "@/lib/backupReminder";
 import { exportAllToFile } from "./exportAll";
+import { useT } from "@/components/i18n/useT";
 import styles from "./settings.module.css";
 
 /**
@@ -20,6 +21,7 @@ import styles from "./settings.module.css";
  * server render and until localStorage has been read.
  */
 export default function BackupReminder() {
+  const t = useT();
   const [state, setState] = useState<BackupState | null>(null);
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
@@ -58,22 +60,28 @@ export default function BackupReminder() {
   }
 
   return (
-    <aside className={styles.backupReminder} aria-label="Backup reminder">
+    <aside className={styles.backupReminder} aria-label={t("Backup reminder")}>
       <p>
         {state.lastBackupAt
-          ? `Your last backup from this browser was ${days} days ago.`
-          : "Your charts, notes and readings have not been backed up from this browser yet."}{" "}
-        One file holds everything.
-        {failed && " The export failed — is the server running?"}
+          ? t.n(
+              days ?? 0,
+              "Your last backup from this browser was {count} day ago.",
+              "Your last backup from this browser was {count} days ago.",
+            )
+          : t(
+              "Your charts, notes and readings have not been backed up from this browser yet.",
+            )}{" "}
+        {t("One file holds everything.")}
+        {failed && ` ${t("The export failed — is the server running?")}`}
       </p>
       <span className={styles.backupActions}>
         <button className={styles.reset} onClick={() => void backUp()} disabled={busy}>
-          {busy ? "Exporting…" : "Back up now"}
+          {busy ? t("Exporting…") : t("Back up now")}
         </button>
         <button className={styles.reset} onClick={snooze}>
-          Tomorrow
+          {t("Tomorrow")}
         </button>
-        <Link href="/settings#data">Settings</Link>
+        <Link href="/settings#data">{t("Settings")}</Link>
       </span>
     </aside>
   );

@@ -1,4 +1,7 @@
+"use client";
+
 import type { NameNumberResult } from "@astralsync/numero-core";
+import { useT } from "@/components/i18n/useT";
 import styles from "./numerology.module.css";
 
 function Chain({ start, steps }: { start: number; steps: number[] }) {
@@ -17,6 +20,7 @@ export default function NameDerivation({
   title: string;
   result: NameNumberResult;
 }) {
+  const t = useT();
   const isGematria = result.system === "gematria";
   return (
     <section className={styles.derivation}>
@@ -32,7 +36,7 @@ export default function NameDerivation({
               <span
                 key={`${l.char}-${i}`}
                 className={l.isVowel ? styles.letterVowel : styles.letter}
-                title={l.isVowel ? "vowel" : undefined}
+                title={l.isVowel ? t("vowel") : undefined}
               >
                 <span className={styles.letterChar}>{l.char}</span>
                 <span className={styles.letterValue}>{l.value}</span>
@@ -59,7 +63,7 @@ export default function NameDerivation({
         />{" "}
         → <strong>{result.value}</strong>
         {result.isMaster && (
-          <span className={styles.masterNote}> (master number — not reduced)</span>
+          <span className={styles.masterNote}> ({t("master number — not reduced")})</span>
         )}
       </p>
     </section>

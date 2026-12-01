@@ -107,14 +107,17 @@ export function tabHref(path: string, index: number): string {
   return url.pathname + url.search;
 }
 
-/** Rows for the `?` help overlay. */
-export const SHORTCUT_HELP: Array<{ keys: string; description: string }> = [
+/** Rows for the `?` help overlay. Descriptions are English UI keys (the
+ *  overlay renders them through t()); `page` carries the bare `g` target
+ *  label so "Go to …" can be phrased per language. */
+export const SHORTCUT_HELP: Array<{ keys: string; description: string; page?: string }> = [
   { keys: "Ctrl+K", description: "Command palette" },
   { keys: "?", description: "This overlay" },
   { keys: "/", description: "Focus the search field on the page" },
   ...Object.entries(GO_TARGETS).map(([key, t]) => ({
     keys: `g ${key}`,
     description: `Go to ${t.label}`,
+    page: t.label,
   })),
   { keys: "1–9", description: "Profile tabs (on a profile page)" },
   { keys: "[ / ]", description: "Previous / next month (calendar pages)" },
@@ -125,6 +128,8 @@ export const SHORTCUT_HELP: Array<{ keys: string; description: string }> = [
 
 export interface PaletteCommand {
   label: string;
+  /** Profile-tab rows: the bare tab name (the label is "<tab> tab"). */
+  tab?: string;
   href: string;
   group: "Pages" | "This profile" | "Profiles";
 }
@@ -144,6 +149,7 @@ export function paletteCommands(
     ? [
         ...TABS.map((t) => ({
           label: `${t} tab`,
+          tab: t,
           href: `/profile?id=${m[1]}&tab=${paramFromTab(t)}`,
           group: "This profile" as const,
         })),

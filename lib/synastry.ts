@@ -19,8 +19,8 @@ import {
   type TimeCertainty,
 } from "@astralsync/astro-core";
 import { getEntry, natalAspectKey, type ContentEntry, type ContentIndex } from "./content";
-import { prisma } from "./db";
-import { timezoneFor } from "./tz";
+import { prisma } from "@/lib/db";
+import { timezoneFor } from "@/lib/tz";
 
 function zoneAt(latitude: number, longitude: number): string {
   try {

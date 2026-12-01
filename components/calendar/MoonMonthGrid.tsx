@@ -4,23 +4,42 @@ import type { MoonDayCell, MoonMonth } from "@/lib/skyCalendar";
 import { headlineEvent, type JewishDay } from "@/lib/jewishMonth";
 import { SIGN_NAMES } from "@/components/format";
 import { SIGN_GLYPH_CHARS } from "@/components/chart/glyphs";
+import { useT } from "@/components/i18n/useT";
+import { formatDate } from "@/lib/i18n/format";
+import type { TFunction } from "@/lib/i18n/translate";
+import type { UiLanguage } from "@/lib/appSettingsMeta";
 import styles from "./calendar.module.css";
 
-const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+/** Short weekday names, Sunday first (4 Jan 2026 was a Sunday). */
+function weekdays(lang: UiLanguage): string[] {
+  return Array.from({ length: 7 }, (_, i) =>
+    formatDate(lang, Date.UTC(2026, 0, 4 + i), {
+      weekday: "short",
+      timeZone: "UTC",
+    }),
+  );
+}
 
-function cellLabel(cell: MoonDayCell, jewish: JewishDay | undefined): string {
+function cellLabel(
+  cell: MoonDayCell,
+  jewish: JewishDay | undefined,
+  t: TFunction,
+): string {
   const parts = [
-    `${cell.date}: Moon in ${SIGN_NAMES[cell.signAtNoon]}`,
-    `${Math.round(cell.illumination * 100)}% lit`,
+    t("{date}: Moon in {sign}", {
+      date: cell.date,
+      sign: t(SIGN_NAMES[cell.signAtNoon]),
+    }),
+    t("{pct}% lit", { pct: Math.round(cell.illumination * 100) }),
   ];
   if (jewish) {
     const headline = headlineEvent(jewish.events);
-    parts.push(`${jewish.monthName} ${jewish.hebrewDay}`);
-    if (headline) parts.push(headline.title);
+    parts.push(`${t(jewish.monthName)} ${jewish.hebrewDay}`);
+    if (headline) parts.push(t.lang === "he" ? headline.titleHe : headline.title);
   }
-  if (cell.quarter) parts.push(cell.quarter.name);
-  if (cell.voc.length > 0) parts.push("void-of-course window");
-  if (cell.eclipses.length > 0) parts.push("eclipse");
+  if (cell.quarter) parts.push(t(cell.quarter.name));
+  if (cell.voc.length > 0) parts.push(t("void-of-course window"));
+  if (cell.eclipses.length > 0) parts.push(t("eclipse"));
   return parts.join(", ");
 }
 
@@ -36,6 +55,7 @@ export default function MoonMonthGrid({
   selected: string | null;
   onSelect: (date: string) => void;
 }) {
+  const t = useT();
   const firstWeekday = new Date(month.year, month.month - 1, 1).getDay();
   const todayKey = (() => {
     const d = new Date();
@@ -46,11 +66,11 @@ export default function MoonMonthGrid({
   return (
     <div>
       <div className={styles.weekdays} aria-hidden="true">
-        {WEEKDAYS.map((w) => (
+        {weekdays(t.lang).map((w) => (
           <span key={w}>{w}</span>
         ))}
       </div>
-      <div className={styles.grid} role="grid" aria-label="Moon calendar">
+      <div className={styles.grid} role="grid" aria-label={t("Moon calendar")}>
         {Array.from({ length: firstWeekday }, (_, i) => (
           <span key={`blank-${i}`} aria-hidden="true" />
         ))}
@@ -68,7 +88,7 @@ export default function MoonMonthGrid({
               ]
                 .filter(Boolean)
                 .join(" ")}
-              aria-label={cellLabel(cell, hebrew)}
+              aria-label={cellLabel(cell, hebrew, t)}
               aria-pressed={selected === cell.date}
               onClick={() => onSelect(cell.date)}
             >
@@ -76,7 +96,7 @@ export default function MoonMonthGrid({
                 {Number(cell.date.slice(8))}
                 {hebrew && (
                   <span className={styles.hebrewDay} aria-hidden="true">
-                    {hebrew.isFirstOfMonth ? `${hebrew.monthName} ` : ""}
+                    {hebrew.isFirstOfMonth ? `${t(hebrew.monthName)} ` : ""}
                     <span lang="he">{hebrew.hebrewDay}</span>
                   </span>
                 )}
@@ -88,18 +108,18 @@ export default function MoonMonthGrid({
                 {Math.round(cell.illumination * 100)}%
               </span>
               {cell.quarter && (
-                <span className={styles.quarter}>{cell.quarter.name}</span>
+                <span className={styles.quarter}>{t(cell.quarter.name)}</span>
               )}
-              {cell.voc.length > 0 && <span className={styles.voc}>v/c</span>}
+              {cell.voc.length > 0 && <span className={styles.voc}>{t("v/c")}</span>}
               {cell.eclipses.length > 0 && (
-                <span className={styles.eclipse}>Eclipse</span>
+                <span className={styles.eclipse}>{t("Eclipse")}</span>
               )}
               {headline && (
                 <span
                   className={headline.major ? styles.yomTov : styles.jewishEvent}
                   aria-hidden="true"
                 >
-                  {headline.title}
+                  {t.lang === "he" ? headline.titleHe : headline.title}
                 </span>
               )}
             </button>

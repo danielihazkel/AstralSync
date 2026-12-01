@@ -130,7 +130,7 @@
 }
 
 .icsButton {
-  margin-left: 0.6rem;
+  margin-inline-start: 0.6rem;
   font-size: 0.82rem;
   padding: 0.1rem 0.55rem;
   background: none;

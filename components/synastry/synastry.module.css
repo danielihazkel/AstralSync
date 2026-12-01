@@ -59,16 +59,18 @@
 }
 
 .table th {
-  text-align: left;
+  text-align: start;
   color: var(--text-muted);
   font-weight: normal;
   font-size: 0.82rem;
-  padding: 0.3rem 0.75rem 0.3rem 0;
+  padding-block: 0.3rem;
+  padding-inline: 0 0.75rem;
   border-bottom: 1px solid var(--border);
 }
 
 .table td {
-  padding: 0.35rem 0.75rem 0.35rem 0;
+  padding-block: 0.35rem;
+  padding-inline: 0 0.75rem;
   border-bottom: 1px solid var(--border);
 }
 
@@ -81,7 +83,7 @@
 .glyph {
   color: var(--accent);
   font-family: "Segoe UI Symbol", "Noto Sans Symbols", "Apple Symbols", serif;
-  margin-right: 0.4rem;
+  margin-inline-end: 0.4rem;
 }
 
 .retro {
@@ -109,8 +111,8 @@
 
 .prose {
   margin: 0.35rem 0 0.2rem;
-  padding-left: 0.85rem;
-  border-left: 2px solid var(--border-strong);
+  padding-inline-start: 0.85rem;
+  border-inline-start: 2px solid var(--border-strong);
   color: var(--text-muted);
   font-size: 0.9rem;
   display: grid;
@@ -240,7 +242,7 @@
 
   .table th,
   .table td {
-    padding-right: 0.5rem;
+    padding-inline-end: 0.5rem;
   }
 }
 
@@ -250,7 +252,7 @@
   width: 0.7rem;
   height: 0.7rem;
   border-radius: 50%;
-  margin-right: 0.35rem;
+  margin-inline-end: 0.35rem;
   vertical-align: -0.05rem;
   background: var(--surface);
 }

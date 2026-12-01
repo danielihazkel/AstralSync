@@ -1,4 +1,7 @@
+"use client";
+
 import Markdown from "@/components/Markdown";
+import { useT } from "@/components/i18n/useT";
 import { moonPhaseKey } from "@/lib/contentKeys";
 import type { EntryProse } from "@/lib/content";
 import styles from "./moonPhaseProse.module.css";
@@ -16,11 +19,12 @@ export default function MoonPhaseProse({
   phaseName: string;
   prose: Record<string, EntryProse>;
 }) {
+  const t = useT();
   const entry = prose[moonPhaseKey(phaseName)];
   if (!entry) return null;
   return (
     <details className={styles.more}>
-      <summary>{entry.title}: what this phase favors</summary>
+      <summary>{t("{title}: what this phase favors", { title: entry.title })}</summary>
       <Markdown md={entry.bodyMd} />
     </details>
   );

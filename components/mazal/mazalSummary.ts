@@ -5,6 +5,8 @@ import {
   HEBREW_MONTH_LABELS,
   HEBREW_WEEKDAY_LABELS,
 } from "@/components/format";
+import type { UiLanguage } from "@/lib/appSettingsMeta";
+import { makeT } from "@/lib/i18n/translate";
 
 /**
  * Pure derivation of everything the Mazal summary card renders (English
@@ -44,10 +46,14 @@ function cap(s: string): string {
 export function buildMazalSummary(
   mazal: StoredMazal,
   gematria: StoredHebrewGematria,
+  lang: UiLanguage = "en",
 ): MazalSummary {
+  const t = makeT(lang);
+  const he = lang === "he";
   const { hebrewDate } = mazal;
   const effective = hebrewDate.effective;
   const hour = mazal.planetaryHour;
+  const sefer = mazal.seferYetzirah;
 
   return {
     dateDisplay: effective.renderGematriya,
@@ -55,15 +61,28 @@ export function buildMazalSummary(
     alternateDate: hebrewDate.afterSunset
       ? hebrewDate.civil.renderGematriya
       : null,
-    monthLabel: `${cap(mazal.mazal.mazal)} — ${HEBREW_MONTH_LABELS[effective.monthKey]}`,
+    monthLabel: `${he ? mazal.mazal.hebrew : cap(mazal.mazal.mazal)} — ${t(HEBREW_MONTH_LABELS[effective.monthKey])}`,
     sign: mazal.mazal.sign,
     dayPlanet: mazal.dayPlanet.planet,
-    dayPlanetLabel: `${CLASSICAL_PLANET_LABELS[mazal.dayPlanet.planet]} — ${HEBREW_WEEKDAY_LABELS[mazal.dayPlanet.weekday]}`,
+    dayPlanetLabel: `${t(CLASSICAL_PLANET_LABELS[mazal.dayPlanet.planet])} — ${t(HEBREW_WEEKDAY_LABELS[mazal.dayPlanet.weekday])}`,
     hourPlanet: hour?.planet ?? null,
     hourLabel: hour
-      ? `${CLASSICAL_PLANET_LABELS[hour.planet]} — ${hour.isDay ? "day" : "night"} hour ${hour.hourIndex} of 12`
+      ? hour.isDay
+        ? t("{planet} — day hour {index} of 12", {
+            planet: t(CLASSICAL_PLANET_LABELS[hour.planet]),
+            index: hour.hourIndex,
+          })
+        : t("{planet} — night hour {index} of 12", {
+            planet: t(CLASSICAL_PLANET_LABELS[hour.planet]),
+            index: hour.hourIndex,
+          })
       : null,
-    seferLabel: `${mazal.seferYetzirah.letter} (${cap(mazal.seferYetzirah.letterName)}) · Tribe of ${cap(mazal.seferYetzirah.tribe)} · ${cap(mazal.seferYetzirah.faculty)}`,
+    seferLabel: t("{letter} ({name}) · Tribe of {tribe} · {faculty}", {
+      letter: sefer.letter,
+      name: t(cap(sefer.letterName)),
+      tribe: he ? sefer.tribeHebrew : cap(sefer.tribe),
+      faculty: he ? sefer.facultyHebrew : cap(sefer.faculty),
+    }),
     dateGematria: {
       value: gematria.dateGematria.value,
       isMaster: gematria.dateGematria.isMaster,
@@ -86,14 +105,16 @@ export function hebrewBirthdayIcsEvents(
   }>,
   profileId: number,
   displayName: string,
+  lang: UiLanguage = "en",
 ): Array<{ uid: string; summary: string; description: string; date: string }> {
+  const t = makeT(lang);
   const pad = (n: number) => String(n).padStart(2, "0");
   return birthdays.map((b) => {
     const date = `${b.civil.year}-${pad(b.civil.month)}-${pad(b.civil.day)}`;
     return {
       uid: `hebrew-birthday-${profileId}-${date}`,
-      summary: `${displayName}'s Hebrew birthday (${b.age})`,
-      description: `${b.hebrew} — begins at sunset the evening before.`,
+      summary: t("{name}'s Hebrew birthday ({age})", { name: displayName, age: b.age }),
+      description: t("{date} — begins at sunset the evening before.", { date: b.hebrew }),
       date,
     };
   });

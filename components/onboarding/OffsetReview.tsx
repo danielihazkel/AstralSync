@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import type { TzWarning } from "@/lib/tz";
 import { TZ_WARNING_COPY, formatOffset } from "@/components/format";
+import { useT } from "@/components/i18n/useT";
 import styles from "./wizard.module.css";
 
 interface Resolved {
@@ -33,6 +34,7 @@ export default function OffsetReview({
   overrideMinutes: number | null;
   onOverrideChange: (overridden: boolean, minutes: number | null) => void;
 }) {
+  const t = useT();
   const [resolved, setResolved] = useState<Resolved | null>(null);
   const [failed, setFailed] = useState(false);
 
@@ -70,28 +72,30 @@ export default function OffsetReview({
   return (
     <div>
       <p className={styles.hint}>
-        Time zone for the birthplace: <strong>{tz}</strong>
-        {unknownTime && " · offset shown for local noon (unknown birth time)"}
+        {t("Time zone for the birthplace:")} <strong>{tz}</strong>
+        {unknownTime &&
+          ` · ${t("offset shown for local noon (unknown birth time)")}`}
       </p>
 
       {failed && (
         <p className={styles.warning}>
-          Could not resolve the offset automatically — you can set it manually
-          below, or continue and let the server resolve it on save.
+          {t(
+            "Could not resolve the offset automatically — you can set it manually below, or continue and let the server resolve it on save.",
+          )}
         </p>
       )}
-      {!resolved && !failed && <p className={styles.hint}>Resolving offset…</p>}
+      {!resolved && !failed && <p className={styles.hint}>{t("Resolving offset…")}</p>}
 
       {resolved && (
         <p className={styles.offsetValue}>
-          Resolved UTC offset:{" "}
+          {t("Resolved UTC offset:")}{" "}
           <strong>{formatOffset(resolved.offsetMinutes)}</strong>
         </p>
       )}
 
       {resolved?.warnings.map((w) => (
         <p key={w} className={styles.warning}>
-          {TZ_WARNING_COPY[w]}
+          {t(TZ_WARNING_COPY[w])}
         </p>
       ))}
 
@@ -107,13 +111,13 @@ export default function OffsetReview({
             }
           }}
         />
-        Override the offset manually
+        {t("Override the offset manually")}
       </label>
 
       {overridden && (
         <div className={styles.overrideRow}>
           <label>
-            Hours
+            {t("Hours")}
             <select
               value={hours}
               onChange={(e) => setOverride(Number(e.target.value), minutes)}
@@ -126,7 +130,7 @@ export default function OffsetReview({
             </select>
           </label>
           <label>
-            Minutes
+            {t("Minutes")}
             <select
               value={minutes}
               onChange={(e) => setOverride(hours, Number(e.target.value))}

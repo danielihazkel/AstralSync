@@ -1,5 +1,5 @@
 import type { Aspect } from "@astralsync/astro-core";
-import { prisma } from "./db";
+import { prisma } from "@/lib/db";
 import {
   computeTransitGraph,
   type TransitGraphData,

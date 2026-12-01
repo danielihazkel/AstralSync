@@ -1,3 +1,5 @@
+"use client";
+
 import type { AngleAspect } from "@astralsync/astro-core";
 import { synastryAngleAspectKey } from "@/lib/contentKeys";
 import {
@@ -7,6 +9,7 @@ import {
 } from "@/components/format";
 import { PLANET_GLYPH_CHARS } from "@/components/chart/glyphs";
 import Markdown from "@/components/Markdown";
+import { useT } from "@/components/i18n/useT";
 import styles from "./synastry.module.css";
 
 /**
@@ -29,11 +32,15 @@ export default function AngleContactList({
    *  under the row, like CrossAspectList. Absent keys render nothing. */
   prose?: Record<string, { title: string; bodyMd: string }>;
 }) {
+  const t = useT();
   if (contacts.length === 0) return null;
   return (
     <div>
       <h4 className={styles.groupTitle}>
-        {ownerName}&rsquo;s planets on {hostName}&rsquo;s angles
+        {t("{owner}’s planets on {host}’s angles", {
+          owner: ownerName,
+          host: hostName,
+        })}
       </h4>
       <ul className={styles.aspectList}>
         {contacts.map((c, i) => {
@@ -43,10 +50,17 @@ export default function AngleContactList({
               <span className={styles.glyph} aria-hidden="true">
                 {PLANET_GLYPH_CHARS[c.planet] + "︎"}
               </span>
-              {ownerName}&rsquo;s {PLANET_NAMES[c.planet]}{" "}
-              {ASPECT_NAMES[c.type].toLowerCase()} {hostName}&rsquo;s{" "}
-              {ANGLE_NAMES[c.target]}
-              <span className={styles.orb}> orb {c.orb.toFixed(1)}°</span>
+              {t("{owner}’s {planet} {aspect} {host}’s {target}", {
+                owner: ownerName,
+                planet: t(PLANET_NAMES[c.planet]),
+                aspect: t(ASPECT_NAMES[c.type]).toLowerCase(),
+                host: hostName,
+                target: t(ANGLE_NAMES[c.target]),
+              })}
+              <span className={styles.orb}>
+                {" "}
+                {t("orb {orb}°", { orb: c.orb.toFixed(1) })}
+              </span>
               {entry && (
                 <div className={styles.prose}>
                   <Markdown md={entry.bodyMd} />

@@ -28,8 +28,9 @@ import {
   electionalDayIcsEvents,
   jewishIcsEvents,
 } from "./calendarIcsEvents";
-import { dayTitle, timeOf } from "./calendarFormat";
-import { INTENT_OPTIONS } from "./DayPicker";
+import { dayTitle, eclipseText, stampOf, timeOf } from "./calendarFormat";
+import { INTENT_OPTIONS, verdictLabel } from "./DayPicker";
+import { useT } from "@/components/i18n/useT";
 import styles from "./calendar.module.css";
 import type { JewishDay } from "@/lib/jewishMonth";
 import JewishDayEvents from "./JewishDayEvents";
@@ -62,6 +63,8 @@ export default function AlmanacPanel({
   /** The eight moon_phase entries, from the server page. */
   moonPhaseProse?: Record<string, EntryProse>;
 }) {
+  const t = useT();
+  const lang = t.lang;
   const searchParams = useSearchParams();
   const rawIntent = searchParams.get("intent") ?? "";
   const intent: Intent | "" = INTENT_OPTIONS.some((o) => o.value === rawIntent)
@@ -150,18 +153,18 @@ export default function AlmanacPanel({
   return (
     <div className={styles.panel}>
       <div className={styles.controls}>
-        <span className={styles.monthLabel}>{dayTitle(date)}</span>
+        <span className={styles.monthLabel}>{dayTitle(date, lang)}</span>
         <span>
           {isValidAlmanacDate(addDaysCivil(date, -1)) && (
-            <Link href={dayLink(addDaysCivil(date, -1))} aria-label="Previous day">
-              ‹ Prev
+            <Link href={dayLink(addDaysCivil(date, -1))} aria-label={t("Previous day")}>
+              {t("‹ Prev")}
             </Link>
           )}{" "}
-          <Link href="/calendar">Month view</Link>{" "}
-          {date !== today && <Link href={dayLink(today)}>Today</Link>}{" "}
+          <Link href="/calendar">{t("Month view")}</Link>{" "}
+          {date !== today && <Link href={dayLink(today)}>{t("Today")}</Link>}{" "}
           {isValidAlmanacDate(addDaysCivil(date, 1)) && (
-            <Link href={dayLink(addDaysCivil(date, 1))} aria-label="Next day">
-              Next ›
+            <Link href={dayLink(addDaysCivil(date, 1))} aria-label={t("Next day")}>
+              {t("Next ›")}
             </Link>
           )}{" "}
           {almanac && electional && (
@@ -180,125 +183,141 @@ export default function AlmanacPanel({
                 )
               }
             >
-              Export .ics
+              {t("Export .ics")}
             </button>
           )}
         </span>
       </div>
       <DayProfileLinks date={date} />
       <p className={styles.muted}>
-        <Link href={skyHref(date)}>Cast the full chart for noon this day →</Link>
-        {" "}· universal year {universalYear(Number(date.slice(0, 4))).value}
+        <Link href={skyHref(date)}>{t("Cast the full chart for noon this day →")}</Link>
+        {" "}·{" "}
+        {t("universal year {year}", {
+          year: universalYear(Number(date.slice(0, 4))).value,
+        })}
       </p>
 
       {almanac === null ? (
-        <p className={styles.muted}>Computing the day’s sky…</p>
+        <p className={styles.muted}>{t("Computing the day’s sky…")}</p>
       ) : (
         <div className={styles.cards}>
-          <section className={styles.card} aria-label="Moon">
-            <h2 className={styles.cardTitle}>Moon</h2>
+          <section className={styles.card} aria-label={t("Moon")}>
+            <h2 className={styles.cardTitle}>{t("Moon")}</h2>
             <p>
               <span aria-hidden="true">
                 {SIGN_GLYPH_CHARS[almanac.moon.signAtNoon]}
               </span>{" "}
-              Moon in {SIGN_NAMES[almanac.moon.signAtNoon]} at noon ·{" "}
-              {almanac.phaseName},{" "}
-              {Math.round(almanac.moon.illumination * 100)}% illuminated ·
-              mansion {almanac.mansion.index}, {almanac.mansion.name} (
-              {almanac.mansion.meaning}) — the tradition gives it to{" "}
-              {almanac.mansion.goodFor}.
+              {t("Moon in {sign} at noon", {
+                sign: t(SIGN_NAMES[almanac.moon.signAtNoon]),
+              })}{" "}
+              · {t(almanac.phaseName)},{" "}
+              {t("{pct}% illuminated", {
+                pct: Math.round(almanac.moon.illumination * 100),
+              })}{" "}
+              ·{" "}
+              {t(
+                "mansion {index}, {name} ({meaning}) — the tradition gives it to {goodFor}.",
+                {
+                  index: almanac.mansion.index,
+                  name: almanac.mansion.name,
+                  meaning: almanac.mansion.meaning,
+                  goodFor: almanac.mansion.goodFor,
+                },
+              )}
             </p>
             <MoonPhaseProse phaseName={almanac.phaseName} prose={moonPhaseProse} />
             <ul className={styles.eventList}>
               {almanac.moon.quarter && (
                 <li>
                   <span className={styles.time}>
-                    {timeOf(almanac.moon.quarter.utc)}
+                    {timeOf(almanac.moon.quarter.utc, lang)}
                   </span>{" "}
-                  {almanac.moon.quarter.name}
+                  {t(almanac.moon.quarter.name)}
                 </li>
               )}
               {almanac.moon.ingresses.map((i) => (
                 <li key={i.utc}>
-                  <span className={styles.time}>{timeOf(i.utc)}</span> Moon
-                  enters {SIGN_NAMES[i.sign]}
+                  <span className={styles.time}>{timeOf(i.utc, lang)}</span>{" "}
+                  {t("Moon enters {sign}", { sign: t(SIGN_NAMES[i.sign]) })}
                 </li>
               ))}
               {almanac.moon.voc.map((w) => (
                 <li key={w.untilUtc} className={styles.voc}>
-                  Void of course{" "}
-                  {new Date(w.fromUtc).toLocaleString([], {
-                    month: "short",
-                    day: "numeric",
-                    hour: "2-digit",
-                    minute: "2-digit",
-                  })}{" "}
-                  →{" "}
-                  {new Date(w.untilUtc).toLocaleString([], {
-                    month: "short",
-                    day: "numeric",
-                    hour: "2-digit",
-                    minute: "2-digit",
-                  })}{" "}
-                  (then {SIGN_NAMES[w.nextSign]})
+                  {t("Void of course {from} → {until} (then {sign})", {
+                    from: stampOf(w.fromUtc, lang),
+                    until: stampOf(w.untilUtc, lang),
+                    sign: t(SIGN_NAMES[w.nextSign]),
+                  })}
                 </li>
               ))}
               {almanac.moon.eclipses.map((e) => (
                 <li key={e.peakUtc} className={styles.eclipse}>
-                  <span className={styles.time}>{timeOf(e.peakUtc)}</span>{" "}
-                  {e.type[0].toUpperCase() + e.type.slice(1)} {e.kind} eclipse
-                  at {Math.floor(e.degreeInSign)}° {SIGN_NAMES[e.sign]}
+                  <span className={styles.time}>{timeOf(e.peakUtc, lang)}</span>{" "}
+                  {eclipseText(t, e)}
                 </li>
               ))}
             </ul>
           </section>
 
-          <section className={styles.card} aria-label="Aspects perfecting">
-            <h2 className={styles.cardTitle}>Aspects perfecting</h2>
+          <section className={styles.card} aria-label={t("Aspects perfecting")}>
+            <h2 className={styles.cardTitle}>{t("Aspects perfecting")}</h2>
             {almanac.mundane.length === 0 ? (
               <p className={styles.muted}>
-                No planet-to-planet aspect perfects today (Moon aspects are
-                part of the void-of-course story).
+                {t(
+                  "No planet-to-planet aspect perfects today (Moon aspects are part of the void-of-course story).",
+                )}
               </p>
             ) : (
               <ul className={styles.eventList}>
                 {almanac.mundane.map((h) => (
                   <li key={`${h.a}-${h.b}-${h.utc}`}>
-                    <span className={styles.time}>{timeOf(h.utc)}</span>{" "}
+                    <span className={styles.time}>{timeOf(h.utc, lang)}</span>{" "}
                     <span aria-hidden="true">{PLANET_GLYPH_CHARS[h.a]}</span>{" "}
-                    {PLANET_NAMES[h.a]}{" "}
-                    {MAJOR_ANGLE_NAMES[h.angle] ?? `${h.angle}°`}{" "}
+                    {t(PLANET_NAMES[h.a])}{" "}
+                    {MAJOR_ANGLE_NAMES[h.angle]
+                      ? t(MAJOR_ANGLE_NAMES[h.angle])
+                      : `${h.angle}°`}{" "}
                     <span aria-hidden="true">{PLANET_GLYPH_CHARS[h.b]}</span>{" "}
-                    {PLANET_NAMES[h.b]}
+                    {t(PLANET_NAMES[h.b])}
                   </li>
                 ))}
               </ul>
             )}
           </section>
 
-          <section className={styles.card} aria-label="Ingresses and stations">
-            <h2 className={styles.cardTitle}>Ingresses &amp; stations</h2>
+          <section className={styles.card} aria-label={t("Ingresses and stations")}>
+            <h2 className={styles.cardTitle}>{t("Ingresses & stations")}</h2>
             {almanac.ingresses.length === 0 &&
             almanac.stations.length === 0 ? (
               <p className={styles.muted}>
-                No planet changes sign or direction today.
+                {t("No planet changes sign or direction today.")}
               </p>
             ) : (
               <ul className={styles.eventList}>
                 {[
                   ...almanac.stations.map((s) => ({
                     utc: s.utc,
-                    text: `${PLANET_NAMES[s.planet]} stations ${s.direction}`,
+                    text:
+                      s.direction === "retrograde"
+                        ? t("{planet} stations retrograde", {
+                            planet: t(PLANET_NAMES[s.planet]),
+                          })
+                        : t("{planet} stations direct", {
+                            planet: t(PLANET_NAMES[s.planet]),
+                          }),
                   })),
                   ...almanac.ingresses.map((i) => ({
                     utc: i.utc,
-                    text: `${PLANET_NAMES[i.planet]} enters ${SIGN_NAMES[i.sign]}`,
+                    text: t("{planet} enters {sign}", {
+                      planet: t(PLANET_NAMES[i.planet]),
+                      sign: t(SIGN_NAMES[i.sign]),
+                    }),
                   })),
                 ]
                   .sort((a, b) => a.utc.localeCompare(b.utc))
                   .map((ev) => (
                     <li key={`${ev.utc}-${ev.text}`}>
-                      <span className={styles.time}>{timeOf(ev.utc)}</span>{" "}
+                      <span className={styles.time}>{timeOf(ev.utc, lang)}</span>{" "}
                       {ev.text}
                     </li>
                   ))}
@@ -307,12 +326,12 @@ export default function AlmanacPanel({
           </section>
 
           {jewish && (
-            <section className={styles.card} aria-label="Jewish calendar">
-              <h2 className={styles.cardTitle}>Jewish calendar</h2>
+            <section className={styles.card} aria-label={t("Jewish calendar")}>
+              <h2 className={styles.cardTitle}>{t("Jewish calendar")}</h2>
               <JewishDayEvents day={jewish} />
               {!location && (
                 <p className={styles.muted}>
-                  Set a home location for candle-lighting and havdalah times.
+                  {t("Set a home location for candle-lighting and havdalah times.")}
                 </p>
               )}
             </section>
@@ -320,33 +339,33 @@ export default function AlmanacPanel({
 
           <section
             className={`${styles.card} ${styles.cardWide}`}
-            aria-label="Timing windows"
+            aria-label={t("Timing windows")}
           >
-            <h2 className={styles.cardTitle}>Timing windows</h2>
+            <h2 className={styles.cardTitle}>{t("Timing windows")}</h2>
             <div className={styles.locationRow}>
               <label>
-                Intent{" "}
+                {t("Intent")}{" "}
                 <select
                   value={intent}
                   onChange={(e) => setIntent(e.target.value as Intent | "")}
                 >
-                  <option value="">Any</option>
+                  <option value="">{t("Any")}</option>
                   {INTENT_OPTIONS.map((o) => (
                     <option key={o.value} value={o.value}>
-                      {o.label}
+                      {t(o.label)}
                     </option>
                   ))}
                 </select>
               </label>
               {location ? (
                 <span className={styles.muted}>
-                  Hours for {location.label}{" "}
-                  <button onClick={() => setPicking(true)}>Change</button>
+                  {t("Hours for {place}", { place: location.label })}{" "}
+                  <button onClick={() => setPicking(true)}>{t("Change")}</button>
                 </span>
               ) : (
                 <span className={styles.muted}>
-                  No home location — scoring the whole day.{" "}
-                  <button onClick={() => setPicking(true)}>Set location</button>
+                  {t("No home location — scoring the whole day.")}{" "}
+                  <button onClick={() => setPicking(true)}>{t("Set location")}</button>
                 </span>
               )}
             </div>
@@ -360,12 +379,14 @@ export default function AlmanacPanel({
               />
             )}
             {electional === null ? (
-              <p className={styles.muted}>Scoring the day…</p>
+              <p className={styles.muted}>{t("Scoring the day…")}</p>
             ) : (
               <>
                 <p>
-                  {CLASSICAL_PLANET_LABELS[electional.dayRuler]} rules the day
-                  {electional.mercuryRetrograde && " · Mercury retrograde"}
+                  {t("{planet} rules the day", {
+                    planet: t(CLASSICAL_PLANET_LABELS[electional.dayRuler]),
+                  })}
+                  {electional.mercuryRetrograde && ` · ${t("Mercury retrograde")}`}
                 </p>
                 <ul className={styles.windowList}>
                   {electional.windows.map((w) => (
@@ -375,16 +396,22 @@ export default function AlmanacPanel({
                     >
                       <span>
                         <strong>
-                          {timeOf(w.startUtc)}–{timeOf(w.endUtc)}
+                          {timeOf(w.startUtc, lang)}–{timeOf(w.endUtc, lang)}
                         </strong>
                         {w.hourRuler && (
                           <>
                             {" "}
-                            · {CLASSICAL_PLANET_LABELS[w.hourRuler]} hour
-                            {w.isDay === false && " (night)"}
+                            ·{" "}
+                            {w.isDay === false
+                              ? t("{planet} hour (night)", {
+                                  planet: t(CLASSICAL_PLANET_LABELS[w.hourRuler]),
+                                })
+                              : t("{planet} hour", {
+                                  planet: t(CLASSICAL_PLANET_LABELS[w.hourRuler]),
+                                })}
                           </>
                         )}{" "}
-                        · {w.verdict}
+                        · {verdictLabel(t, w.verdict)}
                       </span>
                       {w.factors.length > 0 && (
                         <ul className={styles.factorList}>
@@ -401,10 +428,9 @@ export default function AlmanacPanel({
                   ))}
                 </ul>
                 <p className={styles.muted}>
-                  Rule-based, not a prediction: void-of-course Moon marks a
-                  window “avoid”; the Moon’s applying aspect, the planetary
-                  hour and day ruler for your intent, and Mercury retrograde
-                  do the rest.
+                  {t(
+                    "Rule-based, not a prediction: void-of-course Moon marks a window “avoid”; the Moon’s applying aspect, the planetary hour and day ruler for your intent, and Mercury retrograde do the rest.",
+                  )}
                 </p>
               </>
             )}
@@ -413,8 +439,9 @@ export default function AlmanacPanel({
       )}
 
       <p className={styles.muted}>
-        Times are shown in your device’s timezone; planetary hours follow the
-        home location’s sun.
+        {t(
+          "Times are shown in your device’s timezone; planetary hours follow the home location’s sun.",
+        )}
       </p>
     </div>
   );

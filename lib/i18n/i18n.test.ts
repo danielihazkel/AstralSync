@@ -38,9 +38,11 @@ function usedKeys(): { plain: Set<string>; counted: Set<string> } {
   const countRe = new RegExp(String.raw`\bt\.n\(\s*[^,]+,\s*` + STR, "g");
   for (const f of files) {
     // Comments may show example calls; only code counts.
+    // Line comments go first: one that merely mentions "/*" must not
+    // open a block that swallows the code after it.
     const src = readFileSync(f, "utf8")
-      .replace(/\/\*[\s\S]*?\*\//g, "")
-      .replace(/^\s*\/\/.*$/gm, "");
+      .replace(/(^|[^:"'`\\])\/\/.*$/gm, "$1")
+      .replace(/\/\*[\s\S]*?\*\//g, "");
     for (const m of src.matchAll(plainRe)) plain.add(literal(m[1].slice(1, -1)));
     for (const m of src.matchAll(countRe)) counted.add(literal(m[1].slice(1, -1)));
   }
@@ -88,7 +90,12 @@ describe("Hebrew dictionary", () => {
     const bad: string[] = [];
     for (const [en, he] of Object.entries(HE)) {
       const key = en.replace(/\|(one|other)$/, "");
-      if (placeholders(key).join() !== placeholders(he).join()) bad.push(`placeholders: ${en}`);
+      // A singular form may spell the number out ("רשומה אחת"): only
+      // {count} may go missing, and only there.
+      const expected = en.endsWith("|one")
+        ? placeholders(key).filter((p) => p !== "count" || placeholders(he).includes("count"))
+        : placeholders(key);
+      if (expected.join() !== placeholders(he).join()) bad.push(`placeholders: ${en}`);
       // Pure symbols/numbers/names may legitimately stay as they are.
       if (/[A-Za-z]{3,}/.test(key) && !/[֐-׿]/.test(he)) bad.push(`not Hebrew: ${en}`);
     }

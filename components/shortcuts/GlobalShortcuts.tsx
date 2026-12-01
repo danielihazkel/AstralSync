@@ -9,6 +9,7 @@ import {
   tabHref,
 } from "@/lib/shortcuts";
 import CommandPalette from "./CommandPalette";
+import { useT } from "@/components/i18n/useT";
 import styles from "./shortcuts.module.css";
 
 /** How long a bare "g" waits for its second key. */
@@ -28,6 +29,7 @@ function currentPath(): string {
  * DOM events.
  */
 export default function GlobalShortcuts() {
+  const t = useT();
   const router = useRouter();
   const pathname = usePathname();
   const [paletteOpen, setPaletteOpen] = useState(false);
@@ -146,14 +148,18 @@ export default function GlobalShortcuts() {
             className={styles.help}
             role="dialog"
             aria-modal="true"
-            aria-label="Keyboard shortcuts"
+            aria-label={t("Keyboard shortcuts")}
           >
-            <h2 className={styles.helpTitle}>Keyboard shortcuts</h2>
+            <h2 className={styles.helpTitle}>{t("Keyboard shortcuts")}</h2>
             <dl className={styles.helpList}>
               {SHORTCUT_HELP.map((row) => (
                 <div key={row.keys} className={styles.helpRow}>
                   <dt className={styles.keys}>{row.keys}</dt>
-                  <dd className={styles.helpDesc}>{row.description}</dd>
+                  <dd className={styles.helpDesc}>
+                    {row.page
+                      ? t("Go to {page}", { page: t(row.page) })
+                      : t(row.description)}
+                  </dd>
                 </div>
               ))}
             </dl>

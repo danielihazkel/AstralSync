@@ -7,6 +7,7 @@ import Markdown from "@/components/Markdown";
 import LifePathDerivation from "./LifePathDerivation";
 import NameDerivation from "./NameDerivation";
 import NumerologyCycles, { type CyclesProse } from "./NumerologyCycles";
+import { useT } from "@/components/i18n/useT";
 import styles from "./numerology.module.css";
 
 export interface NumeroProseEntry {
@@ -38,6 +39,7 @@ export default function NumerologyPanel({
   /** Civil "YYYY-MM-DD" — the cycles' input. */
   birthDate: string;
 }) {
+  const t = useT();
   const derivation = toNumeroDerivation(numero);
   const isGematria = numero.system === "gematria";
   // Both-names case only: for Hebrew-only profiles the primary destiny IS
@@ -48,45 +50,46 @@ export default function NumerologyPanel({
     <div className={styles.panel}>
       <div className={styles.numberCards}>
         <div className={styles.numberCard}>
-          <span className={styles.numberLabel}>Life Path</span>
+          <span className={styles.numberLabel}>{t("Life Path")}</span>
           <span className={styles.numberValue}>
             {numero.lifePath}
             {numero.isMasterLifePath && (
-              <span className={styles.masterBadge}>master number</span>
+              <span className={styles.masterBadge}>{t("master number")}</span>
             )}
           </span>
         </div>
         {numero.destiny !== null && (
           <div className={styles.numberCard}>
             <span className={styles.numberLabel}>
-              Destiny / Expression{isGematria && " (gematria)"}
+              {t("Destiny / Expression")}
+              {isGematria && ` (${t("gematria")})`}
             </span>
             <span className={styles.numberValue}>
               {numero.destiny}
               {derivation.destiny?.isMaster && (
-                <span className={styles.masterBadge}>master number</span>
+                <span className={styles.masterBadge}>{t("master number")}</span>
               )}
             </span>
           </div>
         )}
         {numero.soulUrge !== null && (
           <div className={styles.numberCard}>
-            <span className={styles.numberLabel}>Soul Urge</span>
+            <span className={styles.numberLabel}>{t("Soul Urge")}</span>
             <span className={styles.numberValue}>
               {numero.soulUrge}
               {derivation.soulUrge?.isMaster && (
-                <span className={styles.masterBadge}>master number</span>
+                <span className={styles.masterBadge}>{t("master number")}</span>
               )}
             </span>
           </div>
         )}
         {hebrewDestiny && (
           <div className={styles.numberCard}>
-            <span className={styles.numberLabel}>Destiny (gematria)</span>
+            <span className={styles.numberLabel}>{t("Destiny (gematria)")}</span>
             <span className={styles.numberValue}>
               {hebrewDestiny.value}
               {hebrewDestiny.isMaster && (
-                <span className={styles.masterBadge}>master number</span>
+                <span className={styles.masterBadge}>{t("master number")}</span>
               )}
             </span>
           </div>
@@ -99,21 +102,21 @@ export default function NumerologyPanel({
         <NameDerivation
           title={
             isGematria
-              ? "Destiny — Hebrew gematria, letter by letter"
-              : "Destiny / Expression — every letter"
+              ? t("Destiny — Hebrew gematria, letter by letter")
+              : t("Destiny / Expression — every letter")
           }
           result={derivation.destiny}
         />
       )}
       {derivation.soulUrge && (
         <NameDerivation
-          title="Soul Urge — vowels only"
+          title={t("Soul Urge — vowels only")}
           result={derivation.soulUrge}
         />
       )}
       {hebrewDestiny && (
         <NameDerivation
-          title="Destiny — Hebrew gematria, letter by letter"
+          title={t("Destiny — Hebrew gematria, letter by letter")}
           result={hebrewDestiny}
         />
       )}
@@ -139,8 +142,9 @@ export default function NumerologyPanel({
 
       {(isGematria || hebrewDestiny) && (
         <p className={styles.note}>
-          Soul Urge is not offered for Hebrew names: unvocalized Hebrew
-          doesn&apos;t mark vowels, so a vowels-only number would be guesswork.
+          {t(
+            "Soul Urge is not offered for Hebrew names: unvocalized Hebrew doesn't mark vowels, so a vowels-only number would be guesswork.",
+          )}
         </p>
       )}
 
@@ -148,12 +152,13 @@ export default function NumerologyPanel({
 
       {derivation.destiny === null && (
         <p className={styles.note}>
-          No birth name on this profile — the Life Path number comes from the
-          birth date alone.{" "}
+          {t(
+            "No birth name on this profile — the Life Path number comes from the birth date alone.",
+          )}{" "}
           <Link href={`/profile/edit?id=${profileId}`}>
-            Add the full birth name
+            {t("Add the full birth name")}
           </Link>{" "}
-          to unlock the Destiny and Soul Urge numbers.
+          {t("to unlock the Destiny and Soul Urge numbers.")}
         </p>
       )}
     </div>

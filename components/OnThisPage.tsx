@@ -1,3 +1,6 @@
+"use client";
+
+import { useT } from "@/components/i18n/useT";
 import styles from "./onThisPage.module.css";
 
 export interface PageSection {
@@ -15,10 +18,11 @@ export interface PageSection {
  * page doesn't need a map.
  */
 export default function OnThisPage({ sections }: { sections: PageSection[] }) {
+  const t = useT();
   if (sections.length < 3) return null;
   return (
-    <nav className={styles.nav} aria-label="On this page">
-      <span className={styles.label}>On this page:</span>
+    <nav className={styles.nav} aria-label={t("On this page")}>
+      <span className={styles.label}>{t("On this page:")}</span>
       <ul className={styles.list}>
         {sections.map((s) => (
           <li key={s.id}>

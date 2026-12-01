@@ -7,6 +7,7 @@ import { HOUSE_SYSTEM_NAMES } from "@/components/format";
 import { profileToInput } from "./profileToInput";
 import styles from "./profile.module.css";
 import { useRefreshView } from "@/components/view/useView";
+import { useT } from "@/components/i18n/useT";
 
 const SYSTEMS: HouseSystem[] = [
   "placidus",
@@ -34,6 +35,7 @@ export default function HouseSystemSelector({
   actualSystem: HouseSystem;
   fallbackApplied: boolean;
 }) {
+  const t = useT();
   const refreshView = useRefreshView();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -54,17 +56,17 @@ export default function HouseSystemSelector({
     }
     if (res?.status === 409) {
       setError(
-        "This profile was changed elsewhere at the same time — reload and try again.",
+        t("This profile was changed elsewhere at the same time — reload and try again."),
       );
     } else {
-      setError("Could not switch the house system.");
+      setError(t("Could not switch the house system."));
     }
   }
 
   return (
     <div className={styles.houseSystem}>
       <label className={styles.houseSystemLabel}>
-        House system
+        {t("House system")}
         <select
           value={requestedSystem}
           onChange={(e) => change(e.target.value as HouseSystem)}
@@ -72,21 +74,24 @@ export default function HouseSystemSelector({
         >
           {SYSTEMS.map((s) => (
             <option key={s} value={s}>
-              {HOUSE_SYSTEM_NAMES[s]}
+              {t(HOUSE_SYSTEM_NAMES[s])}
             </option>
           ))}
         </select>
       </label>
-      {busy && <span className={styles.hint}>Recomputing…</span>}
+      {busy && <span className={styles.hint}>{t("Recomputing…")}</span>}
       {fallbackApplied && (
         <span className={styles.hint}>
-          {HOUSE_SYSTEM_NAMES[requestedSystem]} is undefined at this latitude —{" "}
-          {HOUSE_SYSTEM_NAMES[actualSystem]} was used.
+          {t("{requested} is undefined at this latitude — {actual} was used.", {
+            requested: t(HOUSE_SYSTEM_NAMES[requestedSystem]),
+            actual: t(HOUSE_SYSTEM_NAMES[actualSystem]),
+          })}
         </span>
       )}
       <span className={styles.hint}>
-        Switching creates a new chart version; earlier versions stay in the
-        history below.
+        {t(
+          "Switching creates a new chart version; earlier versions stay in the history below.",
+        )}
       </span>
       {error && <span className={styles.selectorError}>{error}</span>}
     </div>

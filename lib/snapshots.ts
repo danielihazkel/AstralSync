@@ -29,11 +29,11 @@ import {
   type Reading,
   type ReadingGenerator,
 } from "@prisma/client";
-import { prisma } from "./db";
+import { prisma } from "@/lib/db";
 import { loadUiLanguage } from "./appSettings";
 import { describeSnapshotChange, type SnapshotNoteInput } from "./snapshotNote";
 import { softDeleteProfile } from "./trash";
-import { resolveBirthMoment, timezoneFor, type TzWarning } from "./tz";
+import { resolveBirthMoment, timezoneFor, type TzWarning } from "@/lib/tz";
 import { toProfileBirthData, type ProfileInput } from "./validation";
 import { CONTENT_VERSION } from "./versions";
 

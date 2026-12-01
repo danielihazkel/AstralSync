@@ -4,6 +4,7 @@ import { useState } from "react";
 import { announceUndo, restoreFromTrash } from "@/components/undo/undoBus";
 import styles from "@/components/profiles/DeleteProfileButton.module.css";
 import { useRefreshView } from "@/components/view/useView";
+import { useT } from "@/components/i18n/useT";
 
 /**
  * Discard a stored AI reading with inline confirmation. Readings are
@@ -13,6 +14,7 @@ import { useRefreshView } from "@/components/view/useView";
  * the slot.
  */
 export default function DiscardReadingButton({ endpoint }: { endpoint: string }) {
+  const t = useT();
   const refreshView = useRefreshView();
   const [confirming, setConfirming] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -25,7 +27,7 @@ export default function DiscardReadingButton({ endpoint }: { endpoint: string })
     // 404 ⇒ discarded concurrently — refresh shows reality either way.
     if (!res || (!res.ok && res.status !== 404)) {
       setBusy(false);
-      setError("Discard failed — is the server running?");
+      setError(t("Discard failed — is the server running?"));
       return;
     }
     if (res.ok) {
@@ -35,7 +37,7 @@ export default function DiscardReadingButton({ endpoint }: { endpoint: string })
       if (typeof body?.archiveId === "number") {
         const archiveId = body.archiveId;
         announceUndo({
-          message: "Reading moved to the Trash.",
+          message: t("Reading moved to the Trash."),
           restore: () => restoreFromTrash("reading", archiveId),
         });
       }
@@ -48,9 +50,9 @@ export default function DiscardReadingButton({ endpoint }: { endpoint: string })
       <button
         className={styles.trigger}
         onClick={() => setConfirming(true)}
-        aria-label="Discard this AI reading"
+        aria-label={t("Discard this AI reading")}
       >
-        Discard
+        {t("Discard")}
       </button>
     );
   }
@@ -61,12 +63,13 @@ export default function DiscardReadingButton({ endpoint }: { endpoint: string })
         <span className={styles.error}>{error}</span>
       ) : (
         <span className={styles.prompt}>
-          Discard this reading? It moves to the Trash and a new one can be
-          generated.
+          {t(
+            "Discard this reading? It moves to the Trash and a new one can be generated.",
+          )}
         </span>
       )}
       <button className={styles.confirm} onClick={handleDiscard} disabled={busy}>
-        {busy ? "Discarding…" : "Discard"}
+        {busy ? t("Discarding…") : t("Discard")}
       </button>
       <button
         className={styles.cancel}
@@ -76,7 +79,7 @@ export default function DiscardReadingButton({ endpoint }: { endpoint: string })
         }}
         disabled={busy}
       >
-        Cancel
+        {t("Cancel")}
       </button>
     </span>
   );

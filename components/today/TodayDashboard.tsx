@@ -11,6 +11,7 @@ import {
   CLASSICAL_PLANET_LABELS,
   PLANET_NAMES,
   SIGN_NAMES,
+  ordinalHouse,
 } from "@/components/format";
 import { PLANET_GLYPH_CHARS, SIGN_GLYPH_CHARS } from "@/components/chart/glyphs";
 import HomeLocationPicker from "@/components/settings/HomeLocationPicker";
@@ -29,6 +30,9 @@ import {
   natalEclipsePoints,
 } from "@/lib/eclipseContacts";
 import { universalYear } from "@astralsync/numero-core";
+import { useT } from "@/components/i18n/useT";
+import { formatDate, formatDateTime } from "@/lib/i18n/format";
+import { eclipseName } from "@/components/calendar/calendarFormat";
 import styles from "./today.module.css";
 
 export interface TodayAnniversaryEvent extends AnniversaryEvent {
@@ -89,6 +93,12 @@ export default function TodayDashboard({
   /** The eight moon_phase entries (lib/content resolveMoonPhaseProse). */
   moonPhaseProse?: Record<string, EntryProse>;
 }) {
+  const t = useT();
+  const lang = t.lang;
+  const shortDay = (iso: string) =>
+    formatDate(lang, iso, { month: "short", day: "numeric" });
+  const clock = (iso: string) =>
+    formatDateTime(lang, iso, { hour: "2-digit", minute: "2-digit" });
   const [sky, setSky] = useState<TodaySky | null>(null);
   const [jewishToday, setJewishToday] = useState<JewishEvent[]>([]);
   const [anniversaries, setAnniversaries] = useState<
@@ -168,8 +178,8 @@ export default function TodayDashboard({
 
   if (!sky) {
     return (
-      <section className={styles.strip} aria-label="Today">
-        <p className={styles.muted}>Reading today’s sky…</p>
+      <section className={styles.strip} aria-label={t("Today")}>
+        <p className={styles.muted}>{t("Reading today’s sky…")}</p>
       </section>
     );
   }
@@ -187,17 +197,20 @@ export default function TodayDashboard({
   const upcomingGroups = upcoming ? splitByPrimary(upcoming) : null;
 
   const transitItems = (items: typeof sky.transits) =>
-    items.map((t) => (
-      <li key={t.profileId}>
-        <Link className={styles.who} href={`/profile?id=${t.profileId}&tab=transits`}>
-          {t.displayName}
+    items.map((tr) => (
+      <li key={tr.profileId}>
+        <Link className={styles.who} href={`/profile?id=${tr.profileId}&tab=transits`}>
+          {tr.displayName}
         </Link>
         :{" "}
-        {t.aspects.map((a, i) => (
+        {tr.aspects.map((a, i) => (
           <span key={`${a.a}-${a.b}-${a.type}`}>
             {i > 0 && ", "}
-            {PLANET_NAMES[a.a]} {ASPECT_NAMES[a.type].toLowerCase()} natal{" "}
-            {PLANET_NAMES[a.b]}
+            {t("{planet} {aspect} natal {target}", {
+              planet: t(PLANET_NAMES[a.a]),
+              aspect: t(ASPECT_NAMES[a.type]).toLowerCase(),
+              target: t(PLANET_NAMES[a.b]),
+            })}
             <span className={styles.orb}> ({a.orb.toFixed(1)}°)</span>
           </span>
         ))}
@@ -214,7 +227,7 @@ export default function TodayDashboard({
         </p>
         {u.events.length === 0 ? (
           <p className={styles.muted}>
-            No exact transit this week (the Moon is not scanned here).
+            {t("No exact transit this week (the Moon is not scanned here).")}
           </p>
         ) : (
           <ul className={styles.transitList}>
@@ -223,16 +236,21 @@ export default function TodayDashboard({
                 <Link
                   href={momentHref(u.profileId, "transits", todayLocalDate(new Date(e.utc)))}
                 >
-                  {new Date(e.utc).toLocaleDateString(undefined, {
+                  {formatDate(lang, e.utc, {
                     weekday: "short",
                     month: "short",
                     day: "numeric",
                   })}
                 </Link>
-                : {PLANET_NAMES[e.a]} {ASPECT_NAMES[e.type].toLowerCase()}{" "}
-                natal {PLANET_NAMES[e.b]}
+                :{" "}
+                {t("{planet} {aspect} natal {target}", {
+                  planet: t(PLANET_NAMES[e.a]),
+                  aspect: t(ASPECT_NAMES[e.type]).toLowerCase(),
+                  target: t(PLANET_NAMES[e.b]),
+                })}
                 {e.retrograde && " ℞"}
-                {e.pass.of > 1 && ` (pass ${e.pass.n} of ${e.pass.of})`}
+                {e.pass.of > 1 &&
+                  ` ${t("(pass {n} of {of})", { n: e.pass.n, of: e.pass.of })}`}
               </li>
             ))}
           </ul>
@@ -241,74 +259,78 @@ export default function TodayDashboard({
     ));
 
   return (
-    <section className={styles.strip} aria-label="Today">
+    <section className={styles.strip} aria-label={t("Today")}>
       <div className={styles.cards}>
         <div className={styles.card}>
-          <h3 className={styles.cardTitle}>Moon</h3>
+          <h3 className={styles.cardTitle}>{t("Moon")}</h3>
           <p className={styles.big}>
             <span className={styles.glyph} aria-hidden="true">
               {moonGlyph + "︎"}
             </span>
-            {SIGN_NAMES[sky.moon.sign]}
+            {t(SIGN_NAMES[sky.moon.sign])}
           </p>
           <p className={styles.muted}>
-            {sky.moon.phaseName} · {Math.round(sky.moon.illumination * 100)}% lit
+            {t(sky.moon.phaseName)} ·{" "}
+            {t("{pct}% lit", { pct: Math.round(sky.moon.illumination * 100) })}
           </p>
           <MoonPhaseProse phaseName={sky.moon.phaseName} prose={moonPhaseProse} />
           <p className={styles.muted}>
-            Mansion {sky.moon.mansion.index} · {sky.moon.mansion.name}
+            {t("Mansion {index} · {name}", {
+              index: sky.moon.mansion.index,
+              name: sky.moon.mansion.name,
+            })}
           </p>
           <p className={styles.muted}>
-            {sky.moon.nextQuarter.name} on{" "}
-            {new Date(sky.moon.nextQuarter.atUtc).toLocaleDateString(undefined, {
-              month: "short",
-              day: "numeric",
+            {t("{quarter} on {date}", {
+              quarter: t(sky.moon.nextQuarter.name),
+              date: shortDay(sky.moon.nextQuarter.atUtc),
             })}
           </p>
           {sky.moon.voidOfCourse && (
             <p className={styles.muted}>
-              Void of course until{" "}
-              {new Date(sky.moon.voidOfCourse.until).toLocaleTimeString(
-                undefined,
-                { hour: "2-digit", minute: "2-digit" },
-              )}{" "}
-              → enters {SIGN_NAMES[sky.moon.voidOfCourse.nextSign]}
+              {t("Void of course until {time} → enters {sign}", {
+                time: clock(sky.moon.voidOfCourse.until),
+                sign: t(SIGN_NAMES[sky.moon.voidOfCourse.nextSign]),
+              })}
             </p>
           )}
           <Link className={styles.cardLink} href={`/calendar/day?date=${sky.hebrew.civilDate}`}>
-            Today’s almanac →
+            {t("Today’s almanac →")}
           </Link>
         </div>
 
         <div className={styles.card}>
-          <h3 className={styles.cardTitle}>Hebrew date</h3>
+          <h3 className={styles.cardTitle}>{t("Hebrew date")}</h3>
           <p className={styles.big} lang="he">
             {sky.hebrew.parts.renderGematriya}
           </p>
           <p className={styles.muted}>
-            {sky.hebrew.parts.day} {sky.hebrew.parts.monthName}{" "}
+            {sky.hebrew.parts.day} {t(sky.hebrew.parts.monthName)}{" "}
             {sky.hebrew.parts.year} ·{" "}
             <span className={styles.glyph} aria-hidden="true">
               {mazalSign + "︎"}
             </span>
-            mazal {sky.hebrew.mazal.mazal}
+            {t("mazal {name}", {
+              name: lang === "he" ? sky.hebrew.mazal.hebrew : sky.hebrew.mazal.mazal,
+            })}
           </p>
           <p className={styles.muted}>
-            Universal year{" "}
-            {universalYear(Number(sky.hebrew.civilDate.slice(0, 4))).value} — the
-            numerology of the calendar year, shared by everyone
+            {t(
+              "Universal year {year} — the numerology of the calendar year, shared by everyone",
+              { year: universalYear(Number(sky.hebrew.civilDate.slice(0, 4))).value },
+            )}
           </p>
           {jewishToday.length > 0 && (
             <ul className={styles.jewishToday}>
               {jewishToday.map((e) => (
                 <li key={`${e.kind}-${e.title}`} className={e.major ? styles.yomTov : undefined}>
-                  {e.title}
+                  {lang === "he" ? e.titleHe : e.title}
                 </li>
               ))}
             </ul>
           )}
           {anniversaries.length > 0 && (
-            <ul className={styles.jewishToday} aria-label="Hebrew anniversaries">
+            <ul className={styles.jewishToday} aria-label={t("Hebrew anniversaries")}>
               {anniversaries.map((a) => (
                 <li key={a.key}>
                   <Link href={`/profile?id=${a.profileId}&tab=life-events`}>{a.label}</Link>
@@ -318,54 +340,50 @@ export default function TodayDashboard({
           )}
           {sky.hebrew.approximate && (
             <p className={styles.muted}>
-              After sunset the next Hebrew day begins — set a location to
-              account for it.
+              {t(
+                "After sunset the next Hebrew day begins — set a location to account for it.",
+              )}
             </p>
           )}
           {primaryId !== null && (
             <Link className={styles.cardLink} href={`/profile?id=${primaryId}&tab=mazal`}>
-              Your mazal →
+              {t("Your mazal →")}
             </Link>
           )}
         </div>
 
         <div className={styles.card}>
-          <h3 className={styles.cardTitle}>Planetary hour</h3>
+          <h3 className={styles.cardTitle}>{t("Planetary hour")}</h3>
           {sky.hour ? (
             <>
               <p className={styles.big}>
                 <span className={styles.glyph} aria-hidden="true">
                   {PLANET_GLYPH_CHARS[sky.hour.planet] + "︎"}
                 </span>
-                {CLASSICAL_PLANET_LABELS[sky.hour.planet]}
+                {t(CLASSICAL_PLANET_LABELS[sky.hour.planet])}
               </p>
               <p className={styles.muted}>
-                {sky.hour.hourIndex}
-                {sky.hour.hourIndex === 1
-                  ? "st"
-                  : sky.hour.hourIndex === 2
-                    ? "nd"
-                    : sky.hour.hourIndex === 3
-                      ? "rd"
-                      : "th"}{" "}
-                hour of the {sky.hour.isDay ? "day" : "night"} · day ruler{" "}
-                {CLASSICAL_PLANET_LABELS[sky.hour.dayRuler]}
+                {sky.hour.isDay
+                  ? t("{nth} hour of the day · day ruler {planet}", {
+                      nth: ordinalHouse(sky.hour.hourIndex, lang),
+                      planet: t(CLASSICAL_PLANET_LABELS[sky.hour.dayRuler]),
+                    })
+                  : t("{nth} hour of the night · day ruler {planet}", {
+                      nth: ordinalHouse(sky.hour.hourIndex, lang),
+                      planet: t(CLASSICAL_PLANET_LABELS[sky.hour.dayRuler]),
+                    })}
               </p>
               <p className={styles.muted}>
-                until{" "}
-                {new Date(sky.hour.endUtc).toLocaleTimeString(undefined, {
-                  hour: "2-digit",
-                  minute: "2-digit",
-                })}
+                {t("until {time}", { time: clock(sky.hour.endUtc) })}
               </p>
             </>
           ) : location ? (
             <p className={styles.muted}>
-              No planetary hours here today (no sunrise or sunset).
+              {t("No planetary hours here today (no sunrise or sunset).")}
             </p>
           ) : (
             <p className={styles.muted}>
-              Set your location to see the current planetary hour.
+              {t("Set your location to see the current planetary hour.")}
             </p>
           )}
           {picking ? (
@@ -384,23 +402,29 @@ export default function TodayDashboard({
               className={styles.linkButton}
               onClick={() => setPicking(true)}
             >
-              {location ? `Location: ${location.label} — change` : "Set location"}
+              {location
+                ? t("Location: {place} — change", { place: location.label })
+                : t("Set location")}
             </button>
           )}
         </div>
       </div>
 
       {sky.stations.length > 0 && (
-        <div className={styles.transits} aria-label="Upcoming stations">
-          <h3 className={styles.cardTitle}>Stations this week</h3>
+        <div className={styles.transits} aria-label={t("Upcoming stations")}>
+          <h3 className={styles.cardTitle}>{t("Stations this week")}</h3>
           <ul className={styles.transitList}>
             {sky.stations.map((s) => (
               <li key={`${s.planet}-${s.kind}`}>
-                {PLANET_NAMES[s.planet]} stations {s.kind} around{" "}
-                {new Date(s.aroundUtc).toLocaleDateString(undefined, {
-                  month: "short",
-                  day: "numeric",
-                })}
+                {s.kind === "retrograde"
+                  ? t("{planet} stations retrograde around {date}", {
+                      planet: t(PLANET_NAMES[s.planet]),
+                      date: shortDay(s.aroundUtc),
+                    })
+                  : t("{planet} stations direct around {date}", {
+                      planet: t(PLANET_NAMES[s.planet]),
+                      date: shortDay(s.aroundUtc),
+                    })}
               </li>
             ))}
           </ul>
@@ -408,8 +432,8 @@ export default function TodayDashboard({
       )}
 
       {sky.eclipses.length > 0 && (
-        <div className={styles.transits} aria-label="Upcoming eclipses">
-          <h3 className={styles.cardTitle}>Eclipses ahead</h3>
+        <div className={styles.transits} aria-label={t("Upcoming eclipses")}>
+          <h3 className={styles.cardTitle}>{t("Eclipses ahead")}</h3>
           <ul className={styles.transitList}>
             {sky.eclipses.map((e) => {
               // Whose chart it lands on: planets only — the strip carries
@@ -422,14 +446,13 @@ export default function TodayDashboard({
                 .filter((h) => h.contacts.length > 0);
               return (
                 <li key={e.peakUtc}>
-                  {e.type[0].toUpperCase() + e.type.slice(1)} {e.kind} eclipse ·{" "}
+                  {eclipseName(t, e)} ·{" "}
                   <span className={styles.glyph} aria-hidden="true">
                     {SIGN_GLYPH_CHARS[e.sign] + "︎"}
                   </span>
-                  {Math.floor(e.degreeInSign)}° {SIGN_NAMES[e.sign]} on{" "}
-                  {new Date(e.peakUtc).toLocaleDateString(undefined, {
-                    month: "short",
-                    day: "numeric",
+                  {t("{position} on {date}", {
+                    position: `${Math.floor(e.degreeInSign)}° ${t(SIGN_NAMES[e.sign])}`,
+                    date: shortDay(e.peakUtc),
                   })}
                   {hits.map((h) => (
                     <span key={h.p.id} className={styles.eclipseHit}>
@@ -447,13 +470,13 @@ export default function TodayDashboard({
       )}
 
       {sky.transits.length > 0 && (
-        <div className={styles.transits} aria-label="Notable transits">
-          <h3 className={styles.cardTitle}>In the sky for your charts</h3>
+        <div className={styles.transits} aria-label={t("Notable transits")}>
+          <h3 className={styles.cardTitle}>{t("In the sky for your charts")}</h3>
           <ul className={styles.transitList}>{transitItems(transitGroups.lead)}</ul>
           {transitGroups.rest.length > 0 && (
             <details>
               <summary className={styles.muted}>
-                Other charts ({transitGroups.rest.length})
+                {t("Other charts ({count})", { count: transitGroups.rest.length })}
               </summary>
               <ul className={styles.transitList}>
                 {transitItems(transitGroups.rest)}
@@ -470,16 +493,16 @@ export default function TodayDashboard({
             if ((e.target as HTMLDetailsElement).open) void computeUpcoming();
           }}
         >
-          <summary className={styles.cardTitle}>Upcoming 7 days</summary>
+          <summary className={styles.cardTitle}>{t("Upcoming 7 days")}</summary>
           {upcoming === null || upcomingGroups === null ? (
-            <p className={styles.muted}>Scanning the week ahead…</p>
+            <p className={styles.muted}>{t("Scanning the week ahead…")}</p>
           ) : (
             <>
               {upcomingItems(upcomingGroups.lead)}
               {upcomingGroups.rest.length > 0 && (
                 <details>
                   <summary className={styles.muted}>
-                    Other charts ({upcomingGroups.rest.length})
+                    {t("Other charts ({count})", { count: upcomingGroups.rest.length })}
                   </summary>
                   {upcomingItems(upcomingGroups.rest)}
                 </details>
@@ -496,7 +519,7 @@ export default function TodayDashboard({
                     )
                   }
                 >
-                  Export .ics
+                  {t("Export .ics")}
                 </button>
               )}
             </>
@@ -506,9 +529,11 @@ export default function TodayDashboard({
 
       {hiddenCount > 0 && (
         <p className={styles.muted}>
-          Not scanning {hiddenCount} less recently viewed chart
-          {hiddenCount === 1 ? "" : "s"} — open a profile to bring it back
-          into the strip.
+          {t.n(
+            hiddenCount,
+            "Not scanning {count} less recently viewed chart — open a profile to bring it back into the strip.",
+            "Not scanning {count} less recently viewed charts — open a profile to bring it back into the strip.",
+          )}
         </p>
       )}
     </section>

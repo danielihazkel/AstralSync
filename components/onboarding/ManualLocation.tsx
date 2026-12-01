@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { CityOption } from "./types";
+import { useT } from "@/components/i18n/useT";
 import styles from "./wizard.module.css";
 
 function parseCoord(raw: string, min: number, max: number): number | null {
@@ -23,6 +24,7 @@ export default function ManualLocation({
 }: {
   onSelect: (city: CityOption) => void;
 }) {
+  const t = useT();
   const [latRaw, setLatRaw] = useState("");
   const [lngRaw, setLngRaw] = useState("");
   const [tz, setTz] = useState("");
@@ -69,30 +71,30 @@ export default function ManualLocation({
     <div>
       <div className={styles.coordRow}>
         <label className={styles.field}>
-          Latitude (−90 to 90, north positive)
+          {t("Latitude (−90 to 90, north positive)")}
           <input
             type="text"
             inputMode="decimal"
             value={latRaw}
             onChange={(e) => setLatRaw(e.target.value)}
-            placeholder="e.g. 48.71"
+            placeholder={t("e.g. {value}", { value: "48.71" })}
             aria-invalid={latRaw.trim() !== "" && lat === null}
           />
         </label>
         <label className={styles.field}>
-          Longitude (−180 to 180, east positive)
+          {t("Longitude (−180 to 180, east positive)")}
           <input
             type="text"
             inputMode="decimal"
             value={lngRaw}
             onChange={(e) => setLngRaw(e.target.value)}
-            placeholder="e.g. 9.99"
+            placeholder={t("e.g. {value}", { value: "9.99" })}
             aria-invalid={lngRaw.trim() !== "" && lng === null}
           />
         </label>
       </div>
       <label className={styles.field}>
-        Time zone
+        {t("Time zone")}
         <select
           value={tz}
           onChange={(e) => {
@@ -102,8 +104,8 @@ export default function ManualLocation({
         >
           <option value="" disabled>
             {lat !== null && lng !== null
-              ? "Suggesting from coordinates…"
-              : "Enter coordinates or pick a zone"}
+              ? t("Suggesting from coordinates…")
+              : t("Enter coordinates or pick a zone")}
           </option>
           {zones.map((zone) => (
             <option key={zone} value={zone}>
@@ -114,13 +116,15 @@ export default function ManualLocation({
       </label>
       {noZone && (
         <p className={styles.warning}>
-          These coordinates fall outside every timezone region (open ocean?)
-          — pick the zone that applied at the birthplace.
+          {t(
+            "These coordinates fall outside every timezone region (open ocean?) — pick the zone that applied at the birthplace.",
+          )}
         </p>
       )}
       <p className={styles.hint}>
-        Tip: an online map shows coordinates for any village — copy them here.
-        The timezone is suggested automatically and rarely needs changing.
+        {t(
+          "Tip: an online map shows coordinates for any village — copy them here. The timezone is suggested automatically and rarely needs changing.",
+        )}
       </p>
       <button
         type="button"
@@ -130,14 +134,17 @@ export default function ManualLocation({
           if (lat === null || lng === null) return;
           onSelect({
             geonameId: null,
-            label: `Custom location (${lat.toFixed(2)}°, ${lng.toFixed(2)}°)`,
+            label: t("Custom location ({lat}°, {lng}°)", {
+              lat: lat.toFixed(2),
+              lng: lng.toFixed(2),
+            }),
             lat,
             lng,
             tzIana: tz,
           });
         }}
       >
-        Use this location
+        {t("Use this location")}
       </button>
     </div>
   );

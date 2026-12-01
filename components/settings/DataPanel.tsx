@@ -11,7 +11,9 @@ import {
   type BackupState,
 } from "@/lib/backupReminder";
 import { applySettingsBundle, collectSettingsBundle } from "@/lib/settingsBundle";
+import { formatDate } from "@/lib/i18n/format";
 import { exportAllToFile } from "./exportAll";
+import { useT } from "@/components/i18n/useT";
 import styles from "./settings.module.css";
 
 /**
@@ -23,6 +25,7 @@ import styles from "./settings.module.css";
  * interval and the date of the last export live here too.
  */
 export default function DataPanel() {
+  const t = useT();
   const settingsInput = useRef<HTMLInputElement>(null);
   const [withSettings, setWithSettings] = useState(true);
   const [busy, setBusy] = useState(false);
@@ -46,7 +49,7 @@ export default function DataPanel() {
       await exportAllToFile(withSettings);
       setBackup(loadBackupState());
     } catch {
-      setNotice("Export failed — is the server running?");
+      setNotice(t("Export failed — is the server running?"));
     } finally {
       setBusy(false);
     }
@@ -63,7 +66,7 @@ export default function DataPanel() {
     try {
       data = JSON.parse(await file.text());
     } catch {
-      setNotice("That file isn't valid JSON.");
+      setNotice(t("That file isn't valid JSON."));
       return;
     }
     // Accept a bare settings bundle or the settings block of an "export
@@ -73,9 +76,9 @@ export default function DataPanel() {
         ? (data as { settings: unknown }).settings
         : data;
     if (applySettingsBundle(candidate)) {
-      setNotice("Settings applied — reload the page to see every change.");
+      setNotice(t("Settings applied — reload the page to see every change."));
     } else {
-      setNotice("That doesn't look like an AstralSync settings file.");
+      setNotice(t("That doesn't look like an AstralSync settings file."));
     }
   }
 
@@ -83,7 +86,7 @@ export default function DataPanel() {
     <div>
       <div className={styles.actions}>
         <button className={styles.reset} onClick={() => void exportAll()} disabled={busy}>
-          {busy ? "Exporting…" : "Export all profiles"}
+          {busy ? t("Exporting…") : t("Export all profiles")}
         </button>
         <label className={styles.check} style={{ flexBasis: "auto" }}>
           <input
@@ -91,31 +94,32 @@ export default function DataPanel() {
             checked={withSettings}
             onChange={(e) => setWithSettings(e.target.checked)}
           />{" "}
-          include this browser&rsquo;s settings
+          {t("include this browser’s settings")}
         </label>
       </div>
       <span className={styles.note}>
-        Every profile with all its chart versions, readings, journal notes
-        (with their mood, tags and pinned sky) and life events, plus your
-        saved relationships and the AI text you paid for: cached forecasts,
-        synastry readings, and discarded readings still in the Trash.
+        {t(
+          "Every profile with all its chart versions, readings, journal notes (with their mood, tags and pinned sky) and life events, plus your saved relationships and the AI text you paid for: cached forecasts, synastry readings, and discarded readings still in the Trash.",
+        )}
       </span>
       {backup && (
         <div className={styles.actions}>
           <span className={styles.note} style={{ marginTop: 0 }}>
             {backup.lastBackupAt
-              ? `Last backup from this browser: ${new Date(backup.lastBackupAt).toLocaleDateString(undefined, { dateStyle: "medium" })}.`
-              : "No backup from this browser yet."}
+              ? t("Last backup from this browser: {date}.", {
+                  date: formatDate(t.lang, backup.lastBackupAt, { dateStyle: "medium" }),
+                })
+              : t("No backup from this browser yet.")}
           </span>
           <label className={styles.check} style={{ flexBasis: "auto" }}>
-            Remind me on the home page{" "}
+            {t("Remind me on the home page")}{" "}
             <select
               value={backup.intervalDays}
               onChange={(e) => changeInterval(Number(e.target.value) as BackupInterval)}
             >
               {BACKUP_INTERVALS.map((d) => (
                 <option key={d} value={d}>
-                  {d === 0 ? "never" : `every ${d} days`}
+                  {d === 0 ? t("never") : t.n(d, "every {count} day", "every {count} days")}
                 </option>
               ))}
             </select>
@@ -124,13 +128,13 @@ export default function DataPanel() {
       )}
       <div className={styles.actions}>
         <span className={styles.note} style={{ marginTop: 0 }}>
-          Restore a profile or a whole export:
+          {t("Restore a profile or a whole export:")}
         </span>
         <ImportProfileButton />
       </div>
       <div className={styles.actions}>
         <button className={styles.reset} onClick={exportSettings}>
-          Export settings only
+          {t("Export settings only")}
         </button>
         <input
           ref={settingsInput}
@@ -144,7 +148,7 @@ export default function DataPanel() {
           }}
         />
         <button className={styles.reset} onClick={() => settingsInput.current?.click()}>
-          Import settings
+          {t("Import settings")}
         </button>
       </div>
       {notice && (
@@ -153,10 +157,9 @@ export default function DataPanel() {
         </p>
       )}
       <p className={styles.note}>
-        Every profile export holds every chart version, reading and note —
-        nothing held back. Settings (theme, orbs, home location, chart
-        preferences) live in this browser only and travel through these
-        files.
+        {t(
+          "Every profile export holds every chart version, reading and note — nothing held back. Settings (theme, orbs, home location, chart preferences) live in this browser only and travel through these files.",
+        )}
       </p>
     </div>
   );

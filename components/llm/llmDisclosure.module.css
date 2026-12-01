@@ -35,7 +35,7 @@
 
 .points {
   margin: 0 0 0.8rem;
-  padding-left: 1.1rem;
+  padding-inline-start: 1.1rem;
   color: var(--text);
   font-size: 0.9rem;
   line-height: 1.55;

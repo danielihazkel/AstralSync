@@ -24,6 +24,8 @@ import TransitCalendarView from "./TransitCalendarView";
 import TransitGraph from "./TransitGraph";
 import TransitSearchView from "./TransitSearchView";
 import { useTabList } from "@/components/useTabList";
+import { useT } from "@/components/i18n/useT";
+import { formatDateTime } from "@/lib/i18n/format";
 import styles from "./transits.module.css";
 
 const VIEWS = ["now", "calendar", "graph", "search"] as const;
@@ -65,6 +67,7 @@ export default function TransitsPanel({
   initialAtDate?: string | null;
   onAtDateChange?: (date: string | null) => void;
 }) {
+  const t = useT();
   const [state, setState] = useState<State>({ kind: "loading" });
   // Null = live. A pinned day answers "what was hitting my chart then?"
   // against the same engine the Journal tab's sky view uses.
@@ -97,7 +100,7 @@ export default function TransitsPanel({
     try {
       res = await fetch(`/api/transits/${profileId}${orbPart}${atPart}`);
     } catch {
-      // sw.js never intercepts /api/*, so a network failure rejects cleanly.
+      // sw.js never intercepts /api routes, so a network failure rejects cleanly.
       setBusy(false);
       setState({ kind: "offline" });
       return;
@@ -144,12 +147,12 @@ export default function TransitsPanel({
     <div
       className={styles.viewSwitch}
       role="tablist"
-      aria-label="Transits view"
+      aria-label={t("Transits view")}
     >
-      <button {...getTabProps(0)}>Now</button>
-      <button {...getTabProps(1)}>Calendar</button>
-      <button {...getTabProps(2)}>Graph</button>
-      <button {...getTabProps(3)}>Search</button>
+      <button {...getTabProps(0)}>{t("Now")}</button>
+      <button {...getTabProps(1)}>{t("Calendar")}</button>
+      <button {...getTabProps(2)}>{t("Graph")}</button>
+      <button {...getTabProps(3)}>{t("Search")}</button>
     </div>
   );
 
@@ -191,7 +194,7 @@ export default function TransitsPanel({
       <div className={styles.panel}>
         {viewSwitch}
         <div {...panelProps} className={styles.tabPanel}>
-          <p className={styles.muted}>Computing today’s transits…</p>
+          <p className={styles.muted}>{t("Computing today’s transits…")}</p>
         </div>
       </div>
     );
@@ -203,11 +206,11 @@ export default function TransitsPanel({
         <div {...panelProps} className={styles.tabPanel}>
           <div className={styles.notice} role="status">
             <p>
-              Transits need a live connection — they are computed fresh for the
-              current moment and never stored. Your saved charts and readings
-              still work offline.
+              {t(
+                "Transits need a live connection — they are computed fresh for the current moment and never stored. Your saved charts and readings still work offline.",
+              )}
             </p>
-            <button onClick={() => void load()}>Retry</button>
+            <button onClick={() => void load()}>{t("Retry")}</button>
           </div>
         </div>
       </div>
@@ -219,8 +222,8 @@ export default function TransitsPanel({
         {viewSwitch}
         <div {...panelProps} className={styles.tabPanel}>
           <div className={styles.notice} role="status">
-            <p>Could not compute transits right now.</p>
-            <button onClick={() => void load()}>Retry</button>
+            <p>{t("Could not compute transits right now.")}</p>
+            <button onClick={() => void load()}>{t("Retry")}</button>
           </div>
         </div>
       </div>
@@ -231,14 +234,14 @@ export default function TransitsPanel({
   const showHouses = !data.natal.isSolarChart;
   const moonReason =
     chart.uncertainties.find((u) => u.field === "moon_sign")?.reason ??
-    "The natal Moon sign is uncertain.";
+    t("The natal Moon sign is uncertain.");
 
   return (
     <div className={styles.panel}>
       {viewSwitch}
       <div {...panelProps} className={styles.tabPanel}>
       <AtInstantPicker
-        label="Sky as of"
+        label={t("Sky as of")}
         date={atDate}
         onChange={(date) => {
           setAtDate(date);
@@ -248,23 +251,26 @@ export default function TransitsPanel({
       />
       <div className={styles.asOfRow}>
         <span className={styles.muted}>
-          As of {new Date(data.computedAt).toLocaleString()}
+          {t("As of {time}", {
+            time: formatDateTime(t.lang, data.computedAt),
+          })}
         </span>
-        <button onClick={() => void load()}>Refresh</button>
+        <button onClick={() => void load()}>{t("Refresh")}</button>
       </div>
 
       {!isLatest && (
         <p className={styles.notice}>
-          Transits are computed against the current chart version, not the
-          historical version you are viewing.
+          {t(
+            "Transits are computed against the current chart version, not the historical version you are viewing.",
+          )}
         </p>
       )}
 
       <TransitWheel chart={chart} transits={data} />
 
-      <section aria-label="Transiting positions">
+      <section aria-label={t("Transiting positions")}>
         <h3 className={styles.sectionTitle}>
-          {atDate ? "Positions that day" : "Positions now"}
+          {atDate ? t("Positions that day") : t("Positions now")}
         </h3>
         <TransitPositionsTable
           placements={data.placements}
@@ -272,14 +278,15 @@ export default function TransitsPanel({
         />
         {!showHouses && (
           <p className={styles.muted}>
-            Natal house placements are not shown — the birth time is unknown,
-            so this profile has a solar chart without houses.
+            {t(
+              "Natal house placements are not shown — the birth time is unknown, so this profile has a solar chart without houses.",
+            )}
           </p>
         )}
       </section>
 
-      <section aria-label="Transit aspects">
-        <h3 className={styles.sectionTitle}>Aspects to the natal chart</h3>
+      <section aria-label={t("Transit aspects")}>
+        <h3 className={styles.sectionTitle}>{t("Aspects to the natal chart")}</h3>
         {orbs && <OrbSettingsControl value={orbs} onChange={changeOrbs} />}
         <TransitAspectList
           aspects={data.crossAspects}
@@ -287,7 +294,10 @@ export default function TransitsPanel({
           prose={data.prose}
           moonUncertain={data.natal.moonUncertain}
           moonReason={moonReason}
-          emptyText={`No transiting planet is within orb of a natal placement right now (current orbs: ${orbs?.luminary ?? 3}° for the luminaries, ${orbs?.default ?? 2}° otherwise).`}
+          emptyText={t(
+            "No transiting planet is within orb of a natal placement right now (current orbs: {luminary}° for the luminaries, {other}° otherwise).",
+            { luminary: orbs?.luminary ?? 3, other: orbs?.default ?? 2 },
+          )}
         />
       </section>
 
@@ -297,7 +307,7 @@ export default function TransitsPanel({
         mode="western"
         kind="day"
         llmEnabled={llmEnabled}
-        heading="AI reading of today’s transits"
+        heading={t("AI reading of today’s transits")}
       />
       </div>
     </div>

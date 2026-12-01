@@ -44,6 +44,7 @@ import {
   localNoonIso,
   todayLocalDate,
 } from "@/components/atDate";
+import { useT } from "@/components/i18n/useT";
 import styles from "./journal.module.css";
 
 type SkyPayload = TransitData & { prose?: TransitProse };
@@ -81,6 +82,7 @@ export default function JournalPanel({
   chart: WheelChart;
   isLatest: boolean;
 }) {
+  const t = useT();
   const [view, setView] = useState<"notes" | "insights">("notes");
   // `?date=YYYY-MM-DD` deep-links a day (the Transits calendar's "write a
   // note" links); otherwise today.
@@ -205,11 +207,11 @@ export default function JournalPanel({
       } else {
         // A refused save used to look exactly like a button that did
         // nothing; the draft stays put either way.
-        setSaveError("Could not save the note.");
+        setSaveError(t("Could not save the note."));
       }
     } catch {
       // Leave the draft intact; the entries list keeps its current state.
-      setSaveError("Could not save the note — check your connection.");
+      setSaveError(t("Could not save the note — check your connection."));
     } finally {
       setSaving(false);
     }
@@ -217,7 +219,7 @@ export default function JournalPanel({
 
   const moonReason =
     chart.uncertainties.find((u) => u.field === "moon_sign")?.reason ??
-    "The natal Moon sign is uncertain.";
+    t("The natal Moon sign is uncertain.");
   const today = todayLocalDate();
 
   const { getTabProps, getPanelProps } = useTabList({
@@ -230,10 +232,10 @@ export default function JournalPanel({
     <div
       className={styles.viewSwitch}
       role="tablist"
-      aria-label="Journal view"
+      aria-label={t("Journal view")}
     >
-      <button {...getTabProps(0)}>Notes</button>
-      <button {...getTabProps(1)}>Insights</button>
+      <button {...getTabProps(0)}>{t("Notes")}</button>
+      <button {...getTabProps(1)}>{t("Insights")}</button>
     </div>
   );
 
@@ -243,12 +245,12 @@ export default function JournalPanel({
         {viewSwitch}
         <div {...getPanelProps(1)}>
           {entries.kind === "loading" && (
-            <p className={styles.muted}>Loading notes…</p>
+            <p className={styles.muted}>{t("Loading notes…")}</p>
           )}
           {(entries.kind === "offline" || entries.kind === "error") && (
             <div className={styles.notice} role="status">
-              <p>Insights needs the notes list, which could not load.</p>
-              <button onClick={() => void loadEntries()}>Retry</button>
+              <p>{t("Insights needs the notes list, which could not load.")}</p>
+              <button onClick={() => void loadEntries()}>{t("Retry")}</button>
             </div>
           )}
           {entries.kind === "data" && (
@@ -264,7 +266,7 @@ export default function JournalPanel({
       {viewSwitch}
       <div {...getPanelProps(0)} className={styles.panel}>
       <div className={styles.dateRow}>
-        <label htmlFor="journal-date">Date</label>
+        <label htmlFor="journal-date">{t("Date")}</label>
         <input
           id="journal-date"
           type="date"
@@ -274,38 +276,44 @@ export default function JournalPanel({
           onChange={(e) => setDate((prev) => clampAtDate(e.target.value, prev))}
         />
         {date !== today && (
-          <button onClick={() => setDate(today)}>Today</button>
+          <button onClick={() => setDate(today)}>{t("Today")}</button>
         )}
       </div>
 
       {!isLatest && (
         <p className={styles.notice}>
-          The sky is computed against the current chart version, not the
-          historical version you are viewing.
+          {t(
+            "The sky is computed against the current chart version, not the historical version you are viewing.",
+          )}
         </p>
       )}
 
-      <section aria-label="Sky on the selected date" aria-busy={sky.kind === "loading"}>
+      <section
+        aria-label={t("Sky on the selected date")}
+        aria-busy={sky.kind === "loading"}
+      >
         <h3 className={styles.sectionTitle}>
-          Sky on {formatBirthDate(date)}
+          {t("Sky on {date}", { date: formatBirthDate(date, t.lang) })}
         </h3>
         {sky.kind === "loading" && (
-          <p className={styles.muted}>Computing the sky for {formatBirthDate(date)}…</p>
+          <p className={styles.muted}>
+            {t("Computing the sky for {date}…", { date: formatBirthDate(date, t.lang) })}
+          </p>
         )}
         {sky.kind === "offline" && (
           <div className={styles.notice} role="status">
             <p>
-              The sky view needs a live connection — it is computed fresh for
-              the picked date and never stored. Your notes below may also be
-              unavailable offline.
+              {t(
+                "The sky view needs a live connection — it is computed fresh for the picked date and never stored. Your notes below may also be unavailable offline.",
+              )}
             </p>
-            <button onClick={() => void loadSky(date)}>Retry</button>
+            <button onClick={() => void loadSky(date)}>{t("Retry")}</button>
           </div>
         )}
         {sky.kind === "error" && (
           <div className={styles.notice} role="status">
-            <p>Could not compute the sky for that date.</p>
-            <button onClick={() => void loadSky(date)}>Retry</button>
+            <p>{t("Could not compute the sky for that date.")}</p>
+            <button onClick={() => void loadSky(date)}>{t("Retry")}</button>
           </div>
         )}
         {sky.kind === "data" && (
@@ -314,24 +322,26 @@ export default function JournalPanel({
               placements={sky.data.placements}
               showHouses={!sky.data.natal.isSolarChart}
             />
-            <h4 className={styles.subTitle}>Aspects to the natal chart</h4>
+            <h4 className={styles.subTitle}>{t("Aspects to the natal chart")}</h4>
             <TransitAspectList
               aspects={sky.data.crossAspects}
               prose={sky.data.prose}
               moonUncertain={sky.data.natal.moonUncertain}
               moonReason={moonReason}
-              emptyText="No transiting planet was within orb of a natal placement on this date (transits use tight orbs: 3° for the luminaries, 2° otherwise)."
+              emptyText={t(
+                "No transiting planet was within orb of a natal placement on this date (transits use tight orbs: 3° for the luminaries, 2° otherwise).",
+              )}
             />
           </>
         )}
       </section>
 
-      <section aria-label="Journal notes">
-        <h3 className={styles.sectionTitle}>Notes</h3>
+      <section aria-label={t("Journal notes")}>
+        <h3 className={styles.sectionTitle}>{t("Notes")}</h3>
 
         <div className={styles.addForm}>
           <label htmlFor="journal-draft" className={styles.muted}>
-            New note for {formatBirthDate(date)}
+            {t("New note for {date}", { date: formatBirthDate(date, t.lang) })}
           </label>
           <textarea
             dir="auto"
@@ -339,7 +349,7 @@ export default function JournalPanel({
             rows={4}
             maxLength={10_000}
             value={draft}
-            placeholder="What happened, how it felt, what you noticed…"
+            placeholder={t("What happened, how it felt, what you noticed…")}
             onChange={(e) => setDraft(e.target.value)}
           />
           <MoodPicker value={draftMood} onChange={setDraftMood} />
@@ -347,15 +357,15 @@ export default function JournalPanel({
             type="text"
             dir="auto"
             value={draftTags}
-            placeholder="Tags, comma-separated (work, dreams…)"
-            aria-label="Tags, comma-separated"
+            placeholder={t("Tags, comma-separated (work, dreams…)")}
+            aria-label={t("Tags, comma-separated")}
             onChange={(e) => setDraftTags(e.target.value)}
           />
           <button
             onClick={() => void addEntry()}
             disabled={saving || draft.trim() === ""}
           >
-            {saving ? "Saving…" : "Add note"}
+            {saving ? t("Saving…") : t("Add note")}
           </button>
         </div>
         {saveError && (
@@ -365,25 +375,26 @@ export default function JournalPanel({
         )}
 
         {entries.kind === "loading" && (
-          <p className={styles.muted}>Loading notes…</p>
+          <p className={styles.muted}>{t("Loading notes…")}</p>
         )}
         {entries.kind === "offline" && (
           <div className={styles.notice} role="status">
-            <p>Notes need a connection to load.</p>
-            <button onClick={() => void loadEntries()}>Retry</button>
+            <p>{t("Notes need a connection to load.")}</p>
+            <button onClick={() => void loadEntries()}>{t("Retry")}</button>
           </div>
         )}
         {entries.kind === "error" && (
           <div className={styles.notice} role="status">
-            <p>Could not load notes.</p>
-            <button onClick={() => void loadEntries()}>Retry</button>
+            <p>{t("Could not load notes.")}</p>
+            <button onClick={() => void loadEntries()}>{t("Retry")}</button>
           </div>
         )}
         {entries.kind === "data" &&
           (entries.entries.length === 0 ? (
             <p className={styles.muted}>
-              No notes yet. Pick a date, see its sky, and write down what it
-              looked like on the ground.
+              {t(
+                "No notes yet. Pick a date, see its sky, and write down what it looked like on the ground.",
+              )}
             </p>
           ) : (
             <FilteredEntries
@@ -415,9 +426,10 @@ function MoodPicker({
   value: JournalMood | null;
   onChange: (m: JournalMood | null) => void;
 }) {
+  const t = useT();
   return (
-    <div className={styles.moodRow} role="group" aria-label="Mood">
-      <span className={styles.muted}>Mood</span>
+    <div className={styles.moodRow} role="group" aria-label={t("Mood")}>
+      <span className={styles.muted}>{t("Mood")}</span>
       {JOURNAL_MOODS.map((m) => (
         <button
           key={m}
@@ -426,7 +438,7 @@ function MoodPicker({
           aria-pressed={value === m}
           onClick={() => onChange(value === m ? null : m)}
         >
-          {MOOD_LABELS[m]}
+          {t(MOOD_LABELS[m])}
         </button>
       ))}
     </div>
@@ -481,11 +493,12 @@ function FilteredEntries({
   onChanged: () => Promise<void>;
   onViewDate: (date: string) => void;
 }) {
+  const t = useT();
   const skyActive = filterPlanet !== "" || filterAspect !== "";
   const active = skyActive || filterMood !== "" || filterTag !== "";
   const allTags = useMemo(() => {
     const seen = new Set<string>();
-    for (const e of entries) for (const t of e.tags) seen.add(t);
+    for (const e of entries) for (const tag of e.tags) seen.add(tag);
     return [...seen].sort();
   }, [entries]);
   const shown = useMemo(() => {
@@ -511,54 +524,54 @@ function FilteredEntries({
     <>
       <div className={styles.dateRow}>
         <label htmlFor="journal-filter-planet" className={styles.muted}>
-          Sky filter
+          {t("Sky filter")}
         </label>
         <select
           id="journal-filter-planet"
           value={filterPlanet}
           onChange={(e) => onFilterPlanet(e.target.value as Planet | "")}
         >
-          <option value="">Any transiting planet</option>
+          <option value="">{t("Any transiting planet")}</option>
           {FILTER_PLANETS.map((p) => (
             <option key={p} value={p}>
-              {PLANET_NAMES[p]}
+              {t(PLANET_NAMES[p])}
             </option>
           ))}
         </select>
         <select
-          aria-label="Aspect filter"
+          aria-label={t("Aspect filter")}
           value={filterAspect}
           onChange={(e) => onFilterAspect(e.target.value as AspectType | "")}
         >
-          <option value="">Any aspect</option>
+          <option value="">{t("Any aspect")}</option>
           {FILTER_ASPECTS.map((a) => (
             <option key={a} value={a}>
-              {ASPECT_NAMES[a]}
+              {t(ASPECT_NAMES[a])}
             </option>
           ))}
         </select>
         <select
-          aria-label="Mood filter"
+          aria-label={t("Mood filter")}
           value={filterMood}
           onChange={(e) => onFilterMood(e.target.value as JournalMood | "")}
         >
-          <option value="">Any mood</option>
+          <option value="">{t("Any mood")}</option>
           {JOURNAL_MOODS.map((m) => (
             <option key={m} value={m}>
-              {MOOD_LABELS[m]}
+              {t(MOOD_LABELS[m])}
             </option>
           ))}
         </select>
         {allTags.length > 0 && (
           <select
-            aria-label="Tag filter"
+            aria-label={t("Tag filter")}
             value={filterTag}
             onChange={(e) => onFilterTag(e.target.value)}
           >
-            <option value="">Any tag</option>
-            {allTags.map((t) => (
-              <option key={t} value={t}>
-                {t}
+            <option value="">{t("Any tag")}</option>
+            {allTags.map((tag) => (
+              <option key={tag} value={tag}>
+                {tag}
               </option>
             ))}
           </select>
@@ -566,8 +579,12 @@ function FilteredEntries({
       </div>
       {active && (
         <p className={styles.muted}>
-          {shown.length} of {entries.length} notes match
-          {skyActive && " (notes without a stored sky never match sky filters)"}
+          {t("{shown} of {total} notes match", {
+            shown: shown.length,
+            total: entries.length,
+          })}
+          {skyActive &&
+            ` ${t("(notes without a stored sky never match sky filters)")}`}
           .
         </p>
       )}
@@ -600,6 +617,7 @@ function EntryRow({
   onViewDate: (date: string) => void;
   onTagClick: (tag: string) => void;
 }) {
+  const t = useT();
   const [editing, setEditing] = useState(false);
   const [text, setText] = useState(entry.bodyMd);
   const [mood, setMood] = useState<JournalMood | null>(entry.mood);
@@ -647,7 +665,9 @@ function EntryRow({
       );
       if (res.ok) {
         announceUndo({
-          message: `Note from ${formatBirthDate(entry.entryDate)} moved to the Trash.`,
+          message: t("Note from {date} moved to the Trash.", {
+            date: formatBirthDate(entry.entryDate, t.lang),
+          }),
           restore: () => restoreFromTrash("journal", entry.id),
           onRestored: () => void onChanged(),
         });
@@ -668,25 +688,25 @@ function EntryRow({
         <button
           className={styles.entryDate}
           onClick={() => onViewDate(entry.entryDate)}
-          title="Show this date's sky"
+          title={t("Show this date's sky")}
         >
-          {formatBirthDate(entry.entryDate)}
+          {formatBirthDate(entry.entryDate, t.lang)}
         </button>
         <span className={styles.entryActions}>
           {!editing && (
             <Link
               href={momentHref(profileId, "transits", entry.entryDate)}
-              title="Open this day on the Transits tab"
+              title={t("Open this day on the Transits tab")}
             >
-              Transits
+              {t("Transits")}
             </Link>
           )}
           {!editing && (
             <Link
               href={skyHref(entry.entryDate)}
-              title="Cast the full chart for noon that day"
+              title={t("Cast the full chart for noon that day")}
             >
-              Sky
+              {t("Sky")}
             </Link>
           )}
           {!editing && (
@@ -699,7 +719,7 @@ function EntryRow({
                 setConfirmingDelete(false);
               }}
             >
-              Edit
+              {t("Edit")}
             </button>
           )}
           {confirmingDelete ? (
@@ -709,12 +729,12 @@ function EntryRow({
                 onClick={() => void remove()}
                 disabled={busy}
               >
-                {busy ? "Deleting…" : "Confirm delete"}
+                {busy ? t("Deleting…") : t("Confirm delete")}
               </button>
-              <button onClick={() => setConfirmingDelete(false)}>Cancel</button>
+              <button onClick={() => setConfirmingDelete(false)}>{t("Cancel")}</button>
             </>
           ) : (
-            <button onClick={() => setConfirmingDelete(true)}>Delete</button>
+            <button onClick={() => setConfirmingDelete(true)}>{t("Delete")}</button>
           )}
         </span>
       </div>
@@ -726,15 +746,15 @@ function EntryRow({
             maxLength={10_000}
             value={text}
             onChange={(e) => setText(e.target.value)}
-            aria-label="Edit note"
+            aria-label={t("Edit note")}
           />
           <MoodPicker value={mood} onChange={setMood} />
           <input
             type="text"
             dir="auto"
             value={tagsText}
-            placeholder="Tags, comma-separated"
-            aria-label="Tags, comma-separated"
+            placeholder={t("Tags, comma-separated")}
+            aria-label={t("Tags, comma-separated")}
             onChange={(e) => setTagsText(e.target.value)}
           />
           <span className={styles.entryActions}>
@@ -742,9 +762,9 @@ function EntryRow({
               onClick={() => void save()}
               disabled={busy || text.trim() === ""}
             >
-              {busy ? "Saving…" : "Save"}
+              {busy ? t("Saving…") : t("Save")}
             </button>
-            <button onClick={() => setEditing(false)}>Cancel</button>
+            <button onClick={() => setEditing(false)}>{t("Cancel")}</button>
           </span>
         </div>
       ) : (
@@ -753,21 +773,21 @@ function EntryRow({
             <Markdown md={entry.bodyMd} />
           </div>
           {(entry.mood !== null || entry.tags.length > 0) && (
-            <ul className={styles.skyChips} aria-label="Mood and tags">
+            <ul className={styles.skyChips} aria-label={t("Mood and tags")}>
               {entry.mood !== null && (
                 <li className={styles.moodChip}>
-                  Mood: {MOOD_LABELS[entry.mood]}
+                  {t("Mood: {mood}", { mood: t(MOOD_LABELS[entry.mood]) })}
                 </li>
               )}
-              {entry.tags.map((t) => (
-                <li key={t} className={styles.skyChip}>
+              {entry.tags.map((tag) => (
+                <li key={tag} className={styles.skyChip}>
                   <button
                     type="button"
                     className={styles.tagChip}
-                    onClick={() => onTagClick(t)}
-                    title="Filter notes by this tag"
+                    onClick={() => onTagClick(tag)}
+                    title={t("Filter notes by this tag")}
                   >
-                    #{t}
+                    #{tag}
                   </button>
                 </li>
               ))}
@@ -777,24 +797,32 @@ function EntryRow({
       )}
       {entry.sky && (
         <details className={styles.skyDetails}>
-          <summary>Sky at this entry</summary>
+          <summary>{t("Sky at this entry")}</summary>
           <p className={styles.muted}>
-            Saved against chart v{entry.sky.natalVersion} (
-            {entry.sky.engine.name} {entry.sky.engine.version}). The date
-            button above shows the live recompute.
+            {t(
+              "Saved against chart v{version} ({engine} {engineVersion}). The date button above shows the live recompute.",
+              {
+                version: entry.sky.natalVersion,
+                engine: entry.sky.engine.name,
+                engineVersion: entry.sky.engine.version,
+              },
+            )}
           </p>
           {entry.sky.crossAspects.length === 0 ? (
             <p className={styles.muted}>
-              No transiting planet was within orb of a natal placement.
+              {t("No transiting planet was within orb of a natal placement.")}
             </p>
           ) : (
             <ul className={styles.skyChips}>
               {entry.sky.crossAspects.map((c) => (
                 <li key={`${c.a}-${c.b}-${c.type}`} className={styles.skyChip}>
                   <span aria-hidden="true">{PLANET_GLYPH_CHARS[c.a]}</span>{" "}
-                  {PLANET_NAMES[c.a]} {ASPECT_NAMES[c.type].toLowerCase()}{" "}
-                  natal <span aria-hidden="true">{PLANET_GLYPH_CHARS[c.b]}</span>{" "}
-                  {PLANET_NAMES[c.b]}{" "}
+                  {t("{planet} {aspect} natal", {
+                    planet: t(PLANET_NAMES[c.a]),
+                    aspect: t(ASPECT_NAMES[c.type]).toLowerCase(),
+                  })}{" "}
+                  <span aria-hidden="true">{PLANET_GLYPH_CHARS[c.b]}</span>{" "}
+                  {t(PLANET_NAMES[c.b])}{" "}
                   <span className={styles.muted}>({c.orb.toFixed(1)}°)</span>
                 </li>
               ))}
@@ -802,7 +830,7 @@ function EntryRow({
           )}
         </details>
       )}
-      {edited && !editing && <p className={styles.muted}>Edited</p>}
+      {edited && !editing && <p className={styles.muted}>{t("Edited")}</p>}
     </li>
   );
 }

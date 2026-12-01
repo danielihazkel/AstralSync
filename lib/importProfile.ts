@@ -1,6 +1,6 @@
 import { Prisma } from "@prisma/client";
 import { z } from "zod";
-import { prisma } from "./db";
+import { prisma } from "@/lib/db";
 
 /**
  * Restore a profile from an export file (the exportProfile shape): profile

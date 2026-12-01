@@ -7,6 +7,8 @@ import { ServiceWorkerRegistration } from "@/components/pwa/ServiceWorkerRegistr
 import GlobalShortcuts from "@/components/shortcuts/GlobalShortcuts";
 import { ThemeScript } from "@/components/theme/ThemeScript";
 import LocaleSync, { LocaleScript } from "@/components/i18n/LocaleSync";
+import SkipLink from "@/components/i18n/SkipLink";
+import MobileRuntime from "@/components/mobile/MobileRuntime";
 import { UndoToast } from "@/components/undo/UndoToast";
 import { THEME_COLOR } from "@/lib/pwa/manifest";
 import "./globals.css";
@@ -30,23 +32,24 @@ export default function RootLayout({
         <ThemeScript />
         <LocaleScript />
         <ServiceWorkerRegistration />
-        <a href="#content" className="skipLink">
-          Skip to content
-        </a>
-        <header className="siteHeader">
-          <Link href="/" className="siteBrand">
-            ✶ AstralSync
-          </Link>
-          <SiteNav />
-        </header>
-        <div id="content" tabIndex={-1} className="siteContent">
-          {children}
-        </div>
-        <UndoToast />
-        <LlmDisclosure />
-        <GlobalShortcuts />
-        <NotificationScheduler />
-        <LocaleSync />
+        {/* Offline Android build: waits for the in-page API (no-op on web). */}
+        <MobileRuntime>
+          <SkipLink />
+          <header className="siteHeader">
+            <Link href="/" className="siteBrand">
+              ✶ AstralSync
+            </Link>
+            <SiteNav />
+          </header>
+          <div id="content" tabIndex={-1} className="siteContent">
+            {children}
+          </div>
+          <UndoToast />
+          <LlmDisclosure />
+          <GlobalShortcuts />
+          <NotificationScheduler />
+          <LocaleSync />
+        </MobileRuntime>
       </body>
     </html>
   );

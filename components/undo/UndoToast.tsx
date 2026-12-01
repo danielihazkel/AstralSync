@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { UNDO_EVENT, UNDO_TIMEOUT_MS, type UndoRequest } from "./undoBus";
+import { useT } from "@/components/i18n/useT";
 import styles from "./undo.module.css";
 import { useRefreshView } from "@/components/view/useView";
 
@@ -18,6 +19,7 @@ type ToastState =
  * replaces the first, whose item remains restorable from Settings → Trash.
  */
 export function UndoToast() {
+  const t = useT();
   const refreshView = useRefreshView();
   const [state, setState] = useState<ToastState>({ kind: "idle" });
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -58,12 +60,12 @@ export function UndoToast() {
     <div className={styles.toast} role="status" aria-live="polite">
       <span>
         {state.kind === "failed"
-          ? "Could not restore it — try Settings → Trash."
+          ? t("Could not restore it — try Settings → Trash.")
           : req.message}
       </span>
       {state.kind === "failed" ? (
         <Link href="/settings#trash" className={styles.link}>
-          Open Trash
+          {t("Open Trash")}
         </Link>
       ) : (
         <button
@@ -71,13 +73,13 @@ export function UndoToast() {
           onClick={() => void undo()}
           disabled={state.kind === "restoring"}
         >
-          {state.kind === "restoring" ? "Restoring…" : "Undo"}
+          {state.kind === "restoring" ? t("Restoring…") : t("Undo")}
         </button>
       )}
       <button
         className={styles.dismiss}
         onClick={() => setState({ kind: "idle" })}
-        aria-label="Dismiss"
+        aria-label={t("Dismiss")}
       >
         ×
       </button>

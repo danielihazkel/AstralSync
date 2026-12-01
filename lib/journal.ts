@@ -1,5 +1,5 @@
 import { Prisma } from "@prisma/client";
-import { prisma } from "./db";
+import { prisma } from "@/lib/db";
 import { softDeleteJournalEntry } from "./trash";
 import type { JournalMood } from "./journalMeta";
 import type { TimelineEntryData } from "./journalTimeline";

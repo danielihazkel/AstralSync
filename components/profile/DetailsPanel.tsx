@@ -16,7 +16,17 @@ import PrimaryProfileButton from "./PrimaryProfileButton";
 import VersionHistory from "./VersionHistory";
 import { lunarMansion } from "@/lib/lunarMansions";
 import { moonPhaseFromLongitudes } from "@/lib/moonPhase";
+import { useT } from "@/components/i18n/useT";
+import { downloadJson } from "@/components/downloadJson";
 import styles from "./profile.module.css";
+
+/** The single-profile export (every snapshot version), saved as a file —
+ *  a download in a browser, the share sheet in the Android app. */
+async function exportProfileFile(id: number): Promise<void> {
+  const res = await fetch(`/api/profiles/${id}/export`);
+  if (!res.ok) return;
+  downloadJson(await res.json(), `astralsync-profile-${id}`);
+}
 
 export interface SnapshotVersionInfo {
   version: number;
@@ -42,6 +52,7 @@ export default function DetailsPanel({
   isLatest: boolean;
   reading: ResolvedReading;
 }) {
+  const t = useT();
   // Library sections only — the composed synthesis has no entry key.
   const authoredSections = reading.sections.filter((s) => s.key !== null).length;
   const attemptedSections = authoredSections + reading.missingKeys.length;
@@ -57,16 +68,16 @@ export default function DetailsPanel({
   return (
     <div className={styles.details}>
       <section className={styles.detailsSection}>
-        <h3 className={styles.sectionTitle}>Birth data</h3>
+        <h3 className={styles.sectionTitle}>{t("Birth data")}</h3>
         <dl className={styles.factList}>
-          <dt>Date</dt>
-          <dd>{formatBirthDate(profile.birthDate)}</dd>
-          <dt>Time</dt>
+          <dt>{t("Date")}</dt>
+          <dd>{formatBirthDate(profile.birthDate, t.lang)}</dd>
+          <dt>{t("Time")}</dt>
           <dd>
-            {profile.birthTime ?? "unknown"} (
-            {TIME_CERTAINTY_LABELS[profile.timeCertainty].toLowerCase()})
+            {profile.birthTime ?? t("unknown")} (
+            {t(TIME_CERTAINTY_LABELS[profile.timeCertainty]).toLowerCase()})
           </dd>
-          <dt>Place</dt>
+          <dt>{t("Place")}</dt>
           <dd>
             {profile.birthCity
               ? [
@@ -76,23 +87,23 @@ export default function DetailsPanel({
                 ]
                   .filter(Boolean)
                   .join(", ")
-              : "coordinates only"}{" "}
+              : t("coordinates only")}{" "}
             ({profile.birthLat.toFixed(4)}°, {profile.birthLng.toFixed(4)}°)
           </dd>
-          <dt>Time zone</dt>
+          <dt>{t("Time zone")}</dt>
           <dd>
             {profile.tzIana} · {formatOffset(profile.utcOffsetMinutes)}
-            {profile.offsetOverridden && " (manually overridden)"}
+            {profile.offsetOverridden && ` (${t("manually overridden")})`}
           </dd>
           {profile.fullBirthName && (
             <>
-              <dt>Birth name</dt>
+              <dt>{t("Birth name")}</dt>
               <dd>{profile.fullBirthName}</dd>
             </>
           )}
           {profile.hebrewBirthName && (
             <>
-              <dt>Hebrew name</dt>
+              <dt>{t("Hebrew name")}</dt>
               <dd lang="he" dir="rtl">
                 {profile.hebrewBirthName}
               </dd>
@@ -100,49 +111,54 @@ export default function DetailsPanel({
           )}
           {birthMoon && (
             <>
-              <dt>Moon at birth</dt>
+              <dt>{t("Moon at birth")}</dt>
               <dd>
-                {birthMoon.phase} · mansion {birthMoon.mansion.index},{" "}
-                {birthMoon.mansion.name} ({birthMoon.mansion.meaning})
+                {t("{phase} · mansion {index}, {name} ({meaning})", {
+                  phase: t(birthMoon.phase),
+                  index: birthMoon.mansion.index,
+                  name: birthMoon.mansion.name,
+                  meaning: birthMoon.mansion.meaning,
+                })}
                 {chart.isSolarChart && (
-                  <span className={styles.hint}> — approximate: the birth time is unknown</span>
+                  <span className={styles.hint}> — {t("approximate: the birth time is unknown")}</span>
                 )}
               </dd>
             </>
           )}
-          <dt>Computed by</dt>
+          <dt>{t("Computed by")}</dt>
           <dd>
             {astro.engine} v{astro.engineVersion}
           </dd>
         </dl>
         <p className={styles.actionRow}>
-          <Link href={`/profile/edit?id=${profile.id}`}>Edit birth data</Link>
+          <Link href={`/profile/edit?id=${profile.id}`}>{t("Edit birth data")}</Link>
           <span className={styles.hint}>
-            — compute-relevant changes create a new chart version
+            — {t("compute-relevant changes create a new chart version")}
           </span>
         </p>
         <p className={styles.actionRow}>
           <Link href={`/profile/birth-time?id=${profile.id}`}>
-            How sure is the birth time?
+            {t("How sure is the birth time?")}
           </Link>
           <span className={styles.hint}>
             {" "}
-            — what changes across the window, tested against your life events
+            — {t("what changes across the window, tested against your life events")}
           </span>
         </p>
         <p className={styles.actionRow}>
           <Link href={`/profile/relocation?id=${profile.id}`}>
-            Relocation &amp; astrocartography
+            {t("Relocation & astrocartography")}
           </Link>
           <span className={styles.hint}>
             {" "}
-            — where on Earth each planet was on an angle, and the chart recast anywhere
+            —{" "}
+            {t("where on Earth each planet was on an angle, and the chart recast anywhere")}
           </span>
         </p>
       </section>
 
       <section className={styles.detailsSection}>
-        <h3 className={styles.sectionTitle}>Tags</h3>
+        <h3 className={styles.sectionTitle}>{t("Tags")}</h3>
         <TagsEditor profileId={profile.id} tags={profile.tags} />
       </section>
 
@@ -166,16 +182,21 @@ export default function DetailsPanel({
       </section>
 
       <section className={styles.detailsSection}>
-        <h3 className={styles.sectionTitle}>Reading coverage</h3>
+        <h3 className={styles.sectionTitle}>{t("Reading coverage")}</h3>
         <p>
-          {authoredSections} of {attemptedSections} interpretation sections
-          this chart references are authored.
+          {t(
+            "{authored} of {attempted} interpretation sections this chart references are authored.",
+            { authored: authoredSections, attempted: attemptedSections },
+          )}
         </p>
         {reading.missingKeys.length > 0 ? (
           <details>
             <summary>
-              Show the {reading.missingKeys.length} unauthored{" "}
-              {reading.missingKeys.length === 1 ? "key" : "keys"}
+              {t.n(
+                reading.missingKeys.length,
+                "Show the {count} unauthored key",
+                "Show the {count} unauthored keys",
+              )}
             </summary>
             <ul className={styles.missingKeyList}>
               {reading.missingKeys.map((k) => (
@@ -187,14 +208,15 @@ export default function DetailsPanel({
           </details>
         ) : (
           <p className={styles.hint}>
-            Every section this chart references is authored — the Reading tab
-            shows the full set.
+            {t(
+              "Every section this chart references is authored — the Reading tab shows the full set.",
+            )}
           </p>
         )}
       </section>
 
       <section className={styles.detailsSection}>
-        <h3 className={styles.sectionTitle}>Your data</h3>
+        <h3 className={styles.sectionTitle}>{t("Your data")}</h3>
         <p className={styles.actionRow}>
           <PrimaryProfileButton
             profileId={profile.id}
@@ -202,23 +224,31 @@ export default function DetailsPanel({
           />
           <span className={styles.hint}>
             {profile.isPrimary
-              ? "— this is your chart: it leads the Today strip and is preselected in synastry and the day picker"
-              : "— mark this as your own chart to lead the Today strip and be preselected elsewhere"}
+              ? `— ${t("this is your chart: it leads the Today strip and is preselected in synastry and the day picker")}`
+              : `— ${t("mark this as your own chart to lead the Today strip and be preselected elsewhere")}`}
           </span>
         </p>
         <p className={styles.actionRow}>
-          <a href={`/api/profiles/${profile.id}/export`} download>
-            Export everything (JSON)
-          </a>
+          {/* A button, not a link to the API: the Android app answers
+              /api/* in-page, which only fetch() reaches. */}
+          <button
+            type="button"
+            className={styles.linkButton}
+            onClick={() => void exportProfileFile(profile.id)}
+          >
+            {t("Export everything (JSON)")}
+          </button>
           <span className={styles.hint}>
-            — every snapshot version, nothing held back
+            — {t("every snapshot version, nothing held back")}
           </span>
         </p>
         <p className={styles.actionRow}>
-          <a href={`/profile/print?id=${profile.id}`}>Printable report</a>
+          <a href={`/profile/print?id=${profile.id}`}>{t("Printable report")}</a>
           <span className={styles.hint}>
-            — chart, placements, reading and numerology on one page; use your
-            browser&rsquo;s print dialog to save it as a PDF
+            —{" "}
+            {t(
+              "chart, placements, reading and numerology on one page; use your browser’s print dialog to save it as a PDF",
+            )}
           </span>
         </p>
         <div className={styles.deleteRow}>

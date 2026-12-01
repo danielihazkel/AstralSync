@@ -55,7 +55,7 @@
 .table td {
   padding: 0.25rem 0.55rem;
   border-bottom: 1px solid var(--border);
-  text-align: left;
+  text-align: start;
 }
 
 .table thead th {
@@ -76,7 +76,7 @@
 .table tbody th,
 .table thead th:first-child {
   position: sticky;
-  left: 0;
+  inset-inline-start: 0;
   background: var(--bg);
 }
 

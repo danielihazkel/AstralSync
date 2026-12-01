@@ -6,6 +6,7 @@ import {
   LLM_DISCLOSURE_EVENT,
   type DisclosureRequest,
 } from "./disclosureBus";
+import { useT } from "@/components/i18n/useT";
 import styles from "./llmDisclosure.module.css";
 
 /**
@@ -18,6 +19,7 @@ import styles from "./llmDisclosure.module.css";
  * the dialog asks again next time.
  */
 export default function LlmDisclosure() {
+  const t = useT();
   const [pending, setPending] = useState<DisclosureRequest | null>(null);
   const confirmRef = useRef<HTMLButtonElement>(null);
   // Focus returns here on close — the button that asked.
@@ -73,39 +75,38 @@ export default function LlmDisclosure() {
         aria-labelledby="llm-disclosure-title"
       >
         <h2 className={styles.title} id="llm-disclosure-title">
-          Before the first AI reading
+          {t("Before the first AI reading")}
         </h2>
         <p className={styles.body}>
-          Generating a reading sends the following to whichever model this
-          install is pointed at:
+          {t(
+            "Generating a reading sends the following to whichever model this install is pointed at:",
+          )}
         </p>
         <ul className={styles.points}>
           {DISCLOSURE_POINTS.map((point) => (
-            <li key={point}>{point}</li>
+            <li key={point}>{t(point)}</li>
           ))}
         </ul>
         <p className={styles.body}>
-          That is deliberate — the reading is meant to be about you, not an
-          anonymous chart. But it is also enough to identify you, so it is
-          worth knowing where it goes: it is sent to the AI provider chosen
-          in Settings (Anthropic or OpenAI), so it leaves your device.
-          Synastry readings are the exception and never include birth
-          details for either person.
+          {t(
+            "That is deliberate — the reading is meant to be about you, not an anonymous chart. But it is also enough to identify you, so it is worth knowing where it goes: it is sent to the AI provider chosen in Settings (Anthropic or OpenAI), so it leaves your device. Synastry readings are the exception and never include birth details for either person.",
+          )}
         </p>
         <p className={styles.body}>
-          Everything else in AstralSync works offline and sends nothing.
-          You&rsquo;ll only see this once.
+          {t(
+            "Everything else in AstralSync works offline and sends nothing. You’ll only see this once.",
+          )}
         </p>
         <div className={styles.actions}>
           <button className={styles.secondary} onClick={() => settle(false)}>
-            Not now
+            {t("Not now")}
           </button>
           <button
             className={styles.primary}
             ref={confirmRef}
             onClick={() => settle(true)}
           >
-            Got it — generate
+            {t("Got it — generate")}
           </button>
         </div>
       </div>

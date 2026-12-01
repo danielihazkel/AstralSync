@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useId, useState } from "react";
 import { ThemeToggle } from "@/components/theme/ThemeToggle";
+import { useT } from "@/components/i18n/useT";
 
 /** The header's destinations. "Sky now" is the chart of the moment — not
  *  a person's natal chart, which lives under Profiles. */
@@ -31,6 +32,7 @@ export function isCurrentSection(href: string, path: string): boolean {
  * three rows of links). The current section carries aria-current.
  */
 export default function SiteNav() {
+  const t = useT();
   const path = usePathname() ?? "/";
   const [open, setOpen] = useState(false);
   const listId = useId();
@@ -41,7 +43,7 @@ export default function SiteNav() {
   }, [path]);
 
   return (
-    <nav className="siteNav" aria-label="Main">
+    <nav className="siteNav" aria-label={t("Main")}>
       <button
         type="button"
         className="siteNavToggle"
@@ -49,7 +51,7 @@ export default function SiteNav() {
         aria-controls={listId}
         onClick={() => setOpen((o) => !o)}
       >
-        {open ? "Close" : "Menu"}
+        {open ? t("Close") : t("Menu")}
       </button>
       <div id={listId} className="siteNavLinks" data-open={open || undefined}>
         {NAV_LINKS.map((l) => (
@@ -58,7 +60,7 @@ export default function SiteNav() {
             href={l.href}
             aria-current={isCurrentSection(l.href, path) ? "page" : undefined}
           >
-            {l.label}
+            {t(l.label)}
           </Link>
         ))}
         <ThemeToggle />

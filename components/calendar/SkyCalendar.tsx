@@ -13,7 +13,9 @@ import { useTabList } from "@/components/useTabList";
 import { buildIcs } from "@/lib/ics";
 import { downloadIcs } from "@/components/downloadIcs";
 import { jewishIcsEvents, moonMonthIcsEvents } from "./calendarIcsEvents";
-import { dayTitle, timeOf } from "./calendarFormat";
+import { dayTitle, eclipseText, stampOf, timeOf } from "./calendarFormat";
+import { useT } from "@/components/i18n/useT";
+import { formatDate } from "@/lib/i18n/format";
 import styles from "./calendar.module.css";
 
 const VIEWS = ["moon", "picker"] as const;
@@ -29,6 +31,13 @@ function scheduleIdle(work: () => void): { cancel: () => void } {
   return { cancel: () => clearTimeout(id) };
 }
 
+/** The /calendar page heading; the page itself is a server component
+ *  (it exports static metadata), so the translated text lives here. */
+export function SkyCalendarTitle() {
+  const t = useT();
+  return <h1>{t("Sky Calendar")}</h1>;
+}
+
 /**
  * The Sky Calendar: a month of Moon signs, phases, void-of-course windows
  * and eclipses, computed in-browser (lib/skyCalendar via dynamic import —
@@ -36,6 +45,7 @@ function scheduleIdle(work: () => void): { cancel: () => void } {
  * the session; a month costs up to ~1s of ephemeris work.
  */
 export default function SkyCalendar() {
+  const t = useT();
   const now = new Date();
   const [view, setView] = useState<"moon" | "picker">("moon");
   const [year, setYear] = useState(now.getFullYear());
@@ -114,7 +124,12 @@ export default function SkyCalendar() {
     return () => window.removeEventListener(MONTH_SHIFT_EVENT, on);
   });
 
-  const monthLabel = new Date(year, month1 - 1, 1).toLocaleDateString([], {
+  const monthLabel = formatDate(t.lang, new Date(year, month1 - 1, 1), {
+    month: "long",
+    year: "numeric",
+  });
+  // The exported calendar's name stays English like its events.
+  const icsMonthLabel = formatDate("en", new Date(year, month1 - 1, 1), {
     month: "long",
     year: "numeric",
   });
@@ -133,10 +148,10 @@ export default function SkyCalendar() {
     <div
       className={styles.viewSwitch}
       role="tablist"
-      aria-label="Calendar view"
+      aria-label={t("Calendar view")}
     >
-      <button {...getTabProps(0)}>Moon</button>
-      <button {...getTabProps(1)}>Day picker</button>
+      <button {...getTabProps(0)}>{t("Moon")}</button>
+      <button {...getTabProps(1)}>{t("Day picker")}</button>
     </div>
   );
 
@@ -158,7 +173,7 @@ export default function SkyCalendar() {
       <div className={styles.controls}>
         <span className={styles.monthLabel}>{monthLabel}</span>
         <span>
-          <button onClick={() => shiftMonth(-1)} aria-label="Previous month">
+          <button onClick={() => shiftMonth(-1)} aria-label={t("Previous month")}>
             ‹
           </button>{" "}
           <button
@@ -168,9 +183,9 @@ export default function SkyCalendar() {
               setSelected(null);
             }}
           >
-            This month
+            {t("This month")}
           </button>{" "}
-          <button onClick={() => shiftMonth(1)} aria-label="Next month">
+          <button onClick={() => shiftMonth(1)} aria-label={t("Next month")}>
             ›
           </button>{" "}
           {month !== null && (
@@ -178,13 +193,13 @@ export default function SkyCalendar() {
               onClick={() =>
                 downloadIcs(
                   buildIcs(moonMonthIcsEvents(month), {
-                    calName: `AstralSync sky — ${monthLabel}`,
+                    calName: `AstralSync sky — ${icsMonthLabel}`,
                   }),
                   `astralsync-sky-${year}-${String(month1).padStart(2, "0")}`,
                 )
               }
             >
-              Export .ics
+              {t("Export .ics")}
             </button>
           )}{" "}
           {jewish !== null && (
@@ -193,20 +208,20 @@ export default function SkyCalendar() {
                 downloadIcs(
                   buildIcs(
                     jewishIcsEvents(Object.values(jewish).flatMap((d) => d.events)),
-                    { calName: `AstralSync Jewish calendar — ${monthLabel}` },
+                    { calName: `AstralSync Jewish calendar — ${icsMonthLabel}` },
                   ),
                   `astralsync-jewish-${year}-${String(month1).padStart(2, "0")}`,
                 )
               }
             >
-              Jewish calendar .ics
+              {t("Jewish calendar .ics")}
             </button>
           )}
         </span>
       </div>
 
       {month === null ? (
-        <p className={styles.muted}>Computing the month’s sky…</p>
+        <p className={styles.muted}>{t("Computing the month’s sky…")}</p>
       ) : (
         <>
           <MoonMonthGrid
@@ -219,9 +234,9 @@ export default function SkyCalendar() {
             <DayDetail cell={selectedCell} jewish={jewish?.[selectedCell.date] ?? null} />
           )}
           <p className={styles.muted}>
-            Times are shown in your device’s timezone. “v/c” marks a
-            void-of-course window: the Moon perfects no further major aspect
-            before leaving its sign.
+            {t(
+              "Times are shown in your device’s timezone. “v/c” marks a void-of-course window: the Moon perfects no further major aspect before leaving its sign.",
+            )}
           </p>
         </>
       )}
@@ -237,55 +252,51 @@ function DayDetail({
   cell: MoonDayCell;
   jewish: JewishDay | null;
 }) {
+  const t = useT();
+  const lang = t.lang;
   return (
-    <section className={styles.detail} aria-label={`Details for ${cell.date}`}>
-      <h2 className={styles.detailTitle}>{dayTitle(cell.date)}</h2>
+    <section
+      className={styles.detail}
+      aria-label={t("Details for {date}", { date: cell.date })}
+    >
+      <h2 className={styles.detailTitle}>{dayTitle(cell.date, lang)}</h2>
       <p>
-        Moon in {SIGN_NAMES[cell.signAtNoon]} at noon,{" "}
-        {Math.round(cell.illumination * 100)}% illuminated.
+        {t("Moon in {sign} at noon, {pct}% illuminated.", {
+          sign: t(SIGN_NAMES[cell.signAtNoon]),
+          pct: Math.round(cell.illumination * 100),
+        })}
       </p>
       <ul className={styles.eventList}>
         {cell.quarter && (
           <li>
-            <span className={styles.time}>{timeOf(cell.quarter.utc)}</span>{" "}
-            {cell.quarter.name}
+            <span className={styles.time}>{timeOf(cell.quarter.utc, lang)}</span>{" "}
+            {t(cell.quarter.name)}
           </li>
         )}
         {cell.ingresses.map((i) => (
           <li key={i.utc}>
-            <span className={styles.time}>{timeOf(i.utc)}</span> Moon enters{" "}
-            {SIGN_NAMES[i.sign]}
+            <span className={styles.time}>{timeOf(i.utc, lang)}</span>{" "}
+            {t("Moon enters {sign}", { sign: t(SIGN_NAMES[i.sign]) })}
           </li>
         ))}
         {cell.voc.map((w) => (
           <li key={w.untilUtc} className={styles.voc}>
-            Void of course{" "}
-            {new Date(w.fromUtc).toLocaleString([], {
-              month: "short",
-              day: "numeric",
-              hour: "2-digit",
-              minute: "2-digit",
-            })}{" "}
-            →{" "}
-            {new Date(w.untilUtc).toLocaleString([], {
-              month: "short",
-              day: "numeric",
-              hour: "2-digit",
-              minute: "2-digit",
-            })}{" "}
-            (then {SIGN_NAMES[w.nextSign]})
+            {t("Void of course {from} → {until} (then {sign})", {
+              from: stampOf(w.fromUtc, lang),
+              until: stampOf(w.untilUtc, lang),
+              sign: t(SIGN_NAMES[w.nextSign]),
+            })}
           </li>
         ))}
         {cell.eclipses.map((e) => (
           <li key={e.peakUtc} className={styles.eclipse}>
-            <span className={styles.time}>{timeOf(e.peakUtc)}</span>{" "}
-            {e.type[0].toUpperCase() + e.type.slice(1)} {e.kind} eclipse at{" "}
-            {Math.floor(e.degreeInSign)}° {SIGN_NAMES[e.sign]}
+            <span className={styles.time}>{timeOf(e.peakUtc, lang)}</span>{" "}
+            {eclipseText(t, e)}
           </li>
         ))}
       </ul>
       {jewish && <JewishDayEvents day={jewish} />}
-      <Link href={`/calendar/day?date=${cell.date}`}>Full day view →</Link>
+      <Link href={`/calendar/day?date=${cell.date}`}>{t("Full day view →")}</Link>
     </section>
   );
 }

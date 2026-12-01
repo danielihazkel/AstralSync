@@ -10,6 +10,7 @@ import {
   SIGN_NAMES,
 } from "@/components/format";
 import UncertaintyBadge from "@/components/chart/UncertaintyBadge";
+import { useT } from "@/components/i18n/useT";
 import styles from "@/components/chart/chart.module.css";
 
 export type SynastrySelection =
@@ -32,11 +33,12 @@ export default function SynastryDetail({
   selection: SynastrySelection;
   pinned: SynastrySelection;
 }) {
+  const t = useT();
   if (!selection) {
     return (
       <aside className={styles.detail} aria-live="polite">
         <p className={styles.detailHint}>
-          Hover or tap a planet or aspect line to inspect it.
+          {t("Hover or tap a planet or aspect line to inspect it.")}
         </p>
       </aside>
     );
@@ -61,50 +63,63 @@ export default function SynastryDetail({
     return (
       <aside className={styles.detail} aria-live="polite">
         <h3 className={styles.detailTitle}>
-          {side.displayName}&rsquo;s {PLANET_NAMES[p.planet]}
-          {p.retrograde && <span className={styles.retroTag}> ℞ retrograde</span>}
+          {t("{name}’s {planet}", {
+            name: side.displayName,
+            planet: t(PLANET_NAMES[p.planet]),
+          })}
+          {p.retrograde && (
+            <span className={styles.retroTag}> ℞ {t("retrograde")}</span>
+          )}
         </h3>
         <dl className={styles.detailList}>
-          <dt>Position</dt>
+          <dt>{t("Position")}</dt>
           <dd>
-            {formatDegreeInSign(p.degreeInSign)} {SIGN_NAMES[p.sign]}
+            {formatDegreeInSign(p.degreeInSign)} {t(SIGN_NAMES[p.sign])}
             {moonUncertainty && (
               <UncertaintyBadge reason={moonUncertainty.reason} />
             )}
           </dd>
           {p.house !== null && (
             <>
-              <dt>Own house</dt>
+              <dt>{t("Own house")}</dt>
               <dd>{p.house}</dd>
             </>
           )}
           {overlayHouse !== null && (
             <>
-              <dt>Overlay</dt>
+              <dt>{t("Overlay")}</dt>
               <dd>
-                In {other.displayName}&rsquo;s {ordinalHouse(overlayHouse)} house
+                {t("In {name}’s {house} house", {
+                  name: other.displayName,
+                  house: ordinalHouse(overlayHouse, t.lang),
+                })}
               </dd>
             </>
           )}
-          <dt>Longitude</dt>
+          <dt>{t("Longitude")}</dt>
           <dd>{p.longitude.toFixed(2)}°</dd>
         </dl>
         {involved.length > 0 && (
           <>
-            <h4 className={styles.detailSub}>Cross aspects</h4>
+            <h4 className={styles.detailSub}>{t("Cross aspects")}</h4>
             <ul className={styles.detailAspects}>
               {involved.map((c, i) => (
                 <li key={`${c.a}-${c.b}-${c.type}-${i}`}>
-                  {ASPECT_NAMES[c.type]} {other.displayName}&rsquo;s{" "}
-                  {PLANET_NAMES[selection.side === "a" ? c.b : c.a]}{" "}
-                  <span className={styles.orb}>orb {c.orb.toFixed(1)}°</span>
+                  {t("{aspect} {name}’s {planet}", {
+                    aspect: t(ASPECT_NAMES[c.type]),
+                    name: other.displayName,
+                    planet: t(PLANET_NAMES[selection.side === "a" ? c.b : c.a]),
+                  })}{" "}
+                  <span className={styles.orb}>
+                    {t("orb {orb}°", { orb: c.orb.toFixed(1) })}
+                  </span>
                 </li>
               ))}
             </ul>
           </>
         )}
         {!pinned && (
-          <p className={styles.detailHint}>Click to pin this selection.</p>
+          <p className={styles.detailHint}>{t("Click to pin this selection.")}</p>
         )}
       </aside>
     );
@@ -115,18 +130,22 @@ export default function SynastryDetail({
   return (
     <aside className={styles.detail} aria-live="polite">
       <h3 className={styles.detailTitle}>
-        {a.displayName}&rsquo;s {PLANET_NAMES[c.a]}{" "}
-        {ASPECT_NAMES[c.type].toLowerCase()} {b.displayName}&rsquo;s{" "}
-        {PLANET_NAMES[c.b]}
+        {t("{owner}’s {planet} {aspect} {host}’s {target}", {
+          owner: a.displayName,
+          planet: t(PLANET_NAMES[c.a]),
+          aspect: t(ASPECT_NAMES[c.type]).toLowerCase(),
+          host: b.displayName,
+          target: t(PLANET_NAMES[c.b]),
+        })}
       </h3>
       <dl className={styles.detailList}>
-        <dt>Exact angle</dt>
+        <dt>{t("Exact angle")}</dt>
         <dd>{c.angle}°</dd>
-        <dt>Orb</dt>
-        <dd>{c.orb.toFixed(1)}° from exact</dd>
+        <dt>{t("Orb")}</dt>
+        <dd>{t("{orb}° from exact", { orb: c.orb.toFixed(1) })}</dd>
       </dl>
       {!pinned && (
-        <p className={styles.detailHint}>Click to pin this selection.</p>
+        <p className={styles.detailHint}>{t("Click to pin this selection.")}</p>
       )}
     </aside>
   );

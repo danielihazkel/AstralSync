@@ -9,8 +9,9 @@ import {
   type ChartView,
 } from "@/lib/chartSettings";
 import { pairPlacements } from "@/lib/wheelTableRows";
-import { TwoRingTable } from "@/components/chart/ChartTables";
+import { TwoRingTable, qualifiedName } from "@/components/chart/ChartTables";
 import { useTabList } from "@/components/useTabList";
+import { useT } from "@/components/i18n/useT";
 
 /** The slice of a transit view the wheel actually draws — progressions
  *  reuse the same two-ring layout with a different body label, and the live
@@ -54,7 +55,7 @@ import {
 export default function TransitWheel({
   chart,
   transits,
-  bodyLabel = "Transiting",
+  bodyLabel: bodyLabelProp,
   downloadName = "transit wheel",
 }: {
   chart: WheelChart;
@@ -64,6 +65,8 @@ export default function TransitWheel({
   /** Base name for the SVG/PNG download. */
   downloadName?: string;
 }) {
+  const t = useT();
+  const bodyLabel = bodyLabelProp ?? t("Transiting");
   const svgRef = useRef<SVGSVGElement | null>(null);
   const layout = useMemo(
     () => layoutTransitWheel(chart, transits),
@@ -107,10 +110,12 @@ export default function TransitWheel({
       (pl) => pl.planet === planet,
     )!;
     const parts = [
-      `${ring === "outer" ? bodyLabel : "Natal"} ${PLANET_NAMES[p.planet]}`,
-      `${formatDegreeInSign(p.degreeInSign)} ${SIGN_NAMES[p.sign]}`,
+      ring === "outer"
+        ? qualifiedName(bodyLabel, t(PLANET_NAMES[p.planet]), t.lang)
+        : t("Natal {planet}", { planet: t(PLANET_NAMES[p.planet]) }),
+      `${formatDegreeInSign(p.degreeInSign)} ${t(SIGN_NAMES[p.sign])}`,
     ];
-    if (p.retrograde) parts.push("retrograde");
+    if (p.retrograde) parts.push(t("retrograde"));
     return parts.join(", ");
   }
 
@@ -139,19 +144,19 @@ export default function TransitWheel({
         <div
           className={chartStyles.viewSwitch}
           role="tablist"
-          aria-label="Chart display"
+          aria-label={t("Chart display")}
         >
-          <button {...viewTabs.getTabProps(0)}>Wheel</button>
-          <button {...viewTabs.getTabProps(1)}>Table</button>
+          <button {...viewTabs.getTabProps(0)}>{t("Wheel")}</button>
+          <button {...viewTabs.getTabProps(1)}>{t("Table")}</button>
         </div>
         {view === "table" ? (
           <div {...viewTabs.getPanelProps(1)}>
             <TwoRingTable
               rows={tableRows}
-              leftHeader="Natal"
+              leftHeader={t("Natal")}
               rightHeader={bodyLabel}
               showHouses={chart.houses !== null}
-              houseHeader="Natal house"
+              houseHeader={t("Natal house")}
             />
           </div>
         ) : (
@@ -162,7 +167,9 @@ export default function TransitWheel({
           role={wheelPanel.role}
           id={wheelPanel.id}
           tabIndex={wheelPanel.tabIndex}
-          aria-label={`${bodyLabel} planets around the natal chart`}
+          aria-label={t("{prefix} planets around the natal chart", {
+            prefix: bodyLabel,
+          })}
         >
           {/* Transit band boundary */}
           <circle
@@ -185,7 +192,7 @@ export default function TransitWheel({
             ))}
             {b.signs.map((s) => (
               <g key={`label-${s.sign}`}>
-                <title>{SIGN_NAMES[s.sign]}</title>
+                <title>{t(SIGN_NAMES[s.sign])}</title>
                 <Glyph
                   char={SIGN_GLYPH_CHARS[s.sign]}
                   x={s.labelPoint.x}
@@ -235,7 +242,9 @@ export default function TransitWheel({
             ))}
             {b.planets.map((p) => (
               <g key={p.planet} {...planetInteractivity("natal", p.planet)}>
-                <title>{`Natal ${PLANET_NAMES[p.planet]}`}</title>
+                <title>
+                  {t("Natal {planet}", { planet: t(PLANET_NAMES[p.planet]) })}
+                </title>
                 <circle
                   cx={p.glyphPoint.x}
                   cy={p.glyphPoint.y}
@@ -285,7 +294,16 @@ export default function TransitWheel({
                 strokeWidth={10}
                 role="button"
                 tabIndex={0}
-                aria-label={`${bodyLabel} ${PLANET_NAMES[c.a]} ${ASPECT_NAMES[c.type].toLowerCase()} natal ${PLANET_NAMES[c.b]}, orb ${c.orb.toFixed(1)} degrees`}
+                aria-label={t(
+                  "{prefix} {a} {aspect} natal {b}, orb {orb} degrees",
+                  {
+                    prefix: bodyLabel,
+                    a: t(PLANET_NAMES[c.a]),
+                    aspect: t(ASPECT_NAMES[c.type]).toLowerCase(),
+                    b: t(PLANET_NAMES[c.b]),
+                    orb: c.orb.toFixed(1),
+                  },
+                )}
                 className={chartStyles.hit}
                 onMouseEnter={() => setHovered({ kind: "aspect", index: i })}
                 onMouseLeave={() => setHovered(null)}
@@ -303,7 +321,7 @@ export default function TransitWheel({
           {/* Transiting glyphs in the outer band */}
           {layout.planets.map((p) => {
             const placement = transits.placements.find(
-              (t) => t.planet === p.planet,
+              (tp) => tp.planet === p.planet,
             )!;
             return (
               <g
@@ -311,7 +329,7 @@ export default function TransitWheel({
                 {...planetInteractivity("outer", p.planet)}
               >
                 <title>
-                  {`${bodyLabel} ${PLANET_NAMES[p.planet]}, ${formatDegreeInSign(placement.degreeInSign)} ${SIGN_NAMES[placement.sign]}${placement.retrograde ? ", retrograde" : ""}`}
+                  {`${qualifiedName(bodyLabel, t(PLANET_NAMES[p.planet]), t.lang)}, ${formatDegreeInSign(placement.degreeInSign)} ${t(SIGN_NAMES[placement.sign])}${placement.retrograde ? `, ${t("retrograde")}` : ""}`}
                 </title>
                 <line
                   x1={p.tickFrom.x}

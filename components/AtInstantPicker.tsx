@@ -7,6 +7,7 @@ import {
   clampAtDate,
   todayLocalDate,
 } from "./atDate";
+import { useT } from "@/components/i18n/useT";
 import styles from "./atInstantPicker.module.css";
 
 /**
@@ -25,7 +26,7 @@ export default function AtInstantPicker({
   /** null = now. */
   date,
   onChange,
-  label = "Date",
+  label: labelProp,
   busy = false,
 }: {
   date: string | null;
@@ -33,6 +34,8 @@ export default function AtInstantPicker({
   label?: string;
   busy?: boolean;
 }) {
+  const t = useT();
+  const label = labelProp ?? t("Date");
   const id = useId();
   const today = todayLocalDate();
   const value = date ?? today;
@@ -49,7 +52,7 @@ export default function AtInstantPicker({
           aria-pressed={date === null}
           onClick={() => onChange(null)}
         >
-          Now
+          {t("Now")}
         </button>
         <input
           id={`${id}-date`}
@@ -57,12 +60,12 @@ export default function AtInstantPicker({
           value={value}
           min={MIN_AT_DATE}
           max={MAX_AT_DATE}
-          aria-label={`${label} — a specific day`}
+          aria-label={t("{label} — a specific day", { label })}
           onChange={(e) => onChange(clampAtDate(e.target.value, value))}
         />
         {date !== null && (
           <span className={styles.status} aria-live="polite">
-            {busy ? "Computing…" : "pinned"}
+            {busy ? t("Computing…") : t("pinned")}
           </span>
         )}
       </div>

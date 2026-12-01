@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { momentHref } from "./atDate";
+import { useT } from "@/components/i18n/useT";
 
 /** How many charts the row names before it stops — a long list of saved
  *  profiles would bury the page it sits on. */
@@ -22,6 +23,7 @@ interface ChartRef {
  * no profiles.
  */
 export default function DayProfileLinks({ date }: { date: string }) {
+  const t = useT();
   const [charts, setCharts] = useState<ChartRef[] | null>(null);
 
   useEffect(() => {
@@ -48,19 +50,20 @@ export default function DayProfileLinks({ date }: { date: string }) {
   const shown = charts.slice(0, MAX_CHARTS);
 
   return (
-    <nav aria-label="Your charts on this day">
+    <nav aria-label={t("Your charts on this day")}>
       <p>
-        Your charts on this day:{" "}
+        {t("Your charts on this day:")}{" "}
         {shown.map((c, i) => (
           <span key={c.id}>
             {i > 0 && " · "}
             <strong>{c.displayName}</strong>{" "}
-            <Link href={momentHref(c.id, "transits", date)}>transits</Link>,{" "}
-            <Link href={momentHref(c.id, "cycles", date)}>cycles</Link>,{" "}
-            <Link href={`/profile?id=${c.id}&tab=journal&date=${date}`}>journal</Link>
+            <Link href={momentHref(c.id, "transits", date)}>{t("transits")}</Link>,{" "}
+            <Link href={momentHref(c.id, "cycles", date)}>{t("cycles")}</Link>,{" "}
+            <Link href={`/profile?id=${c.id}&tab=journal&date=${date}`}>{t("journal")}</Link>
           </span>
         ))}
-        {charts.length > shown.length && ` and ${charts.length - shown.length} more`}
+        {charts.length > shown.length &&
+          ` ${t("and {count} more", { count: charts.length - shown.length })}`}
       </p>
     </nav>
   );

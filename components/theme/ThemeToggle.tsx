@@ -10,6 +10,7 @@ import {
   THEME_CHANGE_EVENT,
   type ThemePreference,
 } from "@/lib/themeSettings";
+import { useT } from "@/components/i18n/useT";
 
 const ORDER: ThemePreference[] = ["dark", "light", "system"];
 
@@ -31,6 +32,7 @@ const ICON: Record<ThemePreference, string> = {
  * control only handles changes after load.
  */
 export function ThemeToggle() {
+  const t = useT();
   // Render the default until mounted so SSR output stays stable.
   const [pref, setPref] = useState<ThemePreference>(DEFAULT_THEME);
   const [mounted, setMounted] = useState(false);
@@ -72,10 +74,10 @@ export function ThemeToggle() {
       type="button"
       className="themeToggle"
       onClick={cycle}
-      aria-label={`Theme: ${LABEL[pref]}. Activate to change.`}
-      title={mounted ? `Theme: ${LABEL[pref]}` : undefined}
+      aria-label={t("Theme: {theme}. Activate to change.", { theme: t(LABEL[pref]) })}
+      title={mounted ? t("Theme: {theme}", { theme: t(LABEL[pref]) }) : undefined}
     >
-      <span aria-hidden="true">{ICON[pref]}</span> {LABEL[pref]}
+      <span aria-hidden="true">{ICON[pref]}</span> {t(LABEL[pref])}
     </button>
   );
 }

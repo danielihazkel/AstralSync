@@ -5,9 +5,11 @@ import { useEffect, useState } from "react";
 import { MONTH_SHIFT_EVENT } from "@/lib/shortcuts";
 import { PLANETS } from "@astralsync/astro-core";
 import type { EphemerisMonth } from "@/lib/ephemeris";
-import { PLANET_NAMES } from "@/components/format";
+import { PLANET_NAMES, POINT_NAMES } from "@/components/format";
 import { PLANET_GLYPH_CHARS, POINT_GLYPH_CHARS } from "@/components/chart/glyphs";
 import { downloadText } from "@/components/downloadText";
+import { useT } from "@/components/i18n/useT";
+import { formatDate } from "@/lib/i18n/format";
 import styles from "./ephemeris.module.css";
 
 function pad(n: number): string {
@@ -18,6 +20,12 @@ function pad(n: number): string {
 const MIN_YEAR = 1700;
 const MAX_YEAR = 2200;
 
+/** The page's <h1>, in the UI language (the page itself is a static shell). */
+export function EphemerisTitle() {
+  const t = useT();
+  return <h1>{t("Ephemeris")}</h1>;
+}
+
 /**
  * Monthly ephemeris table, computed in-browser (lib/ephemeris via dynamic
  * import — the Sky Calendar pattern) so it works offline. Daily 0h UT
@@ -25,6 +33,7 @@ const MAX_YEAR = 2200;
  * cross-checking against a published ephemeris.
  */
 export default function EphemerisTable() {
+  const t = useT();
   const now = new Date();
   const [year, setYear] = useState(now.getUTCFullYear());
   const [month, setMonth] = useState(now.getUTCMonth() + 1);
@@ -77,7 +86,7 @@ export default function EphemerisTable() {
     return () => window.removeEventListener(MONTH_SHIFT_EVENT, on);
   });
 
-  const label = new Date(Date.UTC(year, month - 1, 1)).toLocaleDateString([], {
+  const label = formatDate(t.lang, new Date(Date.UTC(year, month - 1, 1)), {
     month: "long",
     year: "numeric",
     timeZone: "UTC",
@@ -87,11 +96,19 @@ export default function EphemerisTable() {
   return (
     <div className={styles.panel}>
       <div className={styles.controls}>
-        <button onClick={() => shift(-1)} aria-label="Previous month" disabled={atStart}>
+        <button
+          onClick={() => shift(-1)}
+          aria-label={t("Previous month")}
+          disabled={atStart}
+        >
           ‹
         </button>
         <h2 className={styles.monthLabel}>{label}</h2>
-        <button onClick={() => shift(1)} aria-label="Next month" disabled={atEnd}>
+        <button
+          onClick={() => shift(1)}
+          aria-label={t("Next month")}
+          disabled={atEnd}
+        >
           ›
         </button>
         <button
@@ -100,10 +117,10 @@ export default function EphemerisTable() {
             setMonth(now.getUTCMonth() + 1);
           }}
         >
-          This month
+          {t("This month")}
         </button>
         <label className={styles.jump}>
-          Go to{" "}
+          {t("Go to")}{" "}
           <input
             type="month"
             value={`${year}-${pad(month)}`}
@@ -131,32 +148,34 @@ export default function EphemerisTable() {
               );
             }}
           >
-            Download CSV
+            {t("Download CSV")}
           </button>
         )}
       </div>
 
       {failed ? (
-        <p className={styles.muted}>This month could not be computed.</p>
+        <p className={styles.muted}>{t("This month could not be computed.")}</p>
       ) : !data || !format ? (
-        <p className={styles.muted}>Computing the month…</p>
+        <p className={styles.muted}>{t("Computing the month…")}</p>
       ) : (
         <div className="tableWrap">
           <table className={styles.table}>
             <thead>
               <tr>
-                <th scope="col">Date</th>
+                <th scope="col">{t("Date")}</th>
                 {PLANETS.map((p) => (
-                  <th key={p} scope="col" title={PLANET_NAMES[p]}>
+                  <th key={p} scope="col" title={t(PLANET_NAMES[p])}>
                     <span aria-hidden="true">{PLANET_GLYPH_CHARS[p] + "︎"}</span>
-                    <span className={styles.srOnly}>{PLANET_NAMES[p]}</span>
+                    <span className={styles.srOnly}>{t(PLANET_NAMES[p])}</span>
                   </th>
                 ))}
-                <th scope="col" title="True North Node">
+                <th scope="col" title={t("True North Node")}>
                   <span aria-hidden="true">{POINT_GLYPH_CHARS.north_node}</span>
-                  <span className={styles.srOnly}>North Node</span>
+                  <span className={styles.srOnly}>
+                    {t(POINT_NAMES.north_node)}
+                  </span>
                 </th>
-                <th scope="col">Events</th>
+                <th scope="col">{t("Events")}</th>
               </tr>
             </thead>
             <tbody>
@@ -166,7 +185,10 @@ export default function EphemerisTable() {
                   className={d.date === todayKey ? styles.today : undefined}
                 >
                   <th scope="row">
-                    <Link href={`/calendar/day?date=${d.date}`} title="This day's almanac">
+                    <Link
+                      href={`/calendar/day?date=${d.date}`}
+                      title={t("This day's almanac")}
+                    >
                       {d.date.slice(8)}
                     </Link>
                   </th>
@@ -189,9 +211,14 @@ export default function EphemerisTable() {
         </div>
       )}
       <p className={styles.muted}>
-        Positions at 0h UT, tropical longitudes of date; ℞ marks retrograde
-        motion; the node is the true node. Computed here in the browser by{" "}
-        {data ? `${data.engine.name} ${data.engine.version}` : "the bundled engine"}.
+        {t(
+          "Positions at 0h UT, tropical longitudes of date; ℞ marks retrograde motion; the node is the true node. Computed here in the browser by {engine}.",
+          {
+            engine: data
+              ? `${data.engine.name} ${data.engine.version}`
+              : t("the bundled engine"),
+          },
+        )}
       </p>
     </div>
   );

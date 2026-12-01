@@ -7,6 +7,7 @@ import {
   type LlmProvider,
   type PublicAiSettings,
 } from "@/lib/appSettingsMeta";
+import { useT } from "@/components/i18n/useT";
 import styles from "./settings.module.css";
 
 const PROVIDER_OPTIONS: Array<{ value: LlmProvider; label: string }> = [
@@ -33,6 +34,7 @@ type Status =
  * browser once saved — the form shows only its last four characters.
  */
 export default function AiSettingsPanel() {
+  const t = useT();
   const listId = useId();
   const [saved, setSaved] = useState<PublicAiSettings | null>(null);
   const [provider, setProvider] = useState<LlmProvider>("anthropic");
@@ -40,6 +42,7 @@ export default function AiSettingsPanel() {
   const [apiKey, setApiKey] = useState("");
   const [showKey, setShowKey] = useState(false);
   const [status, setStatus] = useState<Status>({ kind: "idle" });
+  const [loadFailed, setLoadFailed] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -53,9 +56,7 @@ export default function AiSettingsPanel() {
         setModel(s.model || (p === "off" ? "" : DEFAULT_MODEL[p]));
       })
       .catch(() => {
-        if (!cancelled) {
-          setStatus({ kind: "error", text: "Couldn't load the AI settings." });
-        }
+        if (!cancelled) setLoadFailed(true);
       });
     return () => {
       cancelled = true;
@@ -72,7 +73,7 @@ export default function AiSettingsPanel() {
   }
 
   async function save() {
-    setStatus({ kind: "busy", text: "Saving…" });
+    setStatus({ kind: "busy", text: t("Saving…") });
     const body: Record<string, unknown> = { provider, model };
     if (apiKey.trim() !== "") body.apiKey = apiKey.trim();
     const res = await fetch("/api/settings/ai", {
@@ -81,33 +82,33 @@ export default function AiSettingsPanel() {
       body: JSON.stringify(body),
     }).catch(() => null);
     if (!res?.ok) {
-      setStatus({ kind: "error", text: "Couldn't save — check the model name." });
+      setStatus({ kind: "error", text: t("Couldn't save — check the model name.") });
       return;
     }
     setSaved(await res.json());
     setApiKey("");
     setShowKey(false);
-    setStatus({ kind: "ok", text: "Saved." });
+    setStatus({ kind: "ok", text: t("Saved.") });
   }
 
   async function clearKey() {
-    setStatus({ kind: "busy", text: "Removing the key…" });
+    setStatus({ kind: "busy", text: t("Removing the key…") });
     const res = await fetch("/api/settings/ai", {
       method: "PUT",
       headers: { "content-type": "application/json" },
       body: JSON.stringify({ provider, model, apiKey: null }),
     }).catch(() => null);
     if (!res?.ok) {
-      setStatus({ kind: "error", text: "Couldn't remove the key." });
+      setStatus({ kind: "error", text: t("Couldn't remove the key.") });
       return;
     }
     setSaved(await res.json());
-    setStatus({ kind: "ok", text: "Key removed." });
+    setStatus({ kind: "ok", text: t("Key removed.") });
   }
 
   async function test() {
     if (provider === "off") return;
-    setStatus({ kind: "busy", text: "Testing the connection…" });
+    setStatus({ kind: "busy", text: t("Testing the connection…") });
     const body: Record<string, unknown> = { provider, model };
     if (apiKey.trim() !== "") body.apiKey = apiKey.trim();
     const res = await fetch("/api/settings/ai/test", {
@@ -119,16 +120,21 @@ export default function AiSettingsPanel() {
       | { ok: boolean; message?: string }
       | null;
     if (json?.ok) {
-      setStatus({ kind: "ok", text: `Connected — ${model} answered.` });
+      setStatus({ kind: "ok", text: t("Connected — {model} answered.", { model }) });
     } else {
       setStatus({
         kind: "error",
-        text: json?.message ?? "The test request failed.",
+        text: json?.message ?? t("The test request failed."),
       });
     }
   }
 
-  if (saved === null && status.kind !== "error") return null;
+  if (saved === null && !loadFailed) return null;
+
+  const shown: Status =
+    status.kind === "idle" && loadFailed
+      ? { kind: "error", text: t("Couldn't load the AI settings.") }
+      : status;
 
   const active = provider !== "off";
   const hasStoredKey = saved?.hasKey ?? false;
@@ -137,11 +143,11 @@ export default function AiSettingsPanel() {
   return (
     <div>
       <p className={styles.note}>
-        Readings, forecasts and chat are written by the provider you choose
-        here, using your own API key. Without one, everything else in the app
-        still works.
+        {t(
+          "Readings, forecasts and chat are written by the provider you choose here, using your own API key. Without one, everything else in the app still works.",
+        )}
       </p>
-      <div className={styles.fields} role="radiogroup" aria-label="AI provider">
+      <div className={styles.fields} role="radiogroup" aria-label={t("AI provider")}>
         {PROVIDER_OPTIONS.map((o) => (
           <label key={o.value} className={styles.field}>
             <input
@@ -151,7 +157,7 @@ export default function AiSettingsPanel() {
               checked={provider === o.value}
               onChange={() => changeProvider(o.value)}
             />{" "}
-            {o.label}
+            {o.value === "off" ? t("Off") : o.label}
           </label>
         ))}
       </div>
@@ -159,7 +165,7 @@ export default function AiSettingsPanel() {
       {active && (
         <div className={styles.aiForm}>
           <label className={styles.stacked}>
-            <span>Model</span>
+            <span>{t("Model")}</span>
             <input
               className={styles.textInput}
               list={listId}
@@ -178,12 +184,15 @@ export default function AiSettingsPanel() {
 
           <label className={styles.stacked}>
             <span>
-              API key
+              {t("API key")}
               {hasStoredKey && saved?.provider === provider && (
                 <span className={styles.note}>
                   {" "}
-                  — saved{saved.keyHint ? ` (ends in ${saved.keyHint})` : ""};
-                  leave blank to keep it
+                  {saved.keyHint
+                    ? t("— saved (ends in {hint}); leave blank to keep it", {
+                        hint: saved.keyHint,
+                      })
+                    : t("— saved; leave blank to keep it")}
                 </span>
               )}
             </span>
@@ -204,7 +213,7 @@ export default function AiSettingsPanel() {
                 onClick={() => setShowKey((v) => !v)}
                 aria-pressed={showKey}
               >
-                {showKey ? "Hide" : "Show"}
+                {showKey ? t("Hide") : t("Show")}
               </button>
             </span>
           </label>
@@ -218,7 +227,7 @@ export default function AiSettingsPanel() {
           onClick={save}
           disabled={status.kind === "busy" || (active && model.trim() === "")}
         >
-          Save
+          {t("Save")}
         </button>
         {active && (
           <button
@@ -227,7 +236,7 @@ export default function AiSettingsPanel() {
             onClick={test}
             disabled={status.kind === "busy" || !canTest}
           >
-            Test connection
+            {t("Test connection")}
           </button>
         )}
         {hasStoredKey && (
@@ -237,29 +246,28 @@ export default function AiSettingsPanel() {
             onClick={clearKey}
             disabled={status.kind === "busy"}
           >
-            Remove saved key
+            {t("Remove saved key")}
           </button>
         )}
-        {status.kind !== "idle" && (
+        {shown.kind !== "idle" && (
           <span
             role="status"
             className={
-              status.kind === "error"
+              shown.kind === "error"
                 ? styles.statusError
-                : status.kind === "ok"
+                : shown.kind === "ok"
                   ? styles.statusOk
                   : styles.note
             }
           >
-            {status.text}
+            {shown.text}
           </span>
         )}
       </div>
       <p className={styles.note}>
-        The key is stored only in this app&rsquo;s own database on this
-        device and is never included in exports or backups. Personal readings
-        send the profile&rsquo;s birth data, chart and life events to the
-        chosen provider.
+        {t(
+          "The key is stored only in this app’s own database on this device and is never included in exports or backups. Personal readings send the profile’s birth data, chart and life events to the chosen provider.",
+        )}
       </p>
     </div>
   );

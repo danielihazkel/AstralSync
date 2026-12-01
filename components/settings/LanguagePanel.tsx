@@ -6,6 +6,7 @@ import {
   loadLanguagePreference,
   saveLanguagePreference,
 } from "@/lib/languageSettings";
+import { useT } from "@/components/i18n/useT";
 import styles from "./settings.module.css";
 
 const OPTIONS: Array<{ value: UiLanguage; label: string; native: string }> = [
@@ -19,6 +20,7 @@ const OPTIONS: Array<{ value: UiLanguage; label: string; native: string }> = [
  * in this browser so pages can lay text out before any request.
  */
 export default function LanguagePanel() {
+  const t = useT();
   const [lang, setLang] = useState<UiLanguage>(() => loadLanguagePreference());
   const [error, setError] = useState(false);
 
@@ -59,7 +61,7 @@ export default function LanguagePanel() {
 
   return (
     <div>
-      <div className={styles.fields} role="radiogroup" aria-label="Language">
+      <div className={styles.fields} role="radiogroup" aria-label={t("Language")}>
         {OPTIONS.map((o) => (
           <label key={o.value} className={styles.field}>
             <input
@@ -70,19 +72,19 @@ export default function LanguagePanel() {
               onChange={() => change(o.value)}
             />{" "}
             <span lang={o.value}>{o.native}</span>
-            {o.native !== o.label && <span> ({o.label})</span>}
+            {o.native !== t(o.label) && <span> ({t(o.label)})</span>}
           </label>
         ))}
       </div>
       {error && (
         <p className={styles.statusError} role="alert">
-          Couldn&rsquo;t save the language.
+          {t("Couldn’t save the language.")}
         </p>
       )}
       <p className={styles.note}>
-        AI readings, forecasts and chat are written in this language. Text
-        already generated in another language stays available when you switch
-        back.
+        {t(
+          "AI readings, forecasts and chat are written in this language. Text already generated in another language stays available when you switch back.",
+        )}
       </p>
     </div>
   );

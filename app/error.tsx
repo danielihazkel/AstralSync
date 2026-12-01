@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useT } from "@/components/i18n/useT";
 
 /**
  * A route segment failed to render. `retry` re-fetches the segment from the
@@ -15,12 +16,13 @@ export default function ErrorPage({
   error: Error & { digest?: string };
   retry: () => void;
 }) {
+  const t = useT();
   return (
     <main>
-      <h1>Something went wrong</h1>
+      <h1>{t("Something went wrong")}</h1>
       <p style={{ color: "var(--text-muted)", margin: "0.75rem 0 1.5rem" }}>
-        {error.message || "An unexpected error occurred."}
-        {error.digest && <> (reference {error.digest})</>}
+        {error.message || t("An unexpected error occurred.")}
+        {error.digest && <> {t("(reference {digest})", { digest: error.digest })}</>}
       </p>
       <button
         onClick={retry}
@@ -31,10 +33,10 @@ export default function ErrorPage({
           background: "var(--surface)",
         }}
       >
-        Try again
+        {t("Try again")}
       </button>{" "}
       <Link href="/" style={{ marginLeft: "1rem" }}>
-        Back to profiles
+        {t("Back to profiles")}
       </Link>
     </main>
   );

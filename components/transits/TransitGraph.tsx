@@ -7,6 +7,9 @@ import { loadOrbSettings, orbQuery } from "@/lib/orbSettings";
 import { tzQueryPart } from "@/components/atDate";
 import { ASPECT_NAMES, PLANET_NAMES } from "@/components/format";
 import { PLANET_GLYPH_CHARS } from "@/components/chart/glyphs";
+import { useT } from "@/components/i18n/useT";
+import type { TFunction } from "@/lib/i18n/translate";
+import { formatDate } from "@/lib/i18n/format";
 import styles from "./transits.module.css";
 
 type State =
@@ -48,10 +51,29 @@ const ROW_H = 22;
 const HEADER_H = 26;
 const WIDTH = 800;
 
-function describe(b: GraphBar): string {
+function describe(b: GraphBar, t: TFunction): string {
   const d = (iso: string) =>
-    new Date(iso).toLocaleDateString([], { month: "short", day: "numeric" });
-  return `${PLANET_NAMES[b.transiter]} ${ASPECT_NAMES[b.type].toLowerCase()} natal ${PLANET_NAMES[b.target]}${b.retrograde ? " ℞" : ""}${b.pass.of > 1 ? ` (pass ${b.pass.n} of ${b.pass.of})` : ""}: ${b.truncated.entry ? "before " : ""}${d(b.entryUtc)} → exact ${d(b.exactUtc)} → ${d(b.exitUtc)}${b.truncated.exit ? " or later" : ""}`;
+    formatDate(t.lang, iso, { month: "short", day: "numeric" });
+  const head = t("{a} {aspect} natal {b}", {
+    a: t(PLANET_NAMES[b.transiter]),
+    aspect: t(ASPECT_NAMES[b.type]).toLowerCase(),
+    b: t(PLANET_NAMES[b.target]),
+  });
+  const retro = b.retrograde ? " ℞" : "";
+  const pass =
+    b.pass.of > 1
+      ? ` ${t("(pass {n} of {of})", { n: b.pass.n, of: b.pass.of })}`
+      : "";
+  const range = t("{entry} → exact {exact} → {exit}", {
+    entry: b.truncated.entry
+      ? t("before {date}", { date: d(b.entryUtc) })
+      : d(b.entryUtc),
+    exact: d(b.exactUtc),
+    exit: b.truncated.exit
+      ? t("{date} or later", { date: d(b.exitUtc) })
+      : d(b.exitUtc),
+  });
+  return `${head}${retro}${pass}: ${range}`;
 }
 
 /**
@@ -61,6 +83,7 @@ function describe(b: GraphBar): string {
  * bars come from /api/transits/[id]/graph at the per-browser orbs.
  */
 export default function TransitGraph({ profileId }: { profileId: number }) {
+  const t = useT();
   const now = new Date();
   const [year, setYear] = useState(now.getFullYear());
   const [month0, setMonth0] = useState(now.getMonth());
@@ -110,7 +133,7 @@ export default function TransitGraph({ profileId }: { profileId: number }) {
     setMonth0(d.getMonth());
   }
 
-  const monthLabel = new Date(year, month0, 1).toLocaleDateString([], {
+  const monthLabel = formatDate(t.lang, new Date(year, month0, 1), {
     month: "long",
     year: "numeric",
   });
@@ -120,7 +143,10 @@ export default function TransitGraph({ profileId }: { profileId: number }) {
       <div className={styles.asOfRow}>
         <h3 className={styles.sectionTitle}>{monthLabel}</h3>
         <span>
-          <button onClick={() => shiftMonth(-1)} aria-label="Previous month">
+          <button
+            onClick={() => shiftMonth(-1)}
+            aria-label={t("Previous month")}
+          >
             ‹
           </button>{" "}
           <button
@@ -129,27 +155,33 @@ export default function TransitGraph({ profileId }: { profileId: number }) {
               setMonth0(now.getMonth());
             }}
           >
-            This month
+            {t("This month")}
           </button>{" "}
-          <button onClick={() => shiftMonth(1)} aria-label="Next month">
+          <button onClick={() => shiftMonth(1)} aria-label={t("Next month")}>
             ›
           </button>
         </span>
       </div>
 
       {state.kind === "loading" && (
-        <p className={styles.muted}>Tracing the month’s transit windows…</p>
+        <p className={styles.muted}>
+          {t("Tracing the month’s transit windows…")}
+        </p>
       )}
       {state.kind === "offline" && (
         <div className={styles.notice} role="status">
-          <p>The transit graph needs a live connection — it is traced fresh and never stored.</p>
-          <button onClick={() => void load()}>Retry</button>
+          <p>
+            {t(
+              "The transit graph needs a live connection — it is traced fresh and never stored.",
+            )}
+          </p>
+          <button onClick={() => void load()}>{t("Retry")}</button>
         </div>
       )}
       {state.kind === "error" && (
         <div className={styles.notice} role="status">
-          <p>Could not trace this month right now.</p>
-          <button onClick={() => void load()}>Retry</button>
+          <p>{t("Could not trace this month right now.")}</p>
+          <button onClick={() => void load()}>{t("Retry")}</button>
         </div>
       )}
       {state.kind === "data" && <Graph data={state.data} />}
@@ -158,6 +190,7 @@ export default function TransitGraph({ profileId }: { profileId: number }) {
 }
 
 function Graph({ data }: { data: TransitGraphData }) {
+  const t = useT();
   // Read once per mount: the "today" marker needn't tick.
   const [todayMs] = useState(() => Date.now());
   const from = Date.parse(data.from);
@@ -173,17 +206,18 @@ function Graph({ data }: { data: TransitGraphData }) {
 
   // Week gridlines on local Mondays inside the range.
   const gridDays: number[] = [];
-  for (let t = from; t <= to; t += DAY_MS) {
-    const d = new Date(t);
-    if (d.getUTCDate() === 1 || d.getUTCDate() % 7 === 1) gridDays.push(t);
+  for (let ms = from; ms <= to; ms += DAY_MS) {
+    const d = new Date(ms);
+    if (d.getUTCDate() === 1 || d.getUTCDate() % 7 === 1) gridDays.push(ms);
   }
 
   return (
     <div>
       {data.natal.moonUncertain && (
         <p className={styles.muted}>
-          Windows to the natal Moon are approximate — the birth time is not
-          exact.
+          {t(
+            "Windows to the natal Moon are approximate — the birth time is not exact.",
+          )}
         </p>
       )}
       <div className="tableWrap">
@@ -191,23 +225,25 @@ function Graph({ data }: { data: TransitGraphData }) {
           className={styles.graph}
           viewBox={`0 0 ${WIDTH} ${height}`}
           role="img"
-          aria-label={`Transit windows for the month: ${totalBars} contacts`}
+          aria-label={t("Transit windows for the month: {count} contacts", {
+            count: totalBars,
+          })}
         >
-          {gridDays.map((t) => (
-            <g key={t}>
+          {gridDays.map((ms) => (
+            <g key={ms}>
               <line
-                x1={x(new Date(t).toISOString())}
-                x2={x(new Date(t).toISOString())}
+                x1={x(new Date(ms).toISOString())}
+                x2={x(new Date(ms).toISOString())}
                 y1={HEADER_H - 6}
                 y2={height - 4}
                 className={styles.gridLine}
               />
               <text
-                x={x(new Date(t).toISOString()) + 2}
+                x={x(new Date(ms).toISOString()) + 2}
                 y={HEADER_H - 10}
                 className={styles.gridLabel}
               >
-                {new Date(t).getUTCDate()}
+                {new Date(ms).getUTCDate()}
               </text>
             </g>
           ))}
@@ -246,7 +282,7 @@ function Graph({ data }: { data: TransitGraphData }) {
                 />
                 <text x={4} y={y + ROW_H / 2 + 4} className={styles.rowLabel}>
                   <tspan aria-hidden="true">{PLANET_GLYPH_CHARS[row.target] + "︎"}</tspan>{" "}
-                  {PLANET_NAMES[row.target]}
+                  {t(PLANET_NAMES[row.target])}
                 </text>
                 {placed.map(({ b, lane }, j) => {
                   const x1 = x(b.entryUtc);
@@ -257,7 +293,7 @@ function Graph({ data }: { data: TransitGraphData }) {
                     Date.parse(b.exactUtc) >= from && Date.parse(b.exactUtc) <= to;
                   return (
                     <g key={`${b.transiter}-${b.type}-${j}`} className={ASPECT_CLASS[b.type]}>
-                      <title>{describe(b)}</title>
+                      <title>{describe(b, t)}</title>
                       <rect
                         x={x1}
                         y={by}
@@ -291,32 +327,33 @@ function Graph({ data }: { data: TransitGraphData }) {
           })}
         </svg>
       </div>
-      <ul className={styles.legend} aria-label="Aspect colours">
+      <ul className={styles.legend} aria-label={t("Aspect colours")}>
         {(["conjunction", "sextile", "square", "trine", "opposition"] as AspectType[]).map(
-          (t) => (
-            <li key={t} className={ASPECT_CLASS[t]}>
+          (type) => (
+            <li key={type} className={ASPECT_CLASS[type]}>
               <span className={styles.legendSwatch} aria-hidden="true" />
-              {ASPECT_NAMES[t]}
+              {t(ASPECT_NAMES[type])}
             </li>
           ),
         )}
         {data.includeMinors && (
           <li className={styles.barMinor}>
             <span className={styles.legendSwatch} aria-hidden="true" />
-            Minor aspects
+            {t("Minor aspects")}
           </li>
         )}
       </ul>
       <p className={styles.muted}>
-        Each bar is one contact&rsquo;s in-orb window ({data.orbs.luminary}°
-        for the luminaries, {data.orbs.default}° otherwise — the same
-        per-browser orbs as the Now view); the tick is the exact hit, ℞ a
-        retrograde pass. The transiting Moon is left out. Hover a bar for
-        its dates.
+        {t(
+          "Each bar is one contact’s in-orb window ({luminary}° for the luminaries, {other}° otherwise — the same per-browser orbs as the Now view); the tick is the exact hit, ℞ a retrograde pass. The transiting Moon is left out. Hover a bar for its dates.",
+          { luminary: data.orbs.luminary, other: data.orbs.default },
+        )}
       </p>
       {totalBars === 0 && (
         <p className={styles.muted}>
-          No transiting contact is within orb of a natal placement this month.
+          {t(
+            "No transiting contact is within orb of a natal placement this month.",
+          )}
         </p>
       )}
     </div>
