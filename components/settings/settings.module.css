@@ -193,3 +193,47 @@
   align-items: center;
   gap: 0.5rem;
 }
+
+/* AI provider form. */
+.aiForm {
+  display: grid;
+  gap: 0.75rem;
+  margin: 0.9rem 0;
+  max-width: 32rem;
+}
+
+.stacked {
+  display: grid;
+  gap: 0.3rem;
+  color: var(--text-muted);
+  font-size: 0.9rem;
+}
+
+.keyRow {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+}
+
+.textInput {
+  flex: 1;
+  min-width: 0;
+  width: 100%;
+  font: inherit;
+  color: var(--text);
+  background: var(--bg, transparent);
+  border: 1px solid var(--border-strong);
+  border-radius: 4px;
+  padding: 0.3rem 0.5rem;
+}
+
+.statusOk {
+  color: var(--accent-bright);
+  font-size: 0.85rem;
+}
+
+.statusError {
+  color: var(--danger);
+  font-size: 0.85rem;
+  overflow-wrap: anywhere;
+}

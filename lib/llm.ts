@@ -93,10 +93,13 @@ export interface LlmTuning {
   temperature: number;
 }
 
+// The caps leave room for reasoning models (current Claude models always
+// think; GPT-5 spends reasoning tokens) and for Hebrew output, which costs
+// two to three times the tokens per word of English.
 export const DEFAULT_LLM_TUNING: LlmTuning = {
   timeoutMs: 60_000,
-  maxTokens: 1_200,
-  chatMaxTokens: 600,
+  maxTokens: 4_000,
+  chatMaxTokens: 1_500,
   temperature: 0.7,
 };
 
@@ -416,7 +419,24 @@ function adaptUnsupportedParam(
     const { temperature, ...rest } = body;
     return rest;
   }
+  if (message.includes("'reasoning_effort'") && "reasoning_effort" in body) {
+    const { reasoning_effort, ...rest } = body;
+    return rest;
+  }
   return null;
+}
+
+/**
+ * OpenAI's reasoning models spend hidden reasoning tokens from the same
+ * completion budget; for short prose, low effort leaves room for the answer.
+ * Sent only to api.openai.com — compat servers may reject unknown params.
+ */
+function openAiReasoning(baseUrl: string, model: string): Record<string, unknown> {
+  return /^https:\/\/api\.openai\.com/.test(baseUrl) &&
+    /^(gpt-5|o[1-9])/.test(model) &&
+    !/chat/.test(model)
+    ? { reasoning_effort: "low" }
+    : {};
 }
 
 /** OpenAI-compatible chat API — hosted providers and Ollama's compat mode. */
@@ -437,9 +457,11 @@ export function openAiCompatClient(
         // models get their spelling via the adaptive retry below.
         max_tokens: tuning.maxTokens,
         temperature: tuning.temperature,
+        ...openAiReasoning(baseUrl, model),
       };
       let json: Record<string, unknown>;
-      // At most two adaptations (max_tokens rename + temperature drop).
+      // At most three adaptations (max_tokens rename, temperature and
+      // reasoning_effort drops).
       for (let attempt = 0; ; attempt++) {
         try {
           json = await post(
@@ -451,7 +473,7 @@ export function openAiCompatClient(
           break;
         } catch (e) {
           const adapted =
-            e instanceof LlmUnavailableError && attempt < 2
+            e instanceof LlmUnavailableError && attempt < 3
               ? adaptUnsupportedParam(body, e.message)
               : null;
           if (!adapted) throw e;
@@ -484,6 +506,7 @@ export function openAiCompatClient(
           messages: [{ role: "user", content: prompt }],
           max_tokens: tuning.maxTokens,
           temperature: tuning.temperature,
+          ...openAiReasoning(baseUrl, model),
           stream: true,
         },
         apiKey,
@@ -500,6 +523,7 @@ export function openAiCompatClient(
           messages: [{ role: "system", content: system }, ...messages],
           max_tokens: tuning.chatMaxTokens,
           temperature: tuning.temperature,
+          ...openAiReasoning(baseUrl, model),
           stream: true,
         },
         apiKey,
@@ -547,7 +571,7 @@ async function* openAiSseStream(
       result = await iter.next();
     } catch (e) {
       const adapted =
-        e instanceof LlmUnavailableError && attempt < 2
+        e instanceof LlmUnavailableError && attempt < 3
           ? adaptUnsupportedParam(body, e.message)
           : null;
       if (!adapted) throw e;
@@ -606,9 +630,10 @@ export function anthropicClient(
         {
           model,
           max_tokens: tuning.maxTokens,
+          ...anthropicEffort(model),
           messages: [{ role: "user", content: prompt }],
         },
-        { "x-api-key": apiKey, "anthropic-version": "2023-06-01" },
+        anthropicHeaders(apiKey),
         tuning.timeoutMs,
       );
       const usage = json.usage as Record<string, unknown> | undefined;
@@ -634,6 +659,7 @@ export function anthropicClient(
         {
           model,
           max_tokens: tuning.maxTokens,
+          ...anthropicEffort(model),
           messages: [{ role: "user", content: prompt }],
           stream: true,
         },
@@ -649,6 +675,7 @@ export function anthropicClient(
         {
           model,
           max_tokens: tuning.chatMaxTokens,
+          ...anthropicEffort(model),
           // Cache breakpoint on the system block: every chat turn re-sends
           // the full chart + stored reading, so turn 2+ reads the prefix at
           // the cached-input rate. Below-minimum prompts silently skip
@@ -666,6 +693,30 @@ export function anthropicClient(
       );
     },
   };
+}
+
+/**
+ * Request headers for the Messages API. The direct-browser-access header is
+ * what lets the offline mobile build (no server: requests leave the WebView
+ * itself) pass Anthropic's CORS check; server-side it is inert.
+ */
+function anthropicHeaders(apiKey: string): Record<string, string> {
+  return {
+    "x-api-key": apiKey,
+    "anthropic-version": "2023-06-01",
+    "anthropic-dangerous-direct-browser-access": "true",
+  };
+}
+
+/**
+ * Claude 5-family models always think, and their thinking spends the same
+ * `max_tokens` budget as the answer. Readings and chat are short prose, so
+ * low effort keeps the thinking small; older models reject the parameter.
+ */
+function anthropicEffort(model: string): Record<string, unknown> {
+  return /^claude-(opus|sonnet|haiku|fable|mythos)-5/.test(model)
+    ? { output_config: { effort: "low" } }
+    : {};
 }
 
 /** Map Anthropic's usage field names to the log's compact ones. */
@@ -693,7 +744,7 @@ async function* anthropicSseStream(
   const lines = postLines(
     url,
     body,
-    { "x-api-key": apiKey, "anthropic-version": "2023-06-01" },
+    anthropicHeaders(apiKey),
     tuning.timeoutMs,
     signal,
   );
@@ -777,6 +828,31 @@ export function llmClientFromEnv(
       env.READING_LLM_API_KEY,
       tuning,
     );
+  }
+  return null;
+}
+
+/** Provider settings chosen on the Settings page (lib/appSettings.ts). */
+export interface LlmProviderSettings {
+  provider: "openai" | "anthropic" | "off";
+  model: string;
+  apiKey: string;
+}
+
+/**
+ * Build a client from in-app settings. Null ⇔ off or incomplete. Base URLs
+ * are the providers' public endpoints; env tuning knobs still apply.
+ */
+export function llmClientFromSettings(
+  s: LlmProviderSettings,
+  tuning: LlmTuning = llmTuningFromEnv(),
+): LlmClient | null {
+  if (!s.model || !s.apiKey) return null;
+  if (s.provider === "anthropic") {
+    return anthropicClient("https://api.anthropic.com", s.model, s.apiKey, tuning);
+  }
+  if (s.provider === "openai") {
+    return openAiCompatClient("https://api.openai.com", s.model, s.apiKey, tuning);
   }
   return null;
 }

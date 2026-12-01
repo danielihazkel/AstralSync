@@ -406,3 +406,16 @@ model Forecast {
   @@unique([profileId, mode, kind, periodStart])
   @@map("forecast")
 }
+
+/// Installation-level settings that the server (or, in the offline mobile
+/// build, the in-process API) must read: the AI provider, model and API key
+/// chosen on the Settings page, and the UI/AI language. Key/value so new
+/// settings need no migration. Never exported — the API key must not travel
+/// in a profile backup (lib/appSettings.ts).
+model AppSetting {
+  key       String   @id @db.VarChar(64)
+  value     String   @db.Text
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@map("app_setting")
+}

@@ -300,7 +300,7 @@ export default function ForecastCard({
           ) : (
             <p className={styles.hint}>
               Computed from the ephemeris. An AI-written forecast can be added
-              by configuring READING_LLM.
+              by choosing an AI provider in Settings.
             </p>
           )}
         </>

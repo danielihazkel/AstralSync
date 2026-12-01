@@ -24,10 +24,7 @@ vi.mock("@/lib/snapshots", () => ({
 vi.mock("@/lib/lifeEvents", () => ({
   listLifeEvents: vi.fn(),
 }));
-vi.mock("@/lib/llm", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("@/lib/llm")>()),
-  llmClientFromEnv: vi.fn(),
-}));
+vi.mock("@/lib/llmConfig", () => ({ llmClient: vi.fn() }));
 
 import { DELETE, GET, POST } from "../app/api/profiles/[id]/forecast/route";
 import {
@@ -37,14 +34,15 @@ import {
   getLatestNatal,
 } from "@/lib/forecastStore";
 import { listLifeEvents } from "@/lib/lifeEvents";
-import { llmClientFromEnv, LlmUnavailableError } from "@/lib/llm";
+import { LlmUnavailableError } from "@/lib/llm";
+import { llmClient } from "@/lib/llmConfig";
 import { ensureHebrewSnapshot, getProfileView } from "@/lib/snapshots";
 
 const mockGetForecast = vi.mocked(getForecast);
 const mockCreateForecast = vi.mocked(createForecast);
 const mockDeleteForecast = vi.mocked(deleteForecast);
 const mockGetLatestNatal = vi.mocked(getLatestNatal);
-const mockClientFromEnv = vi.mocked(llmClientFromEnv);
+const mockClientFromEnv = vi.mocked(llmClient);
 const mockEnsureHebrew = vi.mocked(ensureHebrewSnapshot);
 const mockGetProfileView = vi.mocked(getProfileView);
 const mockListLifeEvents = vi.mocked(listLifeEvents);
@@ -197,7 +195,7 @@ beforeEach(() => {
   mockGetProfileView.mockResolvedValue(profileView);
   mockEnsureHebrew.mockResolvedValue(undefined);
   mockListLifeEvents.mockResolvedValue([]);
-  mockClientFromEnv.mockReturnValue({
+  mockClientFromEnv.mockResolvedValue({
     modelName: "test-model",
     generate: vi.fn(async () => "A stored forecast."),
   });
@@ -224,7 +222,7 @@ describe("GET /api/profiles/[id]/forecast", () => {
   });
 
   it("always returns the computed sky — with no forecast and no model", async () => {
-    mockClientFromEnv.mockReturnValue(null);
+    mockClientFromEnv.mockResolvedValue(null);
     const json = await (
       await GET(
         request("/api/profiles/1/forecast?mode=western&kind=week&date=2026-08-13"),
@@ -347,7 +345,7 @@ describe("POST /api/profiles/[id]/forecast", () => {
 
   it("sends the model a western prompt with period sky and natal data", async () => {
     const generate = vi.fn(async (_prompt: string) => "ok");
-    mockClientFromEnv.mockReturnValue({ modelName: "m", generate });
+    mockClientFromEnv.mockResolvedValue({ modelName: "m", generate });
     await POST(
       post({ mode: "western", kind: "day", date: "2026-08-13" }),
       params("1"),
@@ -381,7 +379,7 @@ describe("POST /api/profiles/[id]/forecast", () => {
       },
     ]);
     const generate = vi.fn(async (_prompt: string) => "ok");
-    mockClientFromEnv.mockReturnValue({ modelName: "m", generate });
+    mockClientFromEnv.mockResolvedValue({ modelName: "m", generate });
     await POST(
       post({ mode: "western", kind: "day", date: "2026-08-13" }),
       params("1"),
@@ -408,7 +406,7 @@ describe("POST /api/profiles/[id]/forecast", () => {
 
   it("generates a hebrew forecast against the natal Mazal", async () => {
     const generate = vi.fn(async (_prompt: string) => "ok");
-    mockClientFromEnv.mockReturnValue({ modelName: "m", generate });
+    mockClientFromEnv.mockResolvedValue({ modelName: "m", generate });
     const res = await POST(
       post({ mode: "hebrew", kind: "day", date: "2026-08-13" }),
       params("1"),
@@ -427,7 +425,7 @@ describe("POST /api/profiles/[id]/forecast", () => {
   });
 
   it("409 when the LLM hook is off", async () => {
-    mockClientFromEnv.mockReturnValue(null);
+    mockClientFromEnv.mockResolvedValue(null);
     const res = await POST(post({ mode: "western", kind: "day" }), params("1"));
     expect(res.status).toBe(409);
     expect((await res.json()).error).toBe("llm_disabled");
@@ -473,7 +471,7 @@ describe("POST /api/profiles/[id]/forecast", () => {
   });
 
   it("502 when the model is unreachable, storing nothing", async () => {
-    mockClientFromEnv.mockReturnValue({
+    mockClientFromEnv.mockResolvedValue({
       modelName: "m",
       generate: vi.fn(async () => {
         throw new LlmUnavailableError("down");

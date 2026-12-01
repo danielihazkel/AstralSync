@@ -87,9 +87,8 @@ export default function LlmDisclosure() {
         <p className={styles.body}>
           That is deliberate — the reading is meant to be about you, not an
           anonymous chart. But it is also enough to identify you, so it is
-          worth knowing where it goes. If this install points at a hosted
-          API, that data leaves your machine; pointing{" "}
-          <code>READING_LLM</code> at a local Ollama model keeps it here.
+          worth knowing where it goes: it is sent to the AI provider chosen
+          in Settings (Anthropic or OpenAI), so it leaves your device.
           Synastry readings are the exception and never include birth
           details for either person.
         </p>

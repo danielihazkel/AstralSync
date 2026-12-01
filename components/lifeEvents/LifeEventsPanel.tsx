@@ -523,8 +523,8 @@ export default function LifeEventsPanel({
               </div>
             ) : (
               <p className={styles.muted}>
-                The Life Story reading needs the AI hook (READING_LLM) to be
-                configured — your events are stored either way.
+                The Life Story reading needs an AI provider (Settings → AI
+                interpretations) — your events are stored either way.
               </p>
             )}
           </>

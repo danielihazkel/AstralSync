@@ -55,7 +55,7 @@ const SLOT_GROUP: Record<ReadingSlot, string | null> = {
 /**
  * The Reading tab: template-resolved interpretation sections (rendered live
  * from the content library) plus the stored LLM synthesis, if any. The
- * generate button only appears when the READING_LLM hook is configured.
+ * generate button only appears when an AI provider is configured (Settings).
  */
 export default function ReadingPanel({
   reading,

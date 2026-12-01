@@ -6,7 +6,6 @@ import { computeEventLords } from "@/lib/eventLords";
 import { listLifeEvents } from "@/lib/lifeEvents";
 import {
   buildLifeStoryPrompt,
-  llmClientFromEnv,
   LlmUnavailableError,
 } from "@/lib/llm";
 import { consumeGeneration } from "@/lib/generationLimiter";
@@ -14,6 +13,7 @@ import { birthDataFromProfile } from "@/lib/promptData";
 import { streamGenerationResponse } from "@/lib/streamGeneration";
 import { archiveReading } from "@/lib/trash";
 import { toNumeroDerivation, toWheelChart } from "@/lib/view-types";
+import { llmClient } from "@/lib/llmConfig";
 
 function parseId(raw: unknown): number | null {
   const id = Number(raw);
@@ -38,7 +38,7 @@ export async function POST(
     return NextResponse.json({ error: "invalid_id" }, { status: 400 });
   }
 
-  const client = llmClientFromEnv();
+  const client = await llmClient();
   if (!client) {
     return NextResponse.json({ error: "llm_disabled" }, { status: 409 });
   }

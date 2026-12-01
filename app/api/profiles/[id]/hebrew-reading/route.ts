@@ -6,13 +6,13 @@ import { resolveHebrewReading } from "@/lib/hebrewReading";
 import { listLifeEvents } from "@/lib/lifeEvents";
 import {
   buildHebrewReadingPrompt,
-  llmClientFromEnv,
   LlmUnavailableError,
 } from "@/lib/llm";
 import { consumeGeneration } from "@/lib/generationLimiter";
 import { birthDataFromProfile } from "@/lib/promptData";
 import { streamGenerationResponse } from "@/lib/streamGeneration";
 import { archiveReading } from "@/lib/trash";
+import { llmClient } from "@/lib/llmConfig";
 import {
   toNumeroDerivation,
   toStoredHebrewGematria,
@@ -40,7 +40,7 @@ export async function POST(
     return NextResponse.json({ error: "invalid_id" }, { status: 400 });
   }
 
-  const client = llmClientFromEnv();
+  const client = await llmClient();
   if (!client) {
     return NextResponse.json({ error: "llm_disabled" }, { status: 409 });
   }

@@ -10,11 +10,11 @@ import {
 import { createChatLimiter } from "@/lib/chatLimiter";
 import { civilFromDate } from "@/lib/forecast";
 import { listLifeEvents } from "@/lib/lifeEvents";
-import { llmClientFromEnv } from "@/lib/llm";
 import { birthDataFromProfile } from "@/lib/promptData";
 import { getProfileView } from "@/lib/snapshots";
 import { streamGenerationResponse } from "@/lib/streamGeneration";
 import { chatSchema } from "@/lib/validation";
+import { llmClient } from "@/lib/llmConfig";
 import {
   toNumeroDerivation,
   toStoredHebrewGematria,
@@ -54,7 +54,7 @@ export async function POST(
     );
   }
 
-  const client = llmClientFromEnv();
+  const client = await llmClient();
   if (!client?.generateChat) {
     return NextResponse.json(
       { error: "llm_disabled" },

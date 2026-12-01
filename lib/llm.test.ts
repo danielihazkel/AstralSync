@@ -15,6 +15,7 @@ import {
   buildReadingPrompt,
   buildWesternForecastPrompt,
   llmClientFromEnv,
+  llmClientFromSettings,
   LlmUnavailableError,
   ollamaClient,
   openAiCompatClient,
@@ -810,7 +811,7 @@ describe("clients", () => {
     expect(out).toBe("adapted");
     expect(fetchMock).toHaveBeenCalledTimes(2);
     const retryBody = JSON.parse(String(fetchMock.mock.calls[1][1]?.body));
-    expect(retryBody.max_completion_tokens).toBe(1200);
+    expect(retryBody.max_completion_tokens).toBe(4000);
     expect(retryBody).not.toHaveProperty("max_tokens");
   });
 
@@ -853,7 +854,7 @@ describe("clients", () => {
     expect(fetchMock).toHaveBeenCalledTimes(3);
     const finalBody = JSON.parse(String(fetchMock.mock.calls[2][1]?.body));
     expect(finalBody).not.toHaveProperty("temperature");
-    expect(finalBody.max_completion_tokens).toBe(1200);
+    expect(finalBody.max_completion_tokens).toBe(4000);
   });
 
   it("still fails on unsupported-parameter errors it cannot adapt", async () => {
@@ -968,7 +969,7 @@ describe("clients", () => {
     const ollamaBody = JSON.parse(
       (fetchMock.mock.calls[0][1] as RequestInit).body as string,
     );
-    expect(ollamaBody.options).toEqual({ num_predict: 1200, temperature: 0.7 });
+    expect(ollamaBody.options).toEqual({ num_predict: 4000, temperature: 0.7 });
 
     const chatMock = vi.fn(async (..._args: unknown[]) =>
       new Response(
@@ -980,7 +981,7 @@ describe("clients", () => {
     const chatBody = JSON.parse(
       (chatMock.mock.calls[0][1] as RequestInit).body as string,
     );
-    expect(chatBody.max_tokens).toBe(1200);
+    expect(chatBody.max_tokens).toBe(4000);
     expect(chatBody.temperature).toBe(0.7);
   });
 
@@ -1018,9 +1019,13 @@ describe("clients", () => {
     const headers = init.headers as Record<string, string>;
     expect(headers["x-api-key"]).toBe("k");
     expect(headers["anthropic-version"]).toBe("2023-06-01");
+    // Lets the offline mobile build call the API straight from the WebView.
+    expect(headers["anthropic-dangerous-direct-browser-access"]).toBe("true");
     const body = JSON.parse(String(init.body));
     expect(body.model).toBe("claude-opus-5");
-    expect(body.max_tokens).toBe(1200);
+    // 5-family models always think; low effort keeps thinking inside the cap.
+    expect(body.output_config).toEqual({ effort: "low" });
+    expect(body.max_tokens).toBe(4000);
     expect(body.messages).toEqual([{ role: "user", content: "p" }]);
     // Current Claude models reject temperature — it must be absent.
     expect(body).not.toHaveProperty("temperature");
@@ -1103,7 +1108,7 @@ describe("clients", () => {
     expect(deltas).toEqual(["adapted"]);
     expect(fetchMock).toHaveBeenCalledTimes(2);
     const retryBody = JSON.parse(String(fetchMock.mock.calls[1][1]?.body));
-    expect(retryBody.max_completion_tokens).toBe(1200);
+    expect(retryBody.max_completion_tokens).toBe(4000);
     expect(retryBody.stream).toBe(true);
   });
 
@@ -1220,7 +1225,7 @@ describe("clients", () => {
     expect(body.system).toEqual([
       { type: "text", text: "sys", cache_control: { type: "ephemeral" } },
     ]);
-    expect(body.max_tokens).toBe(600);
+    expect(body.max_tokens).toBe(1500);
   });
 
   it("logs provider usage, including anthropic cache reads", async () => {
@@ -1296,5 +1301,54 @@ describe("clients", () => {
     } finally {
       log.mockRestore();
     }
+  });
+});
+
+describe("llmClientFromSettings", () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("is null when off or incomplete", () => {
+    expect(llmClientFromSettings({ provider: "off", model: "m", apiKey: "k" })).toBeNull();
+    expect(llmClientFromSettings({ provider: "anthropic", model: "", apiKey: "k" })).toBeNull();
+    expect(llmClientFromSettings({ provider: "openai", model: "m", apiKey: "" })).toBeNull();
+  });
+
+  it("routes anthropic and openai to their public endpoints", async () => {
+    const fetchMock = vi.fn(async (url: unknown, _init?: RequestInit) =>
+      new Response(
+        JSON.stringify(
+          String(url).includes("anthropic")
+            ? { content: [{ type: "text", text: "a" }], stop_reason: "end_turn" }
+            : { choices: [{ message: { content: "o" } }] },
+        ),
+      ),
+    );
+    vi.stubGlobal("fetch", fetchMock);
+    const a = llmClientFromSettings({
+      provider: "anthropic",
+      model: "claude-opus-5-5",
+      apiKey: "k",
+    });
+    const o = llmClientFromSettings({ provider: "openai", model: "gpt-5-mini", apiKey: "k" });
+    expect(await a?.generate("p")).toBe("a");
+    expect(await o?.generate("p")).toBe("o");
+    expect(fetchMock.mock.calls[0][0]).toBe("https://api.anthropic.com/v1/messages");
+    expect(fetchMock.mock.calls[1][0]).toBe("https://api.openai.com/v1/chat/completions");
+    // GPT-5 reasoning spends the completion budget; low effort on OpenAI only.
+    const openAiBody = JSON.parse(String((fetchMock.mock.calls[1][1] as RequestInit).body));
+    expect(openAiBody.reasoning_effort).toBe("low");
+  });
+
+  it("drops reasoning_effort when the provider rejects it", async () => {
+    const fetchMock = vi.fn(async (_url: unknown, init?: RequestInit) => {
+      const body = JSON.parse(String(init?.body));
+      return "reasoning_effort" in body
+        ? new Response("Unsupported parameter: 'reasoning_effort'", { status: 400 })
+        : new Response(JSON.stringify({ choices: [{ message: { content: "ok" } }] }));
+    });
+    vi.stubGlobal("fetch", fetchMock);
+    const c = openAiCompatClient("https://api.openai.com", "o3", "k");
+    expect(await c.generate("p")).toBe("ok");
+    expect(fetchMock).toHaveBeenCalledTimes(2);
   });
 });

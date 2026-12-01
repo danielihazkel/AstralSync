@@ -4,7 +4,6 @@ import { loadContentIndex } from "@/lib/content";
 import { prisma } from "@/lib/db";
 import {
   buildSynastryReadingPrompt,
-  llmClientFromEnv,
   LlmUnavailableError,
 } from "@/lib/llm";
 import {
@@ -20,6 +19,7 @@ import {
   resolveSynastryEntries,
 } from "@/lib/synastry";
 import { synastryQuerySchema } from "@/lib/validation";
+import { llmClient } from "@/lib/llmConfig";
 
 const NO_STORE = { "Cache-Control": "no-store" };
 
@@ -77,7 +77,7 @@ export async function POST(req: NextRequest) {
       { status: 400, headers: NO_STORE },
     );
   }
-  const client = llmClientFromEnv();
+  const client = await llmClient();
   if (!client) {
     return NextResponse.json(
       { error: "llm_disabled" },

@@ -37,7 +37,6 @@ import {
 import { computeArcPeriods } from "@/lib/eventLords";
 import { civilFromDate } from "@/lib/forecast";
 import { resolveHebrewReading } from "@/lib/hebrewReading";
-import { llmClientFromEnv } from "@/lib/llm";
 import {
   ensureHebrewSnapshot,
   getProfileName,
@@ -62,6 +61,7 @@ import WelcomeStrip from "@/components/profile/WelcomeStrip";
 import { Suspense } from "react";
 import BigThree from "@/components/profile/BigThree";
 import styles from "./page.module.css";
+import { llmClient } from "@/lib/llmConfig";
 
 // Snapshot data lives in the local DB; render per-request.
 export const dynamic = "force-dynamic";
@@ -241,7 +241,7 @@ export default async function ProfilePage({
       numeroInput.soulUrge ? `soul_urge/${numeroInput.soulUrge.value}` : null,
     ),
   };
-  const llmEnabled = llmClientFromEnv() !== null;
+  const llmEnabled = (await llmClient()) !== null;
   // Null for historical versions computed before the Mazal feature.
   const hebrewReading = view.hebrew
     ? resolveHebrewReading(

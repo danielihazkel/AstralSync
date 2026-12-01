@@ -1,0 +1,266 @@
+"use client";
+
+import { useEffect, useId, useState } from "react";
+import {
+  DEFAULT_MODEL,
+  SUGGESTED_MODELS,
+  type LlmProvider,
+  type PublicAiSettings,
+} from "@/lib/appSettings";
+import styles from "./settings.module.css";
+
+const PROVIDER_OPTIONS: Array<{ value: LlmProvider; label: string }> = [
+  { value: "anthropic", label: "Anthropic (Claude)" },
+  { value: "openai", label: "OpenAI (GPT)" },
+  { value: "off", label: "Off" },
+];
+
+const KEY_PLACEHOLDER: Record<Exclude<LlmProvider, "off">, string> = {
+  anthropic: "sk-ant-…",
+  openai: "sk-…",
+};
+
+type Status =
+  | { kind: "idle" }
+  | { kind: "busy"; text: string }
+  | { kind: "ok"; text: string }
+  | { kind: "error"; text: string };
+
+/**
+ * Provider, model and API key for every AI feature (readings, Mazal, Life
+ * Story, forecasts, synastry, chat). Stored in the app's own database, so
+ * the generation routes can read it; the key is never sent back to the
+ * browser once saved — the form shows only its last four characters.
+ */
+export default function AiSettingsPanel() {
+  const listId = useId();
+  const [saved, setSaved] = useState<PublicAiSettings | null>(null);
+  const [provider, setProvider] = useState<LlmProvider>("anthropic");
+  const [model, setModel] = useState("");
+  const [apiKey, setApiKey] = useState("");
+  const [showKey, setShowKey] = useState(false);
+  const [status, setStatus] = useState<Status>({ kind: "idle" });
+
+  useEffect(() => {
+    let cancelled = false;
+    fetch("/api/settings/ai")
+      .then((r) => (r.ok ? r.json() : Promise.reject(new Error(String(r.status)))))
+      .then((s: PublicAiSettings) => {
+        if (cancelled) return;
+        setSaved(s);
+        const p = s.provider ?? "anthropic";
+        setProvider(p);
+        setModel(s.model || (p === "off" ? "" : DEFAULT_MODEL[p]));
+      })
+      .catch(() => {
+        if (!cancelled) {
+          setStatus({ kind: "error", text: "Couldn't load the AI settings." });
+        }
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  function changeProvider(next: LlmProvider) {
+    setProvider(next);
+    setStatus({ kind: "idle" });
+    if (next === "off") return;
+    // Switching provider: a model name from the other provider never works.
+    const known = SUGGESTED_MODELS[next];
+    if (!known.includes(model)) setModel(DEFAULT_MODEL[next]);
+  }
+
+  async function save() {
+    setStatus({ kind: "busy", text: "Saving…" });
+    const body: Record<string, unknown> = { provider, model };
+    if (apiKey.trim() !== "") body.apiKey = apiKey.trim();
+    const res = await fetch("/api/settings/ai", {
+      method: "PUT",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify(body),
+    }).catch(() => null);
+    if (!res?.ok) {
+      setStatus({ kind: "error", text: "Couldn't save — check the model name." });
+      return;
+    }
+    setSaved(await res.json());
+    setApiKey("");
+    setShowKey(false);
+    setStatus({ kind: "ok", text: "Saved." });
+  }
+
+  async function clearKey() {
+    setStatus({ kind: "busy", text: "Removing the key…" });
+    const res = await fetch("/api/settings/ai", {
+      method: "PUT",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ provider, model, apiKey: null }),
+    }).catch(() => null);
+    if (!res?.ok) {
+      setStatus({ kind: "error", text: "Couldn't remove the key." });
+      return;
+    }
+    setSaved(await res.json());
+    setStatus({ kind: "ok", text: "Key removed." });
+  }
+
+  async function test() {
+    if (provider === "off") return;
+    setStatus({ kind: "busy", text: "Testing the connection…" });
+    const body: Record<string, unknown> = { provider, model };
+    if (apiKey.trim() !== "") body.apiKey = apiKey.trim();
+    const res = await fetch("/api/settings/ai/test", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify(body),
+    }).catch(() => null);
+    const json = (await res?.json().catch(() => null)) as
+      | { ok: boolean; message?: string }
+      | null;
+    if (json?.ok) {
+      setStatus({ kind: "ok", text: `Connected — ${model} answered.` });
+    } else {
+      setStatus({
+        kind: "error",
+        text: json?.message ?? "The test request failed.",
+      });
+    }
+  }
+
+  if (saved === null && status.kind !== "error") return null;
+
+  const active = provider !== "off";
+  const hasStoredKey = saved?.hasKey ?? false;
+  const canTest = active && model.trim() !== "" && (apiKey.trim() !== "" || hasStoredKey);
+
+  return (
+    <div>
+      <p className={styles.note}>
+        Readings, forecasts and chat are written by the provider you choose
+        here, using your own API key. Without one, everything else in the app
+        still works.
+      </p>
+      <div className={styles.fields} role="radiogroup" aria-label="AI provider">
+        {PROVIDER_OPTIONS.map((o) => (
+          <label key={o.value} className={styles.field}>
+            <input
+              type="radio"
+              name="ai-provider"
+              value={o.value}
+              checked={provider === o.value}
+              onChange={() => changeProvider(o.value)}
+            />{" "}
+            {o.label}
+          </label>
+        ))}
+      </div>
+
+      {active && (
+        <div className={styles.aiForm}>
+          <label className={styles.stacked}>
+            <span>Model</span>
+            <input
+              className={styles.textInput}
+              list={listId}
+              value={model}
+              onChange={(e) => setModel(e.target.value)}
+              spellCheck={false}
+              autoComplete="off"
+              dir="ltr"
+            />
+            <datalist id={listId}>
+              {SUGGESTED_MODELS[provider].map((m) => (
+                <option key={m} value={m} />
+              ))}
+            </datalist>
+          </label>
+
+          <label className={styles.stacked}>
+            <span>
+              API key
+              {hasStoredKey && saved?.provider === provider && (
+                <span className={styles.note}>
+                  {" "}
+                  — saved{saved.keyHint ? ` (ends in ${saved.keyHint})` : ""};
+                  leave blank to keep it
+                </span>
+              )}
+            </span>
+            <span className={styles.keyRow}>
+              <input
+                className={styles.textInput}
+                type={showKey ? "text" : "password"}
+                value={apiKey}
+                onChange={(e) => setApiKey(e.target.value)}
+                placeholder={KEY_PLACEHOLDER[provider]}
+                spellCheck={false}
+                autoComplete="off"
+                dir="ltr"
+              />
+              <button
+                type="button"
+                className={styles.reset}
+                onClick={() => setShowKey((v) => !v)}
+                aria-pressed={showKey}
+              >
+                {showKey ? "Hide" : "Show"}
+              </button>
+            </span>
+          </label>
+        </div>
+      )}
+
+      <div className={styles.actions}>
+        <button
+          type="button"
+          className={styles.reset}
+          onClick={save}
+          disabled={status.kind === "busy" || (active && model.trim() === "")}
+        >
+          Save
+        </button>
+        {active && (
+          <button
+            type="button"
+            className={styles.reset}
+            onClick={test}
+            disabled={status.kind === "busy" || !canTest}
+          >
+            Test connection
+          </button>
+        )}
+        {hasStoredKey && (
+          <button
+            type="button"
+            className={styles.danger}
+            onClick={clearKey}
+            disabled={status.kind === "busy"}
+          >
+            Remove saved key
+          </button>
+        )}
+        {status.kind !== "idle" && (
+          <span
+            role="status"
+            className={
+              status.kind === "error"
+                ? styles.statusError
+                : status.kind === "ok"
+                  ? styles.statusOk
+                  : styles.note
+            }
+          >
+            {status.text}
+          </span>
+        )}
+      </div>
+      <p className={styles.note}>
+        The key is stored only in this app&rsquo;s own database on this
+        device and is never included in exports or backups. Personal readings
+        send the profile&rsquo;s birth data, chart and life events to the
+        chosen provider.
+      </p>
+    </div>
+  );
+}

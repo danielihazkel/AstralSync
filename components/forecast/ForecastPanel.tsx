@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import ForecastCard, { type ForecastKind } from "./ForecastCard";
 import styles from "./forecast.module.css";
 
@@ -36,9 +37,8 @@ export default function ForecastPanel({
           AI forecasts are switched off on this install, so each card shows
           the period computed from the ephemeris: the Moon&rsquo;s signs, sky
           events and the strongest contacts to your chart. To add AI-written
-          forecasts, set <code>READING_LLM</code> and{" "}
-          <code>READING_LLM_MODEL</code> in the server&rsquo;s{" "}
-          <code>.env</code> and restart (see the README).
+          forecasts, choose a provider and add your API key in{" "}
+          <Link href="/settings#ai">Settings</Link>.
         </p>
       )}
       <div

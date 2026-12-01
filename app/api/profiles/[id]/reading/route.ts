@@ -5,10 +5,11 @@ import { getProfileView } from "@/lib/snapshots";
 import { resolveReading } from "@/lib/content";
 import { listLifeEvents } from "@/lib/lifeEvents";
 import { consumeGeneration } from "@/lib/generationLimiter";
-import { buildReadingPrompt, llmClientFromEnv, LlmUnavailableError } from "@/lib/llm";
+import { buildReadingPrompt, LlmUnavailableError } from "@/lib/llm";
 import { birthDataFromProfile } from "@/lib/promptData";
 import { streamGenerationResponse } from "@/lib/streamGeneration";
 import { archiveReading } from "@/lib/trash";
+import { llmClient } from "@/lib/llmConfig";
 import {
   toNumeroDerivation,
   toNumeroReadingInput,
@@ -35,7 +36,7 @@ export async function POST(
     return NextResponse.json({ error: "invalid_id" }, { status: 400 });
   }
 
-  const client = llmClientFromEnv();
+  const client = await llmClient();
   if (!client) {
     return NextResponse.json({ error: "llm_disabled" }, { status: 409 });
   }

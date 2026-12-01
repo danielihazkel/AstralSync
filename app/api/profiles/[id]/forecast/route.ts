@@ -26,7 +26,6 @@ import { listLifeEvents } from "@/lib/lifeEvents";
 import {
   buildHebrewForecastPrompt,
   buildWesternForecastPrompt,
-  llmClientFromEnv,
   LlmUnavailableError,
   type ForecastAspectContext,
 } from "@/lib/llm";
@@ -35,6 +34,7 @@ import { birthDataFromProfile } from "@/lib/promptData";
 import { ensureHebrewSnapshot, getProfileView } from "@/lib/snapshots";
 import { streamGenerationResponse } from "@/lib/streamGeneration";
 import { forecastParamsSchema, type ForecastParams } from "@/lib/validation";
+import { llmClient } from "@/lib/llmConfig";
 import {
   toNumeroDerivation,
   toStoredHebrewGematria,
@@ -167,7 +167,7 @@ export async function POST(
       { status: 400, headers: NO_STORE },
     );
   }
-  const client = llmClientFromEnv();
+  const client = await llmClient();
   if (!client) {
     return NextResponse.json(
       { error: "llm_disabled" },

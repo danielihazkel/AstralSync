@@ -25,19 +25,16 @@ vi.mock("@/lib/synastry", async (importOriginal) => ({
   getSynastryView: vi.fn(),
   getSynastryReading: vi.fn(),
 }));
-vi.mock("@/lib/llm", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("@/lib/llm")>()),
-  llmClientFromEnv: vi.fn(),
-}));
+vi.mock("@/lib/llmConfig", () => ({ llmClient: vi.fn() }));
 
 import { DELETE, GET, POST } from "../app/api/synastry/reading/route";
 import { prisma } from "@/lib/db";
-import { llmClientFromEnv } from "@/lib/llm";
+import { llmClient } from "@/lib/llmConfig";
 import { getSynastryReading, getSynastryView } from "@/lib/synastry";
 
 const mockView = vi.mocked(getSynastryView);
 const mockReading = vi.mocked(getSynastryReading);
-const mockClient = vi.mocked(llmClientFromEnv);
+const mockClient = vi.mocked(llmClient);
 const mockCreate = vi.mocked(prisma.synastryReading.create);
 const mockDelete = vi.mocked(prisma.synastryReading.delete);
 
@@ -86,7 +83,7 @@ beforeEach(() => {
   resetGenerationLimiter();
   mockView.mockReset().mockResolvedValue(VIEW);
   mockReading.mockReset().mockResolvedValue(null);
-  mockClient.mockReset().mockReturnValue(client);
+  mockClient.mockReset().mockResolvedValue(client);
   mockCreate.mockReset();
   mockDelete.mockReset();
 });
@@ -145,7 +142,7 @@ describe("GET /api/synastry/reading", () => {
 
 describe("POST /api/synastry/reading", () => {
   it("409 llm_disabled without a client", async () => {
-    mockClient.mockReturnValue(null);
+    mockClient.mockResolvedValue(null);
     const res = await POST(request("?a=1&b=2", "POST"));
     expect(res.status).toBe(409);
     expect((await res.json()).error).toBe("llm_disabled");
@@ -175,11 +172,11 @@ describe("POST /api/synastry/reading", () => {
   });
 
   it("spends nothing while the provider is off", async () => {
-    mockClient.mockReturnValue(null);
+    mockClient.mockResolvedValue(null);
     for (let i = 0; i < GENERATION_HOURLY_LIMIT + 1; i++) {
       expect((await POST(request("?a=1&b=2", "POST"))).status).toBe(409);
     }
-    mockClient.mockReturnValue(client);
+    mockClient.mockResolvedValue(client);
     mockCreate.mockImplementation((async (args: {
       data: Record<string, unknown>;
     }) => ({ ...args.data, id: 1, createdAt: new Date() })) as never);

@@ -27,6 +27,7 @@ import HomeLocationPicker from "./HomeLocationPicker";
 import DataPanel from "./DataPanel";
 import NotificationsPanel from "./NotificationsPanel";
 import TrashPanel from "./TrashPanel";
+import AiSettingsPanel from "./AiSettingsPanel";
 import {
   browserTimeZone,
   loadHolidaySchedule,
@@ -114,6 +115,11 @@ export default function SettingsPanel() {
             </label>
           ))}
         </div>
+      </section>
+
+      <section className={styles.section} id="ai">
+        <h2 className={styles.sectionTitle}>AI interpretations</h2>
+        <AiSettingsPanel />
       </section>
 
       <section className={styles.section}>

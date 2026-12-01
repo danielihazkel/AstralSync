@@ -7,7 +7,6 @@ import {
   natalAspectKey,
 } from "@/lib/content";
 import { synastryAngleAspectKey } from "@/lib/contentKeys";
-import { llmClientFromEnv } from "@/lib/llm";
 import { listProfiles } from "@/lib/snapshots";
 import {
   getSynastryReading,
@@ -39,6 +38,7 @@ import SynastryReadingPanel from "@/components/synastry/SynastryReadingPanel";
 import type { SynastrySide } from "@/lib/synastry";
 import OnThisPage, { type PageSection } from "@/components/OnThisPage";
 import styles from "@/components/synastry/synastry.module.css";
+import { llmClient } from "@/lib/llmConfig";
 
 // Snapshot data lives in the local DB; render per-request. Synastry is an
 // ephemeral read — recomputed from the two stored charts on every view,
@@ -185,7 +185,7 @@ export default async function SynastryPage({
   const readingStale =
     storedReading !== null &&
     (storedReading.aVersion !== currentA || storedReading.bVersion !== currentB);
-  const llmEnabled = llmClientFromEnv() !== null;
+  const llmEnabled = (await llmClient()) !== null;
 
   // Optional pair prose from the content library (3d Tier 6) — absent keys
   // simply render nothing, same degradation as the reading resolvers.

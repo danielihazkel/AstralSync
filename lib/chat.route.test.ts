@@ -7,17 +7,14 @@ import type { LlmClient } from "./llm";
 // the environment; mock both so these tests stay offline like the rest.
 vi.mock("@/lib/snapshots", () => ({ getProfileView: vi.fn() }));
 vi.mock("@/lib/lifeEvents", () => ({ listLifeEvents: vi.fn() }));
-vi.mock("@/lib/llm", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("@/lib/llm")>()),
-  llmClientFromEnv: vi.fn(),
-}));
+vi.mock("@/lib/llmConfig", () => ({ llmClient: vi.fn() }));
 
 import { POST } from "../app/api/profiles/[id]/chat/route";
 import { listLifeEvents } from "@/lib/lifeEvents";
-import { llmClientFromEnv } from "@/lib/llm";
+import { llmClient } from "@/lib/llmConfig";
 import { getProfileView } from "@/lib/snapshots";
 
-const mockClient = vi.mocked(llmClientFromEnv);
+const mockClient = vi.mocked(llmClient);
 const mockView = vi.mocked(getProfileView);
 const mockListLifeEvents = vi.mocked(listLifeEvents);
 
@@ -87,7 +84,7 @@ describe("POST /api/profiles/[id]/chat", () => {
     mockClient.mockReset();
     mockView.mockReset();
     mockListLifeEvents.mockReset();
-    mockClient.mockReturnValue(chattyClient);
+    mockClient.mockResolvedValue(chattyClient);
     mockView.mockResolvedValue(view);
     mockListLifeEvents.mockResolvedValue([]);
   });
@@ -107,7 +104,7 @@ describe("POST /api/profiles/[id]/chat", () => {
       },
     ]);
     let system = "";
-    mockClient.mockReturnValue({
+    mockClient.mockResolvedValue({
       modelName: "m",
       generate: async () => "unused",
       async *generateChat(sys: string) {
@@ -135,12 +132,12 @@ describe("POST /api/profiles/[id]/chat", () => {
   });
 
   it("409 llm_disabled without a chat-capable client", async () => {
-    mockClient.mockReturnValue(null);
+    mockClient.mockResolvedValue(null);
     let res = await POST(request({ question: "q" }), params("1"));
     expect(res.status).toBe(409);
     expect((await res.json()).error).toBe("llm_disabled");
 
-    mockClient.mockReturnValue({ modelName: "m", generate: async () => "x" });
+    mockClient.mockResolvedValue({ modelName: "m", generate: async () => "x" });
     res = await POST(request({ question: "q" }), params("1"));
     expect(res.status).toBe(409);
     expect((await res.json()).error).toBe("llm_disabled");
