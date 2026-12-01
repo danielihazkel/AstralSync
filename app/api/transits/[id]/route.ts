@@ -1,11 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
 import {
   getEntry,
-  loadContentIndex,
   natalAngleAspectKey,
   natalAspectKey,
   transitAspectKey,
 } from "@/lib/content";
+import { contentIndexForUi } from "@/lib/localizedContent";
 import { transitAngleAspectKey } from "@/lib/contentKeys";
 import { getTransitView, transitOptionsFromQuery } from "@/lib/transits";
 import { transitQuerySchema } from "@/lib/validation";
@@ -57,7 +57,7 @@ export async function GET(
   // Optional per-aspect prose, keyed by the directional transit key: an
   // authored transit_aspect entry when it exists, else the natal archetype
   // (same degradation path as the forecast prompt and synastry page).
-  const index = loadContentIndex();
+  const index = await contentIndexForUi();
   const prose: Record<string, { title: string; bodyMd: string }> = {};
   for (const c of view.crossAspects) {
     const key = transitAspectKey(c.a, c.b, c.type);

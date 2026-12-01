@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getCyclesView } from "@/lib/cycles";
 import { resolveCyclesProse } from "@/lib/cyclesProse";
+import { contentIndexForUi } from "@/lib/localizedContent";
 import { transitOptionsFromQuery } from "@/lib/transits";
 import { cyclesQuerySchema } from "@/lib/validation";
 
@@ -62,6 +63,6 @@ export async function GET(
     );
   }
   // Per-section prose from the content library (the /api/transits pattern).
-  const prose = resolveCyclesProse(view);
+  const prose = resolveCyclesProse(view, await contentIndexForUi());
   return NextResponse.json({ ...view, prose }, { headers: NO_STORE });
 }

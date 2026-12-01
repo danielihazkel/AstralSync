@@ -149,12 +149,19 @@ export interface ContentEntry {
    *  element_dominance and life_path entries, optional elsewhere. */
   essence: string | null;
   bodyMd: string;
+  /** The tree the text was read from (absent on hand-built entries: "en").
+   *  In a localized index entries of both languages sit side by side. */
+  locale?: ContentLocale;
 }
 
 export interface ContentIndex {
   /** CONTENT_VERSION at load time. */
   version: string;
   entries: Map<string, ContentEntry>;
+  /** Set on a localized index (`loadLocalizedIndex`): the language it was
+   *  assembled for. The resolvers word their own text — section titles,
+   *  provenance lines, the synthesis — in it. Absent ⇒ English. */
+  lang?: ContentLocale;
 }
 
 /**
@@ -243,9 +250,11 @@ export function loadContentIndex(root: string = DEFAULT_ROOT): ContentIndex {
   const cached = indexCache.get(root);
   if (cached) return cached;
 
+  const locale: ContentLocale = root === contentRoot("he") ? "he" : "en";
   const entries = new Map<string, ContentEntry>();
   for (const rel of walkMarkdownFiles(root)) {
     const entry = parseEntryFile(fs.readFileSync(path.join(root, rel), "utf8"), rel);
+    entry.locale = locale;
     const expected = keyFromPath(rel);
     if (entry.key !== expected) {
       throw new Error(
@@ -257,6 +266,29 @@ export function loadContentIndex(root: string = DEFAULT_ROOT): ContentIndex {
 
   const index: ContentIndex = { version: CONTENT_VERSION, entries };
   indexCache.set(root, index);
+  return index;
+}
+
+const localizedCache = new Map<ContentLocale, ContentIndex>();
+
+/**
+ * The library as a reader of `lang` should see it: every key, with the
+ * `lang` text where it has been written and the other language's where it
+ * has not. Translation lands entry by entry (content/he mirrors content/en
+ * key for key), so a Hebrew reader gets Hebrew for everything translated so
+ * far and English for the rest — never a hole. It works the other way too:
+ * the Mazal entries exist only in Hebrew, and an English reader still gets
+ * them. Each entry keeps its own `locale`; the index carries `lang`.
+ */
+export function loadLocalizedIndex(lang: ContentLocale): ContentIndex {
+  const cached = localizedCache.get(lang);
+  if (cached) return cached;
+  const primary = loadContentIndex(contentRoot(lang));
+  const other = loadContentIndex(contentRoot(lang === "he" ? "en" : "he"));
+  const entries = new Map(other.entries);
+  for (const [key, entry] of primary.entries) entries.set(key, entry);
+  const index: ContentIndex = { version: CONTENT_VERSION, entries, lang };
+  localizedCache.set(lang, index);
   return index;
 }
 

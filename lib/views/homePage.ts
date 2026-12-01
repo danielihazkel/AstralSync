@@ -1,4 +1,5 @@
 import { resolveMoonPhaseProse } from "@/lib/content";
+import { contentIndexForUi } from "@/lib/localizedContent";
 import { listDayEventsForProfiles } from "@/lib/lifeEvents";
 import { listProfiles } from "@/lib/snapshots";
 import { capTodayProfiles } from "@/lib/todayCap";
@@ -31,7 +32,7 @@ export async function loadHomePage() {
     })),
     hiddenCount: todayScan.hiddenCount,
     anniversaryEvents,
-    moonPhaseProse: resolveMoonPhaseProse(),
+    moonPhaseProse: resolveMoonPhaseProse(await contentIndexForUi()),
   };
 }
 

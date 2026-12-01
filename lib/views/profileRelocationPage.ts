@@ -1,3 +1,4 @@
+import { contentIndexForUi } from "@/lib/localizedContent";
 import { resolveRelocationProse } from "@/lib/relocationProse";
 import { getProfileView } from "@/lib/snapshots";
 import { toWheelChart } from "@/lib/view-types";
@@ -15,7 +16,7 @@ export async function loadProfileRelocationPage(id: number) {
     id: view.profile.id,
     displayName: view.profile.displayName,
     chart: toWheelChart(view.astro),
-    prose: resolveRelocationProse(),
+    prose: resolveRelocationProse(await contentIndexForUi()),
   };
 }
 

@@ -1,10 +1,10 @@
 import { loadUiLanguage } from "@/lib/appSettings";
 import {
   getEntry,
-  loadContentIndex,
   natalAngleAspectKey,
   natalAspectKey,
 } from "@/lib/content";
+import { contentIndexForUi } from "@/lib/localizedContent";
 import { synastryAngleAspectKey } from "@/lib/contentKeys";
 import { llmClient } from "@/lib/llmConfig";
 import {
@@ -78,7 +78,7 @@ export async function loadSynastryPage(params: {
 
   // Optional pair prose from the content library (3d Tier 6) — absent keys
   // simply render nothing, same degradation as the reading resolvers.
-  const index = loadContentIndex();
+  const index = await contentIndexForUi();
   const prose: Record<string, AspectProse> = {};
   for (const c of aspects) {
     const key = synastryAspectKey(c.a, c.b, c.type);

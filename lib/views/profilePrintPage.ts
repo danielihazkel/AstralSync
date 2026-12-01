@@ -16,7 +16,8 @@ import {
   vertex,
 } from "@astralsync/astro-core";
 import { computeChartStats } from "@/lib/chartStats";
-import { loadContentIndex, resolveReading } from "@/lib/content";
+import { resolveReading } from "@/lib/content";
+import { contentIndexForUi } from "@/lib/localizedContent";
 import { chartDignities, hasAnyDignity } from "@/lib/dignityDisplay";
 import { getProfileView } from "@/lib/snapshots";
 import { toNumeroReadingInput, toWheelChart } from "@/lib/view-types";
@@ -78,7 +79,7 @@ export async function loadProfilePrintPage(id: number) {
     chart,
     numeroInput,
     view.astro.contentVersion,
-    loadContentIndex(),
+    await contentIndexForUi(),
   );
   const dignities = chartDignities(chart.placements);
   // Read-time declinations: OOB tags on placements, parallels in the list.

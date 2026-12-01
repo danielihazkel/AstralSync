@@ -1,6 +1,6 @@
 import { Prisma } from "@prisma/client";
 import { NextRequest, NextResponse } from "next/server";
-import { loadContentIndex } from "@/lib/content";
+import { loadLocalizedIndex } from "@/lib/content";
 import { prisma } from "@/lib/db";
 import {
   buildSynastryReadingPrompt,
@@ -117,7 +117,7 @@ export async function POST(req: NextRequest) {
     );
   }
 
-  const index = loadContentIndex();
+  const index = loadLocalizedIndex(lang);
   const prompt = buildSynastryReadingPrompt(view, [
     ...resolveSynastryEntries(view.aspects, index),
     // The tightest angle contacts join the same context list — authored

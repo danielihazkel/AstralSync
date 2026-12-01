@@ -2,7 +2,13 @@ import { describe, expect, it } from "vitest";
 import { ANGLE_BODIES, PLANETS, SIGNS, type Planet } from "@astralsync/astro-core";
 import { DAY_PLANETS, HEBREW_MONTH_KEYS } from "@astralsync/hebrew-core";
 import { ELEMENTS, MODALITIES } from "./dominance";
-import { contentRoot, loadContentIndex, type ContentEntry } from "./content";
+import {
+  contentRoot,
+  loadContentIndex,
+  loadLocalizedIndex,
+  type ContentCategory,
+  type ContentEntry,
+} from "./content";
 import { MOON_PHASE_SEGMENTS } from "./contentKeys";
 
 /**
@@ -16,6 +22,31 @@ const index = loadContentIndex(contentRoot("en"));
 const entries = [...index.entries.values()];
 const heIndex = loadContentIndex(contentRoot("he"));
 const heEntries = [...heIndex.entries.values()];
+
+/** Categories written in Hebrew only (the Mazal library, Phase 2c). Every
+ *  other Hebrew entry is a translation of the English entry with its key. */
+const HEBREW_ONLY_CATEGORIES: ContentCategory[] = [
+  "mazal_month",
+  "day_planet",
+  "hour_planet",
+  "sefer_yetzirah",
+  "hebrew_date_gematria",
+  "name_gematria",
+];
+const heOriginals = heEntries.filter((e) => HEBREW_ONLY_CATEGORIES.includes(e.category));
+const heTranslations = heEntries.filter((e) => !HEBREW_ONLY_CATEGORIES.includes(e.category));
+
+/**
+ * The translation ratchet. A category listed here is fully translated:
+ * every English key in it must have a Hebrew entry, so a finished category
+ * can never quietly lose one. Add a category in the commit that completes
+ * it; until then its entries are welcome one at a time and readers get the
+ * English text for the rest (loadLocalizedIndex).
+ */
+const HE_COMPLETE_CATEGORIES: ContentCategory[] = [];
+
+const paragraphsOf = (md: string) => md.split(/\n\s*\n/).filter((p) => p.trim() !== "");
+const wordsOf = (md: string) => md.split(/\s+/).filter(Boolean).length;
 const LIFE_PATHS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 11, 22, 33];
 // Authored aspect prose covers the majors only; minor aspects (quincunx
 // etc.) are read-time overlays with graceful prose fallback.
@@ -486,10 +517,10 @@ describe("Hebrew content library lint (content/he, Phase 2c)", () => {
   const heEntry = (key: string): ContentEntry | null =>
     heIndex.entries.get(key) ?? null;
 
-  it("contains exactly the 62 Hebrew entries", () => {
+  it("contains exactly the 62 Hebrew-only entries", () => {
     // 12 mazal_month + 7 day_planet + 7 hour_planet + 12 sefer_yetzirah
     // + 12 hebrew_date_gematria + 12 name_gematria.
-    expect(heEntries).toHaveLength(62);
+    expect(heOriginals).toHaveLength(62);
   });
 
   it("covers every month in mazal_month and sefer_yetzirah", () => {
@@ -525,6 +556,68 @@ describe("Hebrew content library lint (content/he, Phase 2c)", () => {
   });
 
   it("keeps bodies in the authored size band (2–4 paragraphs, 60–220 words)", () => {
-    checkSizeBand(heEntries);
+    checkSizeBand(heOriginals);
+  });
+});
+
+describe("Hebrew translations of the English library", () => {
+  it("translate only keys that exist in English", () => {
+    const orphans = heTranslations.filter((e) => entry(e.key) === null).map((e) => e.key);
+    expect(orphans).toEqual([]);
+  });
+
+  it("keep every finished category complete", () => {
+    const missing = entries
+      .filter((e) => HE_COMPLETE_CATEGORIES.includes(e.category))
+      .filter((e) => !heIndex.entries.has(e.key))
+      .map((e) => e.key);
+    expect(missing).toEqual([]);
+  });
+
+  it("list a category as finished only once it is", () => {
+    // The reverse guard: a fully translated category that is not on the
+    // ratchet list is unprotected.
+    const translated = new Set(heTranslations.map((e) => e.category));
+    const done = [...translated].filter((category) =>
+      entries.filter((e) => e.category === category).every((e) => heIndex.entries.has(e.key)),
+    );
+    expect(done.filter((c) => !HE_COMPLETE_CATEGORIES.includes(c))).toEqual([]);
+  });
+
+  it("follow the English entry's shape", () => {
+    for (const he of heTranslations) {
+      const en = entry(he.key);
+      if (!en) continue; // reported by the orphan test
+      // Same paragraphs, so the two read as the same piece.
+      expect(paragraphsOf(he.bodyMd).length, he.key).toBe(paragraphsOf(en.bodyMd).length);
+      // Hebrew runs shorter than English (no articles, fused prepositions)
+      // but a translation far outside this band has lost or added content.
+      const ratio = wordsOf(he.bodyMd) / wordsOf(en.bodyMd);
+      expect(ratio, he.key).toBeGreaterThanOrEqual(0.55);
+      expect(ratio, he.key).toBeLessThanOrEqual(1.25);
+      // The synthesis template needs an essence wherever English has one.
+      expect(he.essence === null, he.key).toBe(en.essence === null);
+    }
+  });
+
+  it("serve Hebrew where it exists and English where it does not", () => {
+    const he = loadLocalizedIndex("he");
+    const en = loadLocalizedIndex("en");
+    expect(he.lang).toBe("he");
+    expect(en.lang).toBe("en");
+    // Every key is present for both readers.
+    expect(he.entries.size).toBe(en.entries.size);
+    expect(he.entries.size).toBe(entries.length + heOriginals.length);
+    for (const [key, e] of he.entries) {
+      expect(e.locale, key).toBe(heIndex.entries.has(key) ? "he" : "en");
+    }
+    for (const [key, e] of en.entries) {
+      expect(e.locale, key).toBe(index.entries.has(key) ? "en" : "he");
+    }
+    // The Mazal library reaches an English reader in Hebrew; a transit
+    // entry (not translated this round) reaches a Hebrew reader in English.
+    expect(en.entries.get("mazal_month/nisan")?.locale).toBe("he");
+    expect(he.entries.get("transit_aspect/saturn/sun/square")?.locale).toBe("en");
+    expect(loadLocalizedIndex("he")).toBe(he);
   });
 });

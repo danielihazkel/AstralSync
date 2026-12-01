@@ -27,13 +27,13 @@ import { buildAspectMotion } from "@/lib/aspectMotion";
 import { computeChartStats } from "@/lib/chartStats";
 import {
   getEntry,
-  loadContentIndex,
   resolveChartStatsProse,
   resolveReading,
 } from "@/lib/content";
 import { computeArcPeriods } from "@/lib/eventLords";
 import { civilFromDate } from "@/lib/forecast";
 import { resolveHebrewReading } from "@/lib/hebrewReading";
+import { contentIndexForUi } from "@/lib/localizedContent";
 import { llmClient } from "@/lib/llmConfig";
 import {
   ensureHebrewSnapshot,
@@ -144,7 +144,7 @@ export async function loadProfilePage(id: number, version: number | undefined) {
   const isLatest = view.astro.version === latestVersion;
   const { profile } = view;
   const numeroInput = toNumeroReadingInput(view.numero);
-  const contentIndex = loadContentIndex();
+  const contentIndex = await contentIndexForUi();
   const reading = resolveReading(
     chart,
     numeroInput,
@@ -204,6 +204,7 @@ export async function loadProfilePage(id: number, version: number | undefined) {
         toStoredMazal(view.hebrew),
         toStoredHebrewGematria(view.hebrew),
         view.hebrew.contentVersion,
+        contentIndex,
       )
     : null;
   // The next ten Hebrew birthdays (the first is the one the Mazal tab names;
@@ -238,7 +239,7 @@ export async function loadProfilePage(id: number, version: number | undefined) {
     points,
     patterns: detectPatterns(chart.placements),
     stats,
-    statsProse: resolveChartStatsProse(stats),
+    statsProse: resolveChartStatsProse(stats, contentIndex),
     minorAspects,
     angleAspects,
     declinations,

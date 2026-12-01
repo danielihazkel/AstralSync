@@ -14,6 +14,7 @@ import { streamGenerationResponse } from "@/lib/streamGeneration";
 import { archiveReading } from "@/lib/trash";
 import { llmClient } from "@/lib/llmConfig";
 import { loadUiLanguage } from "@/lib/appSettings";
+import { loadLocalizedIndex } from "@/lib/content";
 import {
   toNumeroDerivation,
   toStoredHebrewGematria,
@@ -84,6 +85,7 @@ export async function POST(
     mazal,
     gematria,
     view.hebrew.contentVersion,
+    loadLocalizedIndex(lang),
   );
 
   // Full personal context (personal-data policy, lib/promptData.ts): birth

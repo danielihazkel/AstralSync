@@ -1,9 +1,10 @@
 import { Prisma } from "@prisma/client";
 import { NextRequest, NextResponse } from "next/server";
 import {
-  contentRoot,
   getEntry,
   loadContentIndex,
+  loadLocalizedIndex,
+  type ContentIndex,
   type ContentEntry,
 } from "@/lib/content";
 import {
@@ -126,7 +127,7 @@ export async function GET(
     {
       period,
       natalVersion: natal.version,
-      sky: computeForecastSky(parsed.mode, period, natal),
+      sky: computeForecastSky(parsed.mode, period, natal, loadLocalizedIndex(lang)),
       forecast: forecast ? serializeForecast(forecast) : null,
     },
     { headers: NO_STORE },
@@ -139,8 +140,7 @@ export async function GET(
  * body) wins; unauthored pairs fall back to the natal `aspect` archetype the
  * prompt is told to adapt.
  */
-function westernEntries(windows: AspectWindow[]): ForecastAspectContext {
-  const index = loadContentIndex();
+function westernEntries(windows: AspectWindow[], index: ContentIndex): ForecastAspectContext {
   const seen = new Set<string>();
   const context: ForecastAspectContext = { transit: [], natalArchetypes: [] };
   for (const w of windows) {
@@ -232,7 +232,7 @@ export async function POST(
   if (parsed.mode === "western") {
     const chart = toWheelChart(view.astro);
     const summary = computeWesternPeriodSummary(chart, view.astro.version, period);
-    const entries = westernEntries(summary.topAspects);
+    const entries = westernEntries(summary.topAspects, loadLocalizedIndex(lang));
     prompt = buildWesternForecastPrompt(summary, chart, entries, personal, lang);
     natalVersion = view.astro.version;
     contentVersion = loadContentIndex().version;
@@ -244,7 +244,7 @@ export async function POST(
       );
     }
     const summary = computeHebrewPeriodSummary(period);
-    const index = loadContentIndex(contentRoot("he"));
+    const index = loadLocalizedIndex(lang);
     const keys = summary.months.map((m) => `mazal_month/${m.monthKey}`);
     if (parsed.kind === "day") {
       keys.push(`day_planet/${summary.days[0].dayPlanet}`);

@@ -1,5 +1,6 @@
 import { getCyclesView } from "@/lib/cycles";
 import { resolveCyclesProse } from "@/lib/cyclesProse";
+import { contentIndexForUi } from "@/lib/localizedContent";
 import { getProfileView } from "@/lib/snapshots";
 import { toWheelChart } from "@/lib/view-types";
 
@@ -20,7 +21,7 @@ export async function loadProfilePrintCyclesPage(id: number) {
   return {
     profile: view.profile,
     cycles,
-    prose: resolveCyclesProse(cycles),
+    prose: resolveCyclesProse(cycles, await contentIndexForUi()),
     /** Natal placements for the client-computed exact-transit list. */
     placements: chart.placements,
   };

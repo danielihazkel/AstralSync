@@ -2,7 +2,7 @@ import { Prisma } from "@prisma/client";
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
 import { getProfileView } from "@/lib/snapshots";
-import { resolveReading } from "@/lib/content";
+import { loadLocalizedIndex, resolveReading } from "@/lib/content";
 import { listLifeEvents } from "@/lib/lifeEvents";
 import { consumeGeneration } from "@/lib/generationLimiter";
 import { buildReadingPrompt, LlmUnavailableError } from "@/lib/llm";
@@ -75,6 +75,7 @@ export async function POST(
     chart,
     toNumeroReadingInput(view.numero),
     view.astro.contentVersion,
+    loadLocalizedIndex(lang),
   );
 
   // Full personal context (personal-data policy, lib/promptData.ts): birth
