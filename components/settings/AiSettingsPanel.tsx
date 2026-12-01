@@ -266,7 +266,7 @@ export default function AiSettingsPanel() {
       </div>
       <p className={styles.note}>
         {t(
-          "The key is stored only in this app’s own database on this device and is never included in exports or backups. Personal readings send the profile’s birth data, chart and life events to the chosen provider.",
+          "The key is stored only on this device and is never included in exports. In the Android app it is encrypted and left out of the phone’s cloud backup. Personal readings send the profile’s birth data, chart and life events to the chosen provider.",
         )}
       </p>
     </div>

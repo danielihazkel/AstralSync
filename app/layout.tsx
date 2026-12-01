@@ -11,7 +11,9 @@ import { ThemeScript } from "@/components/theme/ThemeScript";
 import LocaleSync, { LocaleScript } from "@/components/i18n/LocaleSync";
 import SkipLink from "@/components/i18n/SkipLink";
 import MobileRuntime from "@/components/mobile/MobileRuntime";
+import AutoBackup from "@/components/mobile/AutoBackup";
 import NativeChrome from "@/components/mobile/NativeChrome";
+import StorageBanner from "@/components/mobile/StorageBanner";
 import { UndoToast } from "@/components/undo/UndoToast";
 import { THEME_COLOR } from "@/lib/pwa/manifest";
 import "./globals.css";
@@ -50,11 +52,13 @@ export default function RootLayout({
               <SearchButton />
             </div>
           </header>
+          <StorageBanner />
           <div id="content" tabIndex={-1} className="siteContent">
             {children}
           </div>
           <BottomTabs />
           <NativeChrome />
+          <AutoBackup />
           <UndoToast />
           <LlmDisclosure />
           <GlobalShortcuts />

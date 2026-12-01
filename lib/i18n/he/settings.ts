@@ -71,8 +71,8 @@ export const settings: Record<string, string> = {
   Show: "הצגה",
   "Test connection": "בדיקת חיבור",
   "Remove saved key": "הסרת המפתח השמור",
-  "The key is stored only in this app’s own database on this device and is never included in exports or backups. Personal readings send the profile’s birth data, chart and life events to the chosen provider.":
-    "המפתח נשמר רק במסד הנתונים של האפליקציה במכשיר הזה, ולעולם אינו נכלל בייצוא או בגיבוי. פרשנויות אישיות שולחות לספק שנבחר את נתוני הלידה, המפה ואירועי החיים של הפרופיל.",
+  "The key is stored only on this device and is never included in exports. In the Android app it is encrypted and left out of the phone’s cloud backup. Personal readings send the profile’s birth data, chart and life events to the chosen provider.":
+    "המפתח נשמר רק במכשיר הזה ולעולם אינו נכלל בייצוא. באפליקציית האנדרואיד הוא מוצפן ואינו נכלל בגיבוי הענן של הטלפון. פרשנויות אישיות שולחות לספק שנבחר את נתוני הלידה, המפה ואירועי החיים של הפרופיל.",
 
   // OrbSettingsControl
   "Aspect & orb settings": "הגדרות היבטים ואורבים",

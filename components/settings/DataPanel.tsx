@@ -13,6 +13,7 @@ import {
 } from "@/lib/backupReminder";
 import { applySettingsBundle, collectSettingsBundle } from "@/lib/settingsBundle";
 import { formatDate } from "@/lib/i18n/format";
+import DeviceStoragePanel from "./DeviceStoragePanel";
 import { exportAllToFile } from "./exportAll";
 import { useT } from "@/components/i18n/useT";
 import styles from "./settings.module.css";
@@ -85,6 +86,7 @@ export default function DataPanel() {
 
   return (
     <div>
+      <DeviceStoragePanel />
       <div className={styles.actions}>
         <button className={styles.reset} onClick={() => void exportAll()} disabled={busy}>
           {busy ? t("Exporting…") : t("Export all profiles")}

@@ -21,6 +21,12 @@ export interface AstralNativePlugin {
    * as PDF"). `name` is the print job and default file name.
    */
   print(options: { name: string }): Promise<void>;
+  /** Read a secret (lib/native/secretStore.ts). `value` is absent when
+   *  nothing is stored under the name. */
+  secretGet(options: { name: string }): Promise<{ value?: string }>;
+  /** Store a secret, encrypted with a Keystore key. */
+  secretSet(options: { name: string; value: string }): Promise<void>;
+  secretRemove(options: { name: string }): Promise<void>;
 }
 
 export const AstralNative = registerPlugin<AstralNativePlugin>("AstralNative");

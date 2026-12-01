@@ -230,6 +230,30 @@ main {
   border-color: var(--border-strong);
 }
 
+/* "Your changes aren't being saved" (components/mobile/StorageBanner.tsx):
+   rare, and important enough to sit above the page until dealt with. */
+.storageBanner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1rem;
+  padding: 0.7rem calc(1rem + var(--sar)) 0.7rem calc(1rem + var(--sal));
+  background: var(--warn-bg);
+  border-bottom: 1px solid var(--warn);
+  color: var(--text);
+  font-size: 0.9rem;
+}
+
+.storageBanner button {
+  font: inherit;
+  color: var(--text);
+  background: none;
+  border: 1px solid var(--warn);
+  border-radius: var(--radius);
+  padding: 0.3rem 0.8rem;
+  cursor: pointer;
+}
+
 /* The phone's tab bar (components/nav/BottomTabs.tsx) — shown only at
    phone width, below. */
 .bottomTabs {
@@ -394,7 +418,8 @@ main {
 
 @media print {
   .bottomTabs,
-  .siteSearch {
+  .siteSearch,
+  .storageBanner {
     display: none;
   }
 }
