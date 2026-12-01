@@ -47,6 +47,7 @@ const HE_COMPLETE_CATEGORIES: ContentCategory[] = [
   "planet_in_sign",
   "point_in_sign",
   "planet_in_house",
+  "aspect",
   "angle_aspect",
   "ascendant_sign",
   "mc_sign",
