@@ -75,4 +75,8 @@ export const prose: Record<string, string> = {
     "שבתאי בבית השביעי — המסורת מזהירה ששיקול הדעת של האסטרולוג עצמו עלול להיות מעורפל.",
   "The Moon is in the via combusta (15° Libra – 15° Scorpio) — traditionally a disturbed, unreliable stretch of the zodiac.":
     "הירח נמצא בדרך השרופה (15° מאזניים – 15° עקרב) — לפי המסורת זהו קטע מופרע ולא אמין של גלגל המזלות.",
+
+  // --- lib/notifications.ts: the Android app's morning summary ---
+  "Today’s transits — {name}": "הטרנזיטים של היום — {name}",
+  "Today’s transits": "הטרנזיטים של היום",
 };

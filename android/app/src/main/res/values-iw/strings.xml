@@ -1,0 +1,11 @@
+<?xml version='1.0' encoding='utf-8'?>
+<!-- Hebrew, for a phone set to Hebrew ("iw" is Android's code for it).
+     Only what the system itself shows: the app-icon shortcuts. -->
+<resources>
+    <string name="shortcut_note_short">רשומה חדשה</string>
+    <string name="shortcut_note_long">כתיבת הרשומה של היום</string>
+    <string name="shortcut_transits_short">הטרנזיטים שלי</string>
+    <string name="shortcut_transits_long">טרנזיטים למפה שלי</string>
+    <string name="shortcut_sky_short">השמיים עכשיו</string>
+    <string name="shortcut_sky_long">מפת הרגע הזה</string>
+</resources>

@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Long-press the app icon: three ways straight in. Each opens an
+     astralsync:// link that lib/deepLinks.ts turns into a screen. Labels
+     follow the phone's language (values/ and values-iw/strings.xml), not
+     the app's own language setting — static shortcuts cannot. -->
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut
+        android:shortcutId="note"
+        android:enabled="true"
+        android:icon="@mipmap/ic_launcher"
+        android:shortcutShortLabel="@string/shortcut_note_short"
+        android:shortcutLongLabel="@string/shortcut_note_long">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetPackage="com.astralsync.app"
+            android:targetClass="com.astralsync.app.MainActivity"
+            android:data="astralsync://note" />
+    </shortcut>
+    <shortcut
+        android:shortcutId="transits"
+        android:enabled="true"
+        android:icon="@mipmap/ic_launcher"
+        android:shortcutShortLabel="@string/shortcut_transits_short"
+        android:shortcutLongLabel="@string/shortcut_transits_long">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetPackage="com.astralsync.app"
+            android:targetClass="com.astralsync.app.MainActivity"
+            android:data="astralsync://transits" />
+    </shortcut>
+    <shortcut
+        android:shortcutId="sky"
+        android:enabled="true"
+        android:icon="@mipmap/ic_launcher"
+        android:shortcutShortLabel="@string/shortcut_sky_short"
+        android:shortcutLongLabel="@string/shortcut_sky_long">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetPackage="com.astralsync.app"
+            android:targetClass="com.astralsync.app.MainActivity"
+            android:data="astralsync://sky" />
+    </shortcut>
+</shortcuts>

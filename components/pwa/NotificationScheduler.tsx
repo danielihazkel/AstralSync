@@ -4,10 +4,13 @@ import { useEffect } from "react";
 import type { Placement } from "@astralsync/astro-core";
 import { makeT } from "@/lib/i18n/translate";
 import { loadLanguagePreference } from "@/lib/languageSettings";
+import { isNativeApp } from "@/lib/native/astralNative";
+import { syncNativeDigests } from "./nativeDigests";
 import {
   DIGEST_CACHE,
   DIGEST_SYNC_TAG,
   DIGEST_URL,
+  NOTIFY_SETTINGS_EVENT,
   alreadyFired,
   buildNotifications,
   clearNotificationDigest,
@@ -25,6 +28,44 @@ const WINDOW_HOURS = 26;
 /** Per-open cap — a returning user should never face a notification wall. */
 const MAX_PER_OPEN = 5;
 
+/** Android: let the first screen settle before scanning two weeks. */
+const NATIVE_START_DELAY_MS = 6_000;
+/** Android: re-plan on return to the foreground at most this often. */
+const NATIVE_RESYNC_MS = 3 * 3_600_000;
+
+/**
+ * Android app: hand the system a two-week plan of morning summaries
+ * (nativeDigests.ts) — when the app opens, when the notification settings
+ * change, and when it comes back to the foreground after a few hours.
+ */
+function useNativeDigests(): void {
+  useEffect(() => {
+    if (!isNativeApp()) return;
+    let stopped = false;
+    let lastRun = 0;
+    const run = () => {
+      lastRun = Date.now();
+      syncNativeDigests().catch((e) => console.error("Planning notifications failed", e));
+    };
+    const first = setTimeout(run, NATIVE_START_DELAY_MS);
+    window.addEventListener(NOTIFY_SETTINGS_EVENT, run);
+    let removeResume: (() => void) | null = null;
+    void import("@capacitor/app").then(async ({ App }) => {
+      const handle = await App.addListener("resume", () => {
+        if (Date.now() - lastRun > NATIVE_RESYNC_MS) run();
+      });
+      if (stopped) void handle.remove();
+      else removeResume = () => void handle.remove();
+    });
+    return () => {
+      stopped = true;
+      clearTimeout(first);
+      window.removeEventListener(NOTIFY_SETTINGS_EVENT, run);
+      removeResume?.();
+    };
+  }, []);
+}
+
 /**
  * Local transit notifications, no push server: whenever the app opens (and
  * the user has opted in and granted permission), scan the next day's exact
@@ -32,9 +73,14 @@ const MAX_PER_OPEN = 5;
  * leave a digest in the Cache API for the service worker's periodicsync
  * handler to check while the app is closed (where supported). Renders
  * nothing; every failure path is silent — notifications are best-effort.
+ *
+ * That is the browser's way. The Android app has no Notification API in
+ * its WebView and schedules through the system instead (useNativeDigests).
  */
 export function NotificationScheduler() {
+  useNativeDigests();
   useEffect(() => {
+    if (isNativeApp()) return;
     const settings = loadNotifySettings();
     if (
       !settings.enabled ||

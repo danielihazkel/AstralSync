@@ -32,13 +32,14 @@ describe("sanitizeNotifySettings", () => {
     expect(sanitizeNotifySettings({ enabled: "yes" })).toEqual({
       enabled: false,
       profileIds: [],
+      hour: 8,
     });
   });
 
   it("keeps valid ids and drops junk", () => {
     expect(
       sanitizeNotifySettings({ enabled: true, profileIds: [3, -1, "x", 7, 2.5] }),
-    ).toEqual({ enabled: true, profileIds: [3, 7] });
+    ).toEqual({ enabled: true, profileIds: [3, 7], hour: 8 });
   });
 });
 

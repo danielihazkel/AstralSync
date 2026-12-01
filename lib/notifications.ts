@@ -25,12 +25,22 @@ export interface NotifySettings {
   /** Profiles whose transits notify. Empty = none picked yet, which the
    *  scheduler treats as "the primary profile only". */
   profileIds: number[];
+  /** Android app only: the local hour (0–23) the morning summary arrives. */
+  hour: number;
 }
+
+/** When the Android app's morning summary arrives unless changed. */
+export const DEFAULT_DIGEST_HOUR = 8;
 
 export const DEFAULT_NOTIFY_SETTINGS: NotifySettings = {
   enabled: false,
   profileIds: [],
+  hour: DEFAULT_DIGEST_HOUR,
 };
+
+/** Dispatched on window when the settings are saved, so the scheduler
+ *  re-plans at once instead of on the next app start. */
+export const NOTIFY_SETTINGS_EVENT = "astralsync:notify-settings";
 
 /**
  * Which charts notify. An explicit pick wins. With none picked, the primary
@@ -76,6 +86,10 @@ export function sanitizeNotifySettings(raw: unknown): NotifySettings {
           (v): v is number => Number.isInteger(v) && (v as number) > 0,
         )
       : [],
+    hour:
+      Number.isInteger(o.hour) && (o.hour as number) >= 0 && (o.hour as number) <= 23
+        ? (o.hour as number)
+        : DEFAULT_DIGEST_HOUR,
   };
 }
 
@@ -90,13 +104,18 @@ export function loadNotifySettings(): NotifySettings {
 
 export function saveNotifySettings(s: NotifySettings): void {
   try {
-    if (!s.enabled && s.profileIds.length === 0) {
+    if (!s.enabled && s.profileIds.length === 0 && s.hour === DEFAULT_DIGEST_HOUR) {
       localStorage.removeItem(NOTIFY_SETTINGS_KEY);
     } else {
       localStorage.setItem(NOTIFY_SETTINGS_KEY, JSON.stringify(s));
     }
   } catch {
     // Storage full/blocked — the session keeps the in-memory value.
+  }
+  try {
+    window.dispatchEvent(new Event(NOTIFY_SETTINGS_EVENT));
+  } catch {
+    // No window (tests, a worker): nobody to tell.
   }
 }
 
@@ -117,6 +136,15 @@ export interface ProfileEvents {
   events: CalendarAspectEvent[];
   /** Eclipses landing on this chart (eclipseContacts non-empty). */
   eclipses?: Array<{ eclipse: EclipseEvent; contacts: EclipseContact[] }>;
+}
+
+/** "Mars square natal Sun", in the language of `t`. */
+function transitContact(t: TFunction, e: Pick<CalendarAspectEvent, "a" | "b" | "type">): string {
+  return t("{a} {aspect} natal {b}", {
+    a: t(PLANET_NAMES[e.a]),
+    aspect: t.lang === "en" ? ASPECT_NAMES[e.type].toLowerCase() : t(ASPECT_NAMES[e.type]),
+    b: t(PLANET_NAMES[e.b]),
+  });
 }
 
 /** Exact hits inside (now, now + windowHours] → notification payloads,
@@ -146,12 +174,7 @@ export function buildNotifications(
     for (const e of p.events) {
       const at = Date.parse(e.utc);
       if (!(at > lo && at <= hi)) continue;
-      const contact = t("{a} {aspect} natal {b}", {
-        a: t(PLANET_NAMES[e.a]),
-        aspect:
-          t.lang === "en" ? ASPECT_NAMES[e.type].toLowerCase() : t(ASPECT_NAMES[e.type]),
-        b: t(PLANET_NAMES[e.b]),
-      });
+      const contact = transitContact(t, e);
       out.push({
         key: `${p.profileId}:${e.a}:${e.type}:${e.b}:${e.utc}`,
         title: `${contact} — ${p.displayName}`,
@@ -179,6 +202,185 @@ export function buildNotifications(
     }
   }
   return out.sort((a, b) => a.atUtc.localeCompare(b.atUtc));
+}
+
+// --- the Android app's morning summary --------------------------------------
+//
+// A browser can only notify while the page (or its service worker) runs, so
+// the web build notifies about the next day whenever it opens. The Android
+// app can hand the system a schedule: one summary per day that has exact
+// transits, at the hour the user chose, planned two weeks ahead and
+// re-planned every time the app opens. They fire with the app closed.
+
+/** How far ahead the app schedules. Opening it at least this often keeps
+ *  the summaries coming without a gap. */
+export const DIGEST_DAYS = 14;
+/** Contacts listed in one summary before "and N more". */
+export const DIGEST_MAX_LINES = 4;
+export const DIGEST_SCHEDULE_KEY = "notify.digest.scheduled";
+
+export interface DailyDigest {
+  /** Stable per civil day, so re-planning replaces instead of duplicating. */
+  id: number;
+  /** The local civil day summarised, "YYYY-MM-DD". */
+  dayKey: string;
+  /** When it should be shown. */
+  at: Date;
+  title: string;
+  body: string;
+  /** Where a tap leads: that day's transits for the first chart listed. */
+  href: string;
+}
+
+const pad2 = (n: number) => String(n).padStart(2, "0");
+
+/** The local civil day of an instant. */
+export function localDayKey(d: Date): string {
+  return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
+}
+
+/** A day key as a notification id: 20261201 — unique, positive, 31-bit. */
+export function digestId(dayKey: string): number {
+  return Number(dayKey.replace(/-/g, ""));
+}
+
+/**
+ * One summary per local day with exact hits, from today through `days`
+ * days ahead. Each lists the day's contacts in time order (the chart's name
+ * joins a line only when more than one chart is notified).
+ *
+ * A day's summary goes out at `hour`. If that hour has already passed
+ * today, the summary is sent in a minute instead — but only when something
+ * is still ahead today and today was not already delivered (`delivered`),
+ * so reopening the app in the afternoon never repeats the morning's.
+ */
+export function buildDailyDigests(
+  profiles: ProfileEvents[],
+  now: Date,
+  days: number,
+  hour: number,
+  t: TFunction = makeT("en"),
+  opts: { delivered?: ReadonlySet<string>; dateLocale?: string } = {},
+): DailyDigest[] {
+  const dateLocale = opts.dateLocale ?? (t.lang === "en" ? undefined : intlLocale(t.lang));
+  const delivered = opts.delivered ?? new Set<string>();
+  const multi = profiles.length > 1;
+  const first = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const end = new Date(first.getFullYear(), first.getMonth(), first.getDate() + days).getTime();
+
+  interface Line {
+    at: number;
+    text: string;
+    profileId: number;
+  }
+  const byDay = new Map<string, Line[]>();
+  const add = (at: number, text: string, p: ProfileEvents) => {
+    if (!(at >= first.getTime() && at < end)) return;
+    const key = localDayKey(new Date(at));
+    const time = new Date(at).toLocaleTimeString(dateLocale, {
+      hour: "2-digit",
+      minute: "2-digit",
+    });
+    const line = { at, text: `${time} ${text}${multi ? ` — ${p.displayName}` : ""}`, profileId: p.profileId };
+    const list = byDay.get(key);
+    if (list) list.push(line);
+    else byDay.set(key, [line]);
+  };
+
+  for (const p of profiles) {
+    for (const e of p.events) {
+      add(
+        Date.parse(e.utc),
+        `${transitContact(t, e)}${e.retrograde ? " ℞" : ""}`,
+        p,
+      );
+    }
+    for (const { eclipse, contacts } of p.eclipses ?? []) {
+      if (contacts.length === 0) continue;
+      const where = { contacts: describeEclipseContacts(contacts.slice(0, 1), t) };
+      add(
+        Date.parse(eclipse.peakUtc),
+        eclipse.kind === "solar"
+          ? t("Solar eclipse {contacts}", where)
+          : t("Lunar eclipse {contacts}", where),
+        p,
+      );
+    }
+  }
+
+  const todayKey = localDayKey(now);
+  const out: DailyDigest[] = [];
+  for (const [dayKey, lines] of byDay) {
+    lines.sort((a, b) => a.at - b.at);
+    const [y, m, d] = dayKey.split("-").map(Number);
+    let at = new Date(y, m - 1, d, hour);
+    let shown = lines;
+    if (at.getTime() <= now.getTime()) {
+      // Only today can be late (earlier days are outside the window).
+      shown = lines.filter((l) => l.at > now.getTime());
+      if (dayKey !== todayKey || delivered.has(dayKey) || shown.length === 0) continue;
+      at = new Date(now.getTime() + 60_000);
+    }
+    const listed = shown.slice(0, DIGEST_MAX_LINES).map((l) => l.text);
+    const more = shown.length - listed.length;
+    if (more > 0) listed.push(t("and {count} more", { count: more }));
+    const only = profiles.length === 1 ? profiles[0].displayName : null;
+    out.push({
+      id: digestId(dayKey),
+      dayKey,
+      at,
+      title: only
+        ? t("Today’s transits — {name}", { name: only })
+        : t("Today’s transits"),
+      body: listed.join("\n"),
+      href: `/profile?id=${shown[0].profileId}&tab=transits&at=${dayKey}`,
+    });
+  }
+  return out.sort((a, b) => a.at.getTime() - b.at.getTime());
+}
+
+/** What was scheduled last time, by day → the instant it was due. */
+export function loadDigestSchedule(): Record<string, number> {
+  try {
+    const raw = localStorage.getItem(DIGEST_SCHEDULE_KEY);
+    const parsed: unknown = raw ? JSON.parse(raw) : null;
+    if (typeof parsed !== "object" || parsed === null) return {};
+    const out: Record<string, number> = {};
+    for (const [key, at] of Object.entries(parsed)) {
+      if (/^\d{4}-\d{2}-\d{2}$/.test(key) && typeof at === "number") out[key] = at;
+    }
+    return out;
+  } catch {
+    return {};
+  }
+}
+
+export function saveDigestSchedule(schedule: Record<string, number>): void {
+  try {
+    localStorage.setItem(DIGEST_SCHEDULE_KEY, JSON.stringify(schedule));
+  } catch {
+    // Worst case: one repeated summary after a wipe.
+  }
+}
+
+/** The days whose summary was due before `nowMs` — already shown. Pure. */
+export function deliveredDays(schedule: Record<string, number>, nowMs: number): Set<string> {
+  return new Set(Object.entries(schedule).filter(([, at]) => at <= nowMs).map(([key]) => key));
+}
+
+/** The record to keep after scheduling `digests`: them, plus the delivered
+ *  days from the last few days (older ones can never matter again). Pure. */
+export function nextDigestSchedule(
+  previous: Record<string, number>,
+  digests: readonly DailyDigest[],
+  nowMs: number,
+): Record<string, number> {
+  const out: Record<string, number> = {};
+  for (const [key, at] of Object.entries(previous)) {
+    if (at <= nowMs && nowMs - at < 3 * 86_400_000) out[key] = at;
+  }
+  for (const d of digests) out[d.dayKey] = d.at.getTime();
+  return out;
 }
 
 // --- fired-keys ledger ------------------------------------------------------

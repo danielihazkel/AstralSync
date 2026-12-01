@@ -9,32 +9,42 @@ import {
   usesDefaultPick,
   type NotifySettings,
 } from "@/lib/notifications";
+import {
+  notifyKind,
+  notifyPermission,
+  requestNotifyPermission,
+  type NotifyKind,
+  type NotifyPermission,
+} from "@/components/pwa/notifyPlatform";
 import { useT } from "@/components/i18n/useT";
 import styles from "./settings.module.css";
 
-type Permission = "default" | "granted" | "denied" | "unsupported";
+const HOURS = Array.from({ length: 24 }, (_, h) => h);
 
 /**
  * Settings → Notifications: opt in to local transit notifications
- * ("Mars squares your Sun tomorrow"). Purely local — the app scans the next
- * day's transits whenever it is open (plus periodic background checks where
- * the browser supports them); no push server, nothing leaves the device.
+ * ("Mars squares your Sun tomorrow"). Purely local — no push server,
+ * nothing leaves the device.
+ *
+ * In a browser the app scans the next day's transits whenever it is open
+ * (plus periodic background checks where the browser supports them). In
+ * the Android app it plans a morning summary for each of the next two
+ * weeks and hands the plan to the system, so they arrive with the app
+ * closed (components/pwa/nativeDigests.ts); the hour is the user's.
  */
 export default function NotificationsPanel() {
   const t = useT();
   const [settings, setSettings] = useState<NotifySettings | null>(null);
-  const [permission, setPermission] = useState<Permission>("default");
+  const [kind, setKind] = useState<NotifyKind>("web");
+  const [permission, setPermission] = useState<NotifyPermission>("default");
   const [profiles, setProfiles] = useState<
     Array<{ id: number; displayName: string; isPrimary: boolean }>
   >([]);
 
   useEffect(() => {
     setSettings(loadNotifySettings());
-    setPermission(
-      typeof Notification === "undefined"
-        ? "unsupported"
-        : (Notification.permission as Permission),
-    );
+    setKind(notifyKind());
+    void notifyPermission().then(setPermission);
     fetch("/api/profiles")
       .then((res) => (res.ok ? res.json() : null))
       .then(
@@ -55,6 +65,8 @@ export default function NotificationsPanel() {
       .catch(() => {});
   }, []);
 
+  // Saving also tells the scheduler (NOTIFY_SETTINGS_EVENT), which re-plans
+  // or clears the Android schedule at once.
   function update(next: NotifySettings) {
     setSettings(next);
     saveNotifySettings(next);
@@ -63,12 +75,12 @@ export default function NotificationsPanel() {
   async function toggleEnabled(enabled: boolean) {
     if (!settings) return;
     if (enabled && permission === "default") {
-      const result = await Notification.requestPermission();
-      setPermission(result as Permission);
+      const result = await requestNotifyPermission();
+      setPermission(result);
       if (result !== "granted") return;
     }
     update({ ...settings, enabled });
-    if (!enabled) void clearNotificationDigest();
+    if (!enabled && kind === "web") void clearNotificationDigest();
   }
 
   function toggleProfile(id: number, on: boolean) {
@@ -100,27 +112,51 @@ export default function NotificationsPanel() {
     );
   }
 
+  const native = kind === "native";
+  const on = settings.enabled && permission === "granted";
+
   return (
     <div>
       <div className={styles.fields}>
         <label className={styles.check}>
           <input
             type="checkbox"
-            checked={settings.enabled && permission === "granted"}
+            checked={on}
             onChange={(e) => void toggleEnabled(e.target.checked)}
             disabled={permission === "denied"}
           />{" "}
-          {t("Notify me about exact transits in the next 24 hours")}
+          {native
+            ? t("Send me a morning summary of the day’s exact transits")
+            : t("Notify me about exact transits in the next 24 hours")}
         </label>
+        {native && on && (
+          <label className={styles.check}>
+            {t("Send it at")}{" "}
+            <select
+              value={settings.hour}
+              onChange={(e) => update({ ...settings, hour: Number(e.target.value) })}
+            >
+              {HOURS.map((h) => (
+                <option key={h} value={h}>
+                  {String(h).padStart(2, "0")}:00
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
       </div>
       {permission === "denied" && (
         <p className={styles.note}>
-          {t(
-            "Notifications are blocked for this site — allow them in the browser settings, then come back here.",
-          )}
+          {native
+            ? t(
+                "Notifications are switched off for AstralSync — allow them in the phone’s settings, then come back here.",
+              )
+            : t(
+                "Notifications are blocked for this site — allow them in the browser settings, then come back here.",
+              )}
         </p>
       )}
-      {settings.enabled && permission === "granted" && profiles.length > 0 && (
+      {on && profiles.length > 0 && (
         <div className={styles.fields} role="group" aria-label={t("Charts to notify about")}>
           {profiles.map((p) => (
             <label key={p.id} className={styles.check}>
@@ -151,9 +187,13 @@ export default function NotificationsPanel() {
         </div>
       )}
       <p className={styles.note}>
-        {t(
-          "Fully local: the app scans the coming day’s transits from its own engine when you open it (and periodically in the background where the browser allows). Nothing is sent anywhere, and the Moon’s fast transits are left out so the volume stays civil.",
-        )}
+        {native
+          ? t(
+              "Planned on this phone: each time you open the app it schedules a summary for every day in the next two weeks that has an exact transit, and they arrive with the app closed. Nothing is sent anywhere, and the Moon’s fast transits are left out so the volume stays civil.",
+            )
+          : t(
+              "Fully local: the app scans the coming day’s transits from its own engine when you open it (and periodically in the background where the browser allows). Nothing is sent anywhere, and the Moon’s fast transits are left out so the volume stays civil.",
+            )}
       </p>
     </div>
   );

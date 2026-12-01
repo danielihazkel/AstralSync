@@ -165,4 +165,13 @@ export const settings: Record<string, string> = {
   "Delete the {count} item forever?|other": "למחוק את כל {count} הפריטים לצמיתות?",
   "Emptying…": "מרוקן…",
   "Empty trash": "ריקון סל המחזור",
+
+  // --- NotificationsPanel: the Android app's morning summary ---
+  "Send me a morning summary of the day’s exact transits":
+    "שלחו לי בבוקר סיכום של הטרנזיטים המדויקים של היום",
+  "Send it at": "שעת השליחה",
+  "Notifications are switched off for AstralSync — allow them in the phone’s settings, then come back here.":
+    "ההתראות של AstralSync כבויות — אפשרו אותן בהגדרות הטלפון, ואז חזרו לכאן.",
+  "Planned on this phone: each time you open the app it schedules a summary for every day in the next two weeks that has an exact transit, and they arrive with the app closed. Nothing is sent anywhere, and the Moon’s fast transits are left out so the volume stays civil.":
+    "מתוכנן בטלפון הזה: בכל פתיחה של האפליקציה היא מתזמנת סיכום לכל יום בשבועיים הקרובים שיש בו טרנזיט מדויק, והסיכומים מגיעים גם כשהאפליקציה סגורה. דבר לא נשלח לשום מקום, והטרנזיטים המהירים של הירח נשארים בחוץ כדי שהכמות תישאר סבירה.",
 };

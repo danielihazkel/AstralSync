@@ -4,4 +4,11 @@
     <string name="title_activity_main">AstralSync</string>
     <string name="package_name">com.astralsync.app</string>
     <string name="custom_url_scheme">com.astralsync.app</string>
+    <!-- App-icon shortcuts (res/xml/shortcuts.xml). -->
+    <string name="shortcut_note_short">New note</string>
+    <string name="shortcut_note_long">Write today\'s note</string>
+    <string name="shortcut_transits_short">My transits</string>
+    <string name="shortcut_transits_long">Transits to my chart</string>
+    <string name="shortcut_sky_short">Sky now</string>
+    <string name="shortcut_sky_long">The chart of this moment</string>
 </resources>

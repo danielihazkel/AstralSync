@@ -14,6 +14,14 @@ const config: CapacitorConfig = {
     // The UI is dark by default; avoid a white flash before the CSS loads.
     backgroundColor: "#0b0d1a",
   },
+  plugins: {
+    LocalNotifications: {
+      // res/drawable/ic_stat_astral.xml — a notification's small icon must
+      // be a flat white shape; the launcher icon would show as a blank disc.
+      smallIcon: "ic_stat_astral",
+      iconColor: "#D4AF6A",
+    },
+  },
 };
 
 export default config;

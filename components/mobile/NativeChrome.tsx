@@ -3,6 +3,8 @@
 import { useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { dismissTop, hasBackDismiss, resolveBack } from "@/lib/backStack";
+import { deepLinkHref, parseDeepLink } from "@/lib/deepLinks";
+import { onNativeDigestTap } from "@/components/pwa/notifyPlatform";
 import { AstralNative, isNativeApp } from "@/lib/native/astralNative";
 
 const HEX = /^#[0-9a-f]{6}$/i;
@@ -17,6 +19,9 @@ const HEX = /^#[0-9a-f]{6}$/i;
  *  - System bars: painted from the page's own colours and re-painted when
  *    the theme changes, so the status and navigation bars belong to the app
  *    in light and dark alike instead of following the phone's setting.
+ *  - Ways in from outside: a tapped notification opens the day it is
+ *    about, and the app-icon shortcuts (`astralsync://…`, lib/deepLinks.ts)
+ *    open their screen — whether the app was running or not.
  */
 export default function NativeChrome() {
   const router = useRouter();
@@ -43,6 +48,48 @@ export default function NativeChrome() {
     return () => {
       cancelled = true;
       remove?.();
+    };
+  }, [router]);
+
+  useEffect(() => {
+    if (!isNativeApp()) return;
+    let stopped = false;
+    const removers: Array<() => void> = [];
+    const keep = (remove: () => void) => {
+      if (stopped) remove();
+      else removers.push(remove);
+    };
+
+    // "Transits" needs the chart marked "this is me"; ask only then.
+    async function open(url: string | null | undefined) {
+      const target = parseDeepLink(url);
+      if (target === null) return;
+      let primaryId: number | null = null;
+      if (target === "transits") {
+        try {
+          const res = await fetch("/api/profiles");
+          const body = (await res.json()) as {
+            profiles?: Array<{ id: number; isPrimary: boolean }>;
+          };
+          primaryId = body.profiles?.find((p) => p.isPrimary)?.id ?? null;
+        } catch {
+          // No list: the first screen it is.
+        }
+      }
+      if (!stopped) router.push(deepLinkHref(target, primaryId));
+    }
+
+    void onNativeDigestTap((href) => router.push(href)).then(keep, () => {});
+    void import("@capacitor/app").then(async ({ App }) => {
+      const handle = await App.addListener("appUrlOpen", ({ url }) => void open(url));
+      keep(() => void handle.remove());
+      // Started by a shortcut: the URL that launched the app.
+      const launch = await App.getLaunchUrl();
+      void open(launch?.url);
+    });
+    return () => {
+      stopped = true;
+      for (const remove of removers) remove();
     };
   }, [router]);
 

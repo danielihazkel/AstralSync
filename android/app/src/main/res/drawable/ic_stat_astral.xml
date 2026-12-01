@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Notification small icon: the app's six-pointed star as a flat white
+     shape (Android tints it; colour comes from capacitor.config.ts). -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M12,2 L13.9,8.7 L20.66,7 L15.8,12 L20.66,17 L13.9,15.3 L12,22 L10.1,15.3 L3.34,17 L8.2,12 L3.34,7 L10.1,8.7 Z" />
+</vector>

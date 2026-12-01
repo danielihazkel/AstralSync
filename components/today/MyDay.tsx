@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Markdown from "@/components/Markdown";
 import { PLANET_GLYPH_CHARS } from "@/components/chart/glyphs";
 import { ASPECT_NAMES, PLANET_NAMES } from "@/components/format";
@@ -157,6 +157,14 @@ function QuickNote({ profileId, date }: { profileId: number; date: string }) {
   const [mood, setMood] = useState<JournalMood | null>(null);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // The "New note" shortcut on the app icon opens `/?note=1`: go straight
+  // to the field.
+  const field = useRef<HTMLTextAreaElement>(null);
+  useEffect(() => {
+    if (!new URLSearchParams(window.location.search).has("note")) return;
+    field.current?.scrollIntoView({ block: "center" });
+    field.current?.focus();
+  }, []);
 
   async function save() {
     const bodyMd = text.trim();
@@ -181,6 +189,7 @@ function QuickNote({ profileId, date }: { profileId: number; date: string }) {
   return (
     <div className={styles.quickNote}>
       <textarea
+        ref={field}
         className={styles.quickNoteField}
         value={text}
         onChange={(e) => setText(e.target.value)}
