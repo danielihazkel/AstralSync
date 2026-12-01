@@ -35,6 +35,8 @@
 
 .bigThreeGlyph {
   color: var(--accent);
+  /* A symbol font first: Android otherwise draws the signs as emoji. */
+  font-family: "Segoe UI Symbol", "Noto Sans Symbols", "Noto Sans Symbols 2", "Apple Symbols", serif;
 }
 
 .bigThreeNote {

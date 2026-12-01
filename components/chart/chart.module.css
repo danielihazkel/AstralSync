@@ -418,3 +418,24 @@
   padding-inline-start: 0.6rem;
   border-inline-start: 2px solid var(--accent);
 }
+
+/* Seven columns have to fit a phone: tighter cells, no glyph column. */
+@media (max-width: 640px) {
+  .dignityTable {
+    font-size: 0.8rem;
+  }
+
+  .dignityTable th,
+  .dignityTable td {
+    padding-inline: 0 0.35rem;
+    vertical-align: top;
+  }
+
+  .dignityTable th {
+    font-size: 0.72rem;
+  }
+
+  .dignityTable .tableGlyph {
+    display: none;
+  }
+}

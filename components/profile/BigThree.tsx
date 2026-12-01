@@ -25,7 +25,7 @@ export default function BigThree({ chart }: { chart: WheelChart }) {
         <span className={styles.bigThreeLabel}>{t("Sun")}</span>
         <span className={styles.bigThreeSign}>
           <span className={styles.bigThreeGlyph} aria-hidden="true">
-            {SIGN_GLYPH_CHARS[sun]}
+            {SIGN_GLYPH_CHARS[sun] + "\uFE0E"}
           </span>
           {t(SIGN_NAMES[sun])}
         </span>
@@ -34,7 +34,7 @@ export default function BigThree({ chart }: { chart: WheelChart }) {
         <span className={styles.bigThreeLabel}>{t("Moon")}</span>
         <span className={styles.bigThreeSign}>
           <span className={styles.bigThreeGlyph} aria-hidden="true">
-            {SIGN_GLYPH_CHARS[moon]}
+            {SIGN_GLYPH_CHARS[moon] + "\uFE0E"}
           </span>
           {t(SIGN_NAMES[moon])}
           {moonUncertainty && (
@@ -47,7 +47,7 @@ export default function BigThree({ chart }: { chart: WheelChart }) {
         {ascendant ? (
           <span className={styles.bigThreeSign}>
             <span className={styles.bigThreeGlyph} aria-hidden="true">
-              {SIGN_GLYPH_CHARS[ascendant]}
+              {SIGN_GLYPH_CHARS[ascendant] + "\uFE0E"}
             </span>
             {t(SIGN_NAMES[ascendant])}
             {ascUncertainty && (

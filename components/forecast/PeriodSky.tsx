@@ -49,7 +49,7 @@ function SignLabel({ sign }: { sign: Sign }) {
   return (
     <>
       <span className={styles.glyph} aria-hidden="true">
-        {SIGN_GLYPH_CHARS[sign]}
+        {SIGN_GLYPH_CHARS[sign] + "\uFE0E"}
       </span>
       {t(SIGN_NAMES[sign])}
     </>

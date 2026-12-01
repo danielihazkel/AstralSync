@@ -27,8 +27,11 @@ import styles from "./chart.module.css";
  * chart's fixed stars under it (the Table view).
  */
 
+/** "+7" / "−5", wrapped in a left-to-right isolate: inside Hebrew text a
+ *  bare "−5" is laid out as "5−". */
 function signed(n: number): string {
-  return n > 0 ? `+${n}` : n < 0 ? `−${Math.abs(n)}` : "0";
+  const text = n > 0 ? `+${n}` : n < 0 ? `−${Math.abs(n)}` : "0";
+  return `\u2066${text}\u2069`;
 }
 
 function targetName(target: StarTarget, t: TFunction): string {
@@ -89,7 +92,7 @@ export function DegreeRows({
           <dt>{t("Term")}</dt>
           <dd>
             {t(PLANET_NAMES[lords.term.ruler])}{" "}
-            <span className={styles.orb}>
+            <span className={styles.orb} dir="ltr">
               {lords.term.start}°–{lords.term.end}°
             </span>
           </dd>
@@ -148,7 +151,10 @@ export function DignityTable({ lore }: { lore: DegreeLore }) {
         <>
           <h4 className={styles.detailSub}>{t("Essential dignities")}</h4>
           <div className="tableWrap">
-            <table className={styles.table} aria-label={t("Essential dignities")}>
+            <table
+              className={`${styles.table} ${styles.dignityTable}`}
+              aria-label={t("Essential dignities")}
+            >
               <thead>
                 <tr>
                   <th scope="col">{t("Planet")}</th>

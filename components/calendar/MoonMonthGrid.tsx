@@ -103,7 +103,7 @@ export default function MoonMonthGrid({
               </span>
               <span>
                 <span className={styles.glyph} aria-hidden="true">
-                  {SIGN_GLYPH_CHARS[cell.signAtNoon]}
+                  {SIGN_GLYPH_CHARS[cell.signAtNoon] + "\uFE0E"}
                 </span>{" "}
                 {Math.round(cell.illumination * 100)}%
               </span>

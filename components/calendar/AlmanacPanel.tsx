@@ -211,7 +211,7 @@ export default function AlmanacPanel({
             <h2 className={styles.cardTitle}>{t("Moon")}</h2>
             <p>
               <span aria-hidden="true">
-                {SIGN_GLYPH_CHARS[almanac.moon.signAtNoon]}
+                {SIGN_GLYPH_CHARS[almanac.moon.signAtNoon] + "\uFE0E"}
               </span>{" "}
               {t("Moon in {sign} at noon", {
                 sign: t(SIGN_NAMES[almanac.moon.signAtNoon]),
