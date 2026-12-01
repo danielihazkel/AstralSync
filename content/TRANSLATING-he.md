@@ -60,6 +60,8 @@ same in a reading as on the chart.
 | house | בית |
 | element; fire, earth, air, water | יסוד; אש, אדמה, אוויר, מים |
 | modality; cardinal, fixed, mutable | איכות; קרדינלי, קבוע, משתנה |
+| domicile, exaltation, detriment, fall | שליטה (בביתו), רוממות, גלות, נפילה |
+| Descendant, IC | האופק היורד, תחתית השמיים |
 | retrograde | נסיגה (בנסיגה) |
 | transit | מעבר |
 | ruler | שליט |

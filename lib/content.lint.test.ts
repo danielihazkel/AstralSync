@@ -43,7 +43,14 @@ const heTranslations = heEntries.filter((e) => !HEBREW_ONLY_CATEGORIES.includes(
  * it; until then its entries are welcome one at a time and readers get the
  * English text for the rest (loadLocalizedIndex).
  */
-const HE_COMPLETE_CATEGORIES: ContentCategory[] = [];
+const HE_COMPLETE_CATEGORIES: ContentCategory[] = [
+  "planet_in_sign",
+  "ascendant_sign",
+  "mc_sign",
+  "element_dominance",
+  "modality_dominance",
+  "life_path",
+];
 
 const paragraphsOf = (md: string) => md.split(/\n\s*\n/).filter((p) => p.trim() !== "");
 const wordsOf = (md: string) => md.split(/\s+/).filter(Boolean).length;
