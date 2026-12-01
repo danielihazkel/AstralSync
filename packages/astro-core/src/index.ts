@@ -77,8 +77,33 @@ export type {
 } from "./firdaria";
 export { annualProfection, TRADITIONAL_RULERS } from "./profections";
 export type { AnnualProfection } from "./profections";
-export { essentialDignity, solarCondition, EXALTATIONS } from "./dignities";
-export type { EssentialDignity, SolarCondition } from "./dignities";
+export {
+  essentialDignity,
+  essentialDignities,
+  solarCondition,
+  degreeLords,
+  decanOf,
+  termOf,
+  termsOf,
+  elementOf,
+  isClassicalPlanet,
+  EXALTATIONS,
+  TRIPLICITY_RULERS,
+  CLASSICAL_PLANETS,
+  DIGNITY_POINTS,
+} from "./dignities";
+export type {
+  EssentialDignity,
+  EssentialDignities,
+  SolarCondition,
+  ClassicalPlanet,
+  TriplicityElement,
+  TriplicityRole,
+  TermRuler,
+  Term,
+  Decan,
+  DegreeLords,
+} from "./dignities";
 export {
   declinationsAt,
   detectDeclinationAspects,
@@ -115,3 +140,16 @@ export type {
 } from "./scan";
 export type { EphemerisProvider } from "./ephemeris/interface";
 export { astronomyEngineProvider } from "./ephemeris/astronomyEngine";
+export {
+  FIXED_STARS,
+  fixedStarPosition,
+  fixedStarPositions,
+  fixedStarContacts,
+  fixedStarOrb,
+} from "./fixedStars";
+export type {
+  FixedStar,
+  FixedStarId,
+  FixedStarPosition,
+  FixedStarContact,
+} from "./fixedStars";
