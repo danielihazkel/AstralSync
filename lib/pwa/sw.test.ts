@@ -62,6 +62,13 @@ describe("classifyRequest", () => {
     expect(get(`${ORIGIN}/api/profiles/3/reading`)).toBe("passthrough");
   });
 
+  it("caches page view data, and only GETs of it", () => {
+    expect(get(`${ORIGIN}/api/views/profile?id=3`)).toBe("view");
+    expect(get(`${ORIGIN}/api/views/home`)).toBe("view");
+    expect(get(`${ORIGIN}/api/views/profile?id=3`, { method: "POST" })).toBe("passthrough");
+    expect(get(`${ORIGIN}/api/viewsx/profile`)).toBe("passthrough");
+  });
+
   it("classifies navigations as documents", () => {
     expect(get(`${ORIGIN}/profiles/7?version=2`, { mode: "navigate" })).toBe(
       "document"
