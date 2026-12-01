@@ -105,4 +105,25 @@ export const today: Record<string, string> = {
   "Create your first chart": "צרו את המפה הראשונה שלכם",
   "Have an export file?": "יש לכם קובץ ייצוא?",
   "Restore a profile from an export file:": "שחזור פרופיל מקובץ ייצוא:",
+
+  // --- MyDay.tsx: "Your day" on the first screen ---
+  "Your day": "היום שלכם",
+  "Transits to your chart today": "טרנזיטים למפה שלכם היום",
+  "No transiting planet is within orb of your chart today.":
+    "אין היום כוכב לכת בטרנזיט בתוך אורב למפה שלכם.",
+  "Contacts to your Moon are approximate — the birth time is not exact.":
+    "המגעים לירח שלכם הם בקירוב — שעת הלידה אינה מדויקת.",
+  "All transits ({count} more)": "כל הטרנזיטים (עוד {count})",
+  "All transits": "כל הטרנזיטים",
+  "Today’s AI forecast": "תחזית ה־AI להיום",
+  "No AI forecast has been generated for today yet.": "עדיין לא נוצרה תחזית AI להיום.",
+  "The computed forecast for the day, week and month is on the Forecast tab.":
+    "התחזית המחושבת ליום, לשבוע ולחודש נמצאת בלשונית התחזית.",
+  "Open the forecast": "פתיחת התחזית",
+  "Today’s note": "הרשומה של היום",
+  "Open the journal": "פתיחת היומן",
+  "How is today going?": "איך עובר עליכם היום?",
+  "Save note": "שמירת הרשומה",
+  "Mark one chart as yours and this screen opens on your own day: the transits to your chart, your personal numbers, and a note for today.":
+    "סמנו מפה אחת כשלכם, והמסך הזה ייפתח על היום שלכם: הטרנזיטים למפה שלכם, המספרים האישיים שלכם ורשומה להיום.",
 };

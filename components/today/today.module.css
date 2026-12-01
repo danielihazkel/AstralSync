@@ -100,3 +100,168 @@
 .eclipseHit {
   font-weight: 600;
 }
+
+/* --- "Your day" (MyDay.tsx): the primary profile's own day ------------- */
+
+.myDay {
+  background: var(--surface);
+  border: 1px solid var(--border-strong);
+  border-radius: 10px;
+  padding: 1rem 1.1rem 1.1rem;
+  margin: 1.25rem 0 1.5rem;
+}
+
+.myDayTitle {
+  margin: 0 0 0.7rem;
+  font-size: 1.2rem;
+}
+
+.myDayWho {
+  font-family: var(--font-body);
+  font-size: 0.9rem;
+  color: var(--text-muted);
+  margin-inline-start: 0.4rem;
+}
+
+.myDayHeading {
+  margin: 1.1rem 0 0.4rem;
+  font-family: var(--font-body);
+  font-size: 0.78rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--text-muted);
+}
+
+.numbers {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.6rem;
+  margin: 0 0 0.5rem;
+}
+
+.number {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.1rem;
+  padding: 0.55rem 0.3rem;
+  background: var(--surface-raised);
+  border-radius: var(--radius);
+  color: var(--text-muted);
+  font-size: 0.78rem;
+  text-align: center;
+}
+
+.number:hover {
+  text-decoration: none;
+  color: var(--text);
+}
+
+.numberValue {
+  font-family: var(--font-display);
+  font-size: 1.5rem;
+  line-height: 1.1;
+  color: var(--accent-bright);
+}
+
+.myTransits {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.15rem;
+}
+
+.plainLine {
+  margin: 0;
+  padding: 0.45rem 0;
+}
+
+/* A line that opens to its text. The whole summary is the tap target. */
+.fold > summary {
+  cursor: pointer;
+  padding: 0.45rem 0;
+  list-style-position: inside;
+}
+
+.fold[open] > summary {
+  color: var(--heading);
+}
+
+.fold > :not(summary) {
+  margin: 0.2rem 0 0.6rem;
+  color: var(--text);
+  line-height: 1.55;
+}
+
+.note {
+  border-inline-start: 2px solid var(--border-strong);
+  padding-inline-start: 0.8rem;
+}
+
+.quickNoteField {
+  width: 100%;
+  font: inherit;
+  /* 16px keeps a phone from zooming the page when the field takes focus. */
+  font-size: 1rem;
+  color: var(--text);
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 0.6rem 0.7rem;
+  resize: vertical;
+}
+
+.quickNoteRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-top: 0.5rem;
+}
+
+.moods,
+.pickRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.pickRow {
+  margin: 0.7rem 0 0;
+}
+
+.mood {
+  font: inherit;
+  font-size: 0.82rem;
+  color: var(--text-muted);
+  background: none;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  padding: 0.3rem 0.7rem;
+  cursor: pointer;
+}
+
+.mood[aria-pressed="true"] {
+  color: var(--accent-bright);
+  border-color: var(--accent);
+  background: var(--accent-dim);
+}
+
+.quickNoteSave {
+  font: inherit;
+  color: var(--accent-bright);
+  background: none;
+  border: 1px solid var(--accent);
+  border-radius: var(--radius);
+  padding: 0.4rem 1rem;
+  cursor: pointer;
+}
+
+.quickNoteSave:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
