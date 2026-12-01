@@ -1,5 +1,6 @@
 import type { Placement, Planet } from "@astralsync/astro-core";
 import { PLANET_NAMES } from "@/components/format";
+import { makeT, type TFunction } from "./i18n/translate";
 
 /**
  * Which natal points an eclipse lands on. An eclipse is read personally
@@ -59,13 +60,19 @@ const POINT_NAMES: Record<EclipsePoint, string> = {
   mc: "Midheaven",
 };
 
-/** "on natal Sun (1.2°), opposite natal Ascendant (2.0°)". */
-export function describeEclipseContacts(contacts: EclipseContact[]): string {
+/** "on natal Sun (1.2°), opposite natal Ascendant (2.0°)", in the language
+ *  of `t` (English by default). */
+export function describeEclipseContacts(
+  contacts: EclipseContact[],
+  t: TFunction = makeT("en"),
+): string {
   return contacts
-    .map(
-      (c) =>
-        `${c.type === "conjunction" ? "on" : "opposite"} natal ${POINT_NAMES[c.point]} (${c.orb.toFixed(1)}°)`,
-    )
+    .map((c) => {
+      const vars = { point: t(POINT_NAMES[c.point]), orb: c.orb.toFixed(1) };
+      return c.type === "conjunction"
+        ? t("on natal {point} ({orb}°)", vars)
+        : t("opposite natal {point} ({orb}°)", vars);
+    })
     .join(", ");
 }
 

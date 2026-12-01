@@ -33,6 +33,29 @@ export const prose: Record<string, string> = {
   "Mercury is retrograde": "מרקורי בנסיגה",
   "Mercury is retrograde (caution)": "מרקורי בנסיגה (זהירות)",
 
+  // --- calendar files (.ics): components/calendar/calendarIcsEvents.ts,
+  //     components/transits/transitIcsEvents.ts ---
+  "Moon void of course (then {sign})": "ירח ריק ממהלך (ואז {sign})",
+  "The Moon perfects no further major aspect before leaving its sign.":
+    "הירח לא משלים עוד היבט מרכזי לפני שהוא עוזב את המזל שלו.",
+  "Good window": "חלון טוב",
+  "Mixed window": "חלון מעורב",
+  "Score {score}": "ציון {score}",
+  "Falls {contacts}.": "הליקוי נופל {contacts}.",
+
+  // --- lib/eclipseContacts.ts ---
+  "on natal {point} ({orb}°)": "על {point} במפת הלידה ({orb}°)",
+  "opposite natal {point} ({orb}°)": "מול {point} במפת הלידה ({orb}°)",
+
+  // --- lib/journalInsights.ts: highlights ---
+  "{label}: {share} of your notes vs {baseline} of days.":
+    "{label}: {share} מהרשומות שלכם לעומת {baseline} מהימים.",
+  "Moon in fire signs": "הירח במזלות האש",
+  "Moon in earth signs": "הירח במזלות האדמה",
+  "Moon in air signs": "הירח במזלות האוויר",
+  "Moon in water signs": "הירח במזלות המים",
+  "Transiting {planet} touching your chart": "{planet} במעבר נוגע במפה שלכם",
+
   // --- lib/horary.ts: considerations before judgment ---
   "The Ascendant is only {degree}° into its sign — traditionally the matter is not yet ripe, or the question comes too soon.":
     "האופק העולה נמצא רק {degree}° בתוך המזל שלו — לפי המסורת העניין עוד לא הבשיל, או שהשאלה נשאלת מוקדם מדי.",

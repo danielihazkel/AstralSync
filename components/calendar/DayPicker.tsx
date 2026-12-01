@@ -244,9 +244,17 @@ export default function DayPicker() {
                 const label =
                   INTENT_OPTIONS.find((o) => o.value === intent)?.label ?? null;
                 downloadIcs(
-                  buildIcs(electionalDayIcsEvents(result, label), {
-                    calName: `AstralSync electional — ${result.date}`,
-                  }),
+                  buildIcs(
+                    electionalDayIcsEvents(
+                      result,
+                      label ? t(label) : null,
+                      t,
+                      intent === "" ? null : intent,
+                    ),
+                    {
+                      calName: `AstralSync electional — ${result.date}`,
+                    },
+                  ),
                   `astralsync-electional-${result.date}`,
                 );
               }}

@@ -192,7 +192,7 @@ export default function SkyCalendar() {
             <button
               onClick={() =>
                 downloadIcs(
-                  buildIcs(moonMonthIcsEvents(month), {
+                  buildIcs(moonMonthIcsEvents(month, t), {
                     calName: `AstralSync sky — ${icsMonthLabel}`,
                   }),
                   `astralsync-sky-${year}-${String(month1).padStart(2, "0")}`,
@@ -207,7 +207,10 @@ export default function SkyCalendar() {
               onClick={() =>
                 downloadIcs(
                   buildIcs(
-                    jewishIcsEvents(Object.values(jewish).flatMap((d) => d.events)),
+                    jewishIcsEvents(
+                      Object.values(jewish).flatMap((d) => d.events),
+                      t,
+                    ),
                     { calName: `AstralSync Jewish calendar — ${icsMonthLabel}` },
                   ),
                   `astralsync-jewish-${year}-${String(month1).padStart(2, "0")}`,

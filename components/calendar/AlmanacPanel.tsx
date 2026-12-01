@@ -174,9 +174,14 @@ export default function AlmanacPanel({
                 downloadIcs(
                   buildIcs(
                     [
-                      ...almanacDayIcsEvents(almanac),
-                      ...electionalDayIcsEvents(electional, intentLabel),
-                      ...jewishIcsEvents(jewish?.events ?? []),
+                      ...almanacDayIcsEvents(almanac, t),
+                      ...electionalDayIcsEvents(
+                        electional,
+                        intentLabel ? t(intentLabel) : null,
+                        t,
+                        intent === "" ? null : intent,
+                      ),
+                      ...jewishIcsEvents(jewish?.events ?? [], t),
                     ],
                     { calName: `AstralSync almanac — ${date}` },
                   ),

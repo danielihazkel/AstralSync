@@ -25,6 +25,7 @@ import { downloadIcs } from "@/components/downloadIcs";
 import { useT } from "@/components/i18n/useT";
 import type { TFunction } from "@/lib/i18n/translate";
 import { formatDate } from "@/lib/i18n/format";
+import { eclipseLabel } from "@/components/eclipseLabel";
 import { transitMonthIcsEvents } from "./transitIcsEvents";
 import { slotVars, withSlots } from "./slotText";
 import styles from "./transits.module.css";
@@ -59,37 +60,7 @@ function timeOf(iso: string, t: TFunction): string {
   });
 }
 
-/** "Total solar eclipse at 12°04′ Aries" — one literal key per kind × type. */
-export function eclipseLabel(
-  kind: "solar" | "lunar",
-  type: "total" | "partial" | "annular" | "penumbral",
-  position: string,
-  t: TFunction,
-): string {
-  const vars = { position };
-  if (kind === "solar") {
-    switch (type) {
-      case "total":
-        return t("Total solar eclipse at {position}", vars);
-      case "partial":
-        return t("Partial solar eclipse at {position}", vars);
-      case "annular":
-        return t("Annular solar eclipse at {position}", vars);
-      case "penumbral":
-        return t("Penumbral solar eclipse at {position}", vars);
-    }
-  }
-  switch (type) {
-    case "total":
-      return t("Total lunar eclipse at {position}", vars);
-    case "partial":
-      return t("Partial lunar eclipse at {position}", vars);
-    case "annular":
-      return t("Annular lunar eclipse at {position}", vars);
-    case "penumbral":
-      return t("Penumbral lunar eclipse at {position}", vars);
-  }
-}
+export { eclipseLabel };
 
 function eventLine(e: TransitCalendarEvent, t: TFunction): React.ReactNode {
   switch (e.kind) {
@@ -173,7 +144,7 @@ function eventLine(e: TransitCalendarEvent, t: TFunction): React.ReactNode {
             t,
           )}
           {e.contacts.length > 0 && (
-            <strong> — {describeEclipseContacts(e.contacts)}</strong>
+            <strong> — {describeEclipseContacts(e.contacts, t)}</strong>
           )}
         </>
       );
@@ -310,7 +281,7 @@ export default function TransitCalendarView({
             <button
               onClick={() =>
                 downloadIcs(
-                  buildIcs(transitMonthIcsEvents(state.data), {
+                  buildIcs(transitMonthIcsEvents(state.data, t), {
                     calName: `AstralSync transits — ${icsMonthLabel}`,
                   }),
                   `astralsync-transits-${year}-${pad(month0 + 1)}`,

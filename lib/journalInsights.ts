@@ -5,6 +5,7 @@ import type {
   Sign,
 } from "@astralsync/astro-core";
 import { SIGN_ELEMENTS, type Element } from "./dominance";
+import { makeT, type TFunction } from "./i18n/translate";
 import type { EntrySky } from "./journal";
 import { moodScore, type JournalMood } from "./journalMeta";
 import { moonPhaseFromLongitudes } from "./moonPhase";
@@ -296,7 +297,7 @@ export interface Highlight {
 
 /** Only differences that clear every guard become headlines — this is what
  *  stops three entries from producing "you always write under a Full Moon". */
-export function highlights(report: InsightsReport): Highlight[] {
+export function highlights(report: InsightsReport, t: TFunction = makeT("en")): Highlight[] {
   if (
     report.entriesWithSky < MIN_ENTRIES ||
     report.baselineDays < MIN_BASELINE_DAYS
@@ -308,15 +309,29 @@ export function highlights(report: InsightsReport): Highlight[] {
     for (const s of stats) {
       if (s.entryCount < MIN_CATEGORY || Math.abs(s.lift) < MIN_LIFT) continue;
       out.push({
-        text: `${label(s.key)}: ${formatShare(s.entryShare)} of your notes vs ${formatShare(s.baselineShare)} of days.`,
+        text: t("{label}: {share} of your notes vs {baseline} of days.", {
+          label: label(s.key),
+          share: formatShare(s.entryShare),
+          baseline: formatShare(s.baselineShare),
+        }),
         lift: s.lift,
       });
     }
   };
-  add(report.moonSign, (k) => `Moon in ${capitalize(k)}`);
-  add(report.moonElement, (k) => `Moon in ${k} signs`);
-  add(report.phase, (k) => k);
-  add(report.retrograde, (k) => `${capitalize(k)} retrograde`);
-  add(report.aspectPlanet, (k) => `Transiting ${capitalize(k)} touching your chart`);
+  add(report.moonSign, (k) => t("Moon in {sign}", { sign: t(capitalize(k)) }));
+  add(report.moonElement, (k) =>
+    k === "fire"
+      ? t("Moon in fire signs")
+      : k === "earth"
+        ? t("Moon in earth signs")
+        : k === "air"
+          ? t("Moon in air signs")
+          : t("Moon in water signs"),
+  );
+  add(report.phase, (k) => t(k));
+  add(report.retrograde, (k) => t("{planet} retrograde", { planet: t(capitalize(k)) }));
+  add(report.aspectPlanet, (k) =>
+    t("Transiting {planet} touching your chart", { planet: t(capitalize(k)) }),
+  );
   return out.sort((a, b) => Math.abs(b.lift) - Math.abs(a.lift)).slice(0, 5);
 }

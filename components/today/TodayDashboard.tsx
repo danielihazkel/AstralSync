@@ -31,6 +31,8 @@ import {
 } from "@/lib/eclipseContacts";
 import { universalYear } from "@astralsync/numero-core";
 import { useT } from "@/components/i18n/useT";
+import type { TFunction } from "@/lib/i18n/translate";
+import { natalAspectSummary } from "@/components/transits/transitIcsEvents";
 import { formatDate, formatDateTime } from "@/lib/i18n/format";
 import { eclipseName } from "@/components/calendar/calendarFormat";
 import styles from "./today.module.css";
@@ -56,11 +58,11 @@ interface UpcomingProfile {
   events: CalendarAspectEvent[];
 }
 
-function upcomingIcsEvents(upcoming: UpcomingProfile[]): IcsEvent[] {
+function upcomingIcsEvents(upcoming: UpcomingProfile[], t: TFunction): IcsEvent[] {
   return upcoming.flatMap((u) =>
     u.events.map((e) => ({
       uid: `upcoming-${u.profileId}-${e.a}-${e.b}-${e.type}-${e.utc}`,
-      summary: `${PLANET_NAMES[e.a]} ${ASPECT_NAMES[e.type].toLowerCase()} natal ${PLANET_NAMES[e.b]} (${u.displayName})${e.retrograde ? " ℞" : ""}`,
+      summary: `${natalAspectSummary(t, t(PLANET_NAMES[e.a]), e.type, t(PLANET_NAMES[e.b]))} (${u.displayName})${e.retrograde ? " ℞" : ""}`,
       start: e.utc,
     })),
   );
@@ -459,7 +461,7 @@ export default function TodayDashboard({
                       {" "}
                       —{" "}
                       <Link href={`/profile?id=${h.p.id}&tab=transits`}>{h.p.displayName}</Link>
-                      : {describeEclipseContacts(h.contacts)}
+                      : {describeEclipseContacts(h.contacts, t)}
                     </span>
                   ))}
                 </li>
@@ -512,7 +514,7 @@ export default function TodayDashboard({
                   className={styles.linkButton}
                   onClick={() =>
                     downloadIcs(
-                      buildIcs(upcomingIcsEvents(upcoming), {
+                      buildIcs(upcomingIcsEvents(upcoming, t), {
                         calName: "AstralSync — upcoming transits",
                       }),
                       "astralsync-upcoming",

@@ -21,6 +21,7 @@ import { buildIcs, type IcsEvent } from "@/lib/ics";
 import { downloadIcs } from "@/components/downloadIcs";
 import { useT } from "@/components/i18n/useT";
 import type { TFunction } from "@/lib/i18n/translate";
+import { natalAspectSummary } from "./transitIcsEvents";
 import { formatDate } from "@/lib/i18n/format";
 import styles from "./transits.module.css";
 
@@ -72,15 +73,19 @@ function targetLabel(target: SearchTarget): string {
     : PLANET_NAMES[target];
 }
 
-/** "Saturn conjunction natal Sun" — the .ics export keeps it English. */
-function englishHeading(data: AspectSearchData): string {
-  return `${PLANET_NAMES[data.planet]} ${ASPECT_NAMES[
-    data.aspect
-  ].toLowerCase()} natal ${targetLabel(data.target)}`;
+/** "Saturn conjunction natal Sun", in the UI language — the name of the
+ *  exported calendar and of each event in it. */
+function exportHeading(data: AspectSearchData, t: TFunction): string {
+  return natalAspectSummary(
+    t,
+    t(PLANET_NAMES[data.planet]),
+    data.aspect,
+    t(targetLabel(data.target)),
+  );
 }
 
-function searchIcsEvents(data: AspectSearchData): IcsEvent[] {
-  const summary = englishHeading(data);
+function searchIcsEvents(data: AspectSearchData, t: TFunction): IcsEvent[] {
+  const summary = exportHeading(data, t);
   return data.hits.map((h) => ({
     uid: `search-${data.planet}-${data.aspect}-${data.target}-${h.utc}`,
     summary: h.retrograde ? `${summary} ℞` : summary,
@@ -261,8 +266,8 @@ function SearchResults({ data }: { data: AspectSearchData }) {
         <button
           onClick={() =>
             downloadIcs(
-              buildIcs(searchIcsEvents(data), {
-                calName: `AstralSync — ${englishHeading(data)}`,
+              buildIcs(searchIcsEvents(data, t), {
+                calName: `AstralSync — ${exportHeading(data, t)}`,
               }),
               `astralsync-${data.planet}-${data.aspect}-${data.target}`,
             )

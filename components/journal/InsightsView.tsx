@@ -155,7 +155,7 @@ export default function InsightsView({
   }
 
   const report = computeInsights(sliced, baseline.days);
-  const heads = highlights(report);
+  const heads = highlights(report, t);
   const skylessCount = report.totalEntries - report.entriesWithSky;
 
   return (
