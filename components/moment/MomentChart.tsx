@@ -105,7 +105,7 @@ export default function MomentChart() {
         const cast = castMoment({ date, time, place, houseSystem });
         setComputed({
           cast,
-          notes: horaryConsiderations(cast.chart, computeVoidOfCourse(cast.utc)),
+          notes: horaryConsiderations(cast.chart, computeVoidOfCourse(cast.utc), t),
         });
       } catch {
         setComputed({ error: true });
@@ -114,7 +114,7 @@ export default function MomentChart() {
     return () => {
       cancelled = true;
     };
-  }, [ready, date, time, place, houseSystem]);
+  }, [ready, date, time, place, houseSystem, t]);
 
   async function toNow() {
     const { wallNowIn } = await import("@/lib/momentChart");

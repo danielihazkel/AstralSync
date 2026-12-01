@@ -19,6 +19,7 @@ import {
   type ClassicalPlanet,
 } from "@astralsync/hebrew-core";
 import { memoizeByMs } from "./ephemerisMemo";
+import { makeT, type TFunction } from "./i18n/translate";
 import { LruMap } from "./lruCache";
 import { lunarMansion } from "./lunarMansions";
 import { isWaxing } from "./moonPhase";
@@ -130,6 +131,31 @@ const ASPECT_WORD: Record<number, string> = {
 
 function cap(s: string): string {
   return s[0].toUpperCase() + s.slice(1);
+}
+
+/**
+ * Wording for the factor labels in the reader's language. English keeps its
+ * lowercase aspect and dignity words ("in a trine to", "(domicile)"); other
+ * languages reuse the capitalized label keys the interface already
+ * translates. Every sentence is a literal `t("…")` at its call site, so the
+ * Hebrew parity test (lib/i18n/i18n.test.ts) sees it.
+ */
+function factorWords(t: TFunction) {
+  const en = t.lang === "en";
+  return {
+    /** A planet or sign name. */
+    name: (s: string) => t(cap(s)),
+    aspect: (angle: number) => (en ? ASPECT_WORD[angle] : t(cap(ASPECT_WORD[angle]))),
+    dignity: (d: string) => (en ? d : t(cap(d))),
+    nature: (n: string) =>
+      en
+        ? n
+        : n === "fortunate"
+          ? t("fortunate")
+          : n === "unfortunate"
+            ? t("unfortunate")
+            : t("mixed"),
+  };
 }
 
 export interface LunarHit {
@@ -285,7 +311,9 @@ function natalDayFactors(
   natal: ElectionalNatal,
   planetLonAt: (planet: Planet, t: Date) => number,
   noon: Date,
+  t: TFunction,
 ): ElectionalFactor[] {
+  const w = factorWords(t);
   const targets: Array<{ target: "sun" | "moon"; longitude: number }> = [
     { target: "sun", longitude: natal.sunLongitude },
   ];
@@ -301,7 +329,11 @@ function natalDayFactors(
         (a) => Math.abs(sep - a) <= NATAL_TRANSIT_ORB,
       );
       if (angle === undefined) continue;
-      const label = `Transiting ${cap(transiter)} in a ${ASPECT_WORD[angle]} to your natal ${cap(target)}`;
+      const label = t("Transiting {transiter} in a {aspect} to your natal {target}", {
+        transiter: w.name(transiter),
+        aspect: w.aspect(angle),
+        target: w.name(target),
+      });
       if (BENEFICS.has(transiter) && (HARMONIOUS.has(angle) || angle === 0)) {
         factors.push({ label, score: 1 });
       } else if (MALEFICS.has(transiter) && (HARD.has(angle) || angle === 0)) {
@@ -318,12 +350,16 @@ function applyingFactor(
   startMs: number,
   hits: LunarHit[],
   ingresses: number[],
+  t: TFunction,
 ): ElectionalFactor | null {
-  const nextIngress = ingresses.find((t) => t > startMs) ?? Infinity;
+  const w = factorWords(t);
+  const nextIngress = ingresses.find((at) => at > startMs) ?? Infinity;
   const next = hits.find((h) => h.utc >= startMs && h.utc < nextIngress);
   if (!next) return null;
-  const word = ASPECT_WORD[next.angle];
-  const label = `Moon applying to a ${word} with ${cap(next.planet)}`;
+  const label = t("Moon applying to a {aspect} with {planet}", {
+    aspect: w.aspect(next.angle),
+    planet: w.name(next.planet),
+  });
   if (BENEFICS.has(next.planet) && HARMONIOUS.has(next.angle)) {
     return { label, score: 2 };
   }
@@ -352,8 +388,12 @@ export function scoreDay(opts: {
   /** Natal-aware mode: personal factors for this chart join the mundane
    *  ones (each labeled "your natal …"). */
   natal?: ElectionalNatal | null;
+  /** Words the factor labels; English when omitted. */
+  t?: TFunction;
 }): ElectionalDay {
   const { year, month, day, location, intent, natal = null } = opts;
+  const t = opts.t ?? makeT("en");
+  const w = factorWords(t);
   const eph = astronomyEngineProvider;
   const dayStart = new Date(year, month - 1, day);
   const dayEnd = new Date(year, month - 1, day + 1);
@@ -392,7 +432,7 @@ export function scoreDay(opts: {
 
   // Natal-aware extras: day-level benefic/malefic contacts (shared by every
   // window) and the Moon's exact hits to the natal luminaries (window-level).
-  const natalFactors = natal ? natalDayFactors(natal, planetLonAt, noon) : [];
+  const natalFactors = natal ? natalDayFactors(natal, planetLonAt, noon, t) : [];
   const natalHits = natal ? lunarNatalScan(year, month, day, natal) : [];
 
   const planetaryDay = location
@@ -429,20 +469,23 @@ export function scoreDay(opts: {
       (v) => v.from < span.end && v.until > span.start,
     );
     if (voidOverlap) {
-      factors.push({ label: "Moon void of course", score: -2 });
+      factors.push({ label: t("Moon void of course"), score: -2 });
     }
 
-    const applying = applyingFactor(span.start, hits, ingresses);
+    const applying = applyingFactor(span.start, hits, ingresses, t);
     if (applying) factors.push(applying);
 
     if (intentPlanet && span.ruler === intentPlanet) {
       factors.push({
-        label: `${cap(intentPlanet)} rules this hour`,
+        label: t("{planet} rules this hour", { planet: w.name(intentPlanet) }),
         score: 1,
       });
     }
     if (intentPlanet && dayRuler === intentPlanet) {
-      factors.push({ label: `${cap(intentPlanet)} rules the day`, score: 1 });
+      factors.push({
+        label: t("{planet} rules the day", { planet: w.name(intentPlanet) }),
+        score: 1,
+      });
     }
 
     // Moon phase vs intent. Commitment is the one consolidating intent —
@@ -452,15 +495,15 @@ export function scoreDay(opts: {
       if (intent === "commitment") {
         factors.push(
           moonWaxing
-            ? { label: "Waxing Moon (growth over consolidation)", score: 0 }
-            : { label: "Waning Moon suits consolidation", score: 1 },
+            ? { label: t("Waxing Moon (growth over consolidation)"), score: 0 }
+            : { label: t("Waning Moon suits consolidation"), score: 1 },
         );
       } else {
         factors.push(
           moonWaxing
-            ? { label: "Waxing Moon favors beginnings", score: 1 }
+            ? { label: t("Waxing Moon favors beginnings"), score: 1 }
             : {
-                label: "Waning Moon (better for release than launch)",
+                label: t("Waning Moon (better for release than launch)"),
                 score: 0,
               },
         );
@@ -472,7 +515,11 @@ export function scoreDay(opts: {
     // mixed ones are informational only.
     if (intentPlanet) {
       factors.push({
-        label: `Moon in mansion ${mansion.index}, ${mansion.name} (${mansion.nature})`,
+        label: t("Moon in mansion {index}, {name} ({nature})", {
+          index: mansion.index,
+          name: mansion.name,
+          nature: w.nature(mansion.nature),
+        }),
         score:
           mansion.nature === "fortunate"
             ? 1
@@ -486,13 +533,15 @@ export function scoreDay(opts: {
       factors.push(
         intentSolar === "cazimi"
           ? {
-              label: `${cap(intentPlanet)} is cazimi — in the heart of the Sun`,
+              label: t("{planet} is cazimi — in the heart of the Sun", {
+                planet: w.name(intentPlanet),
+              }),
               score: 2,
             }
           : intentSolar === "combust"
-            ? { label: `${cap(intentPlanet)} is combust`, score: -2 }
+            ? { label: t("{planet} is combust", { planet: w.name(intentPlanet) }), score: -2 }
             : {
-                label: `${cap(intentPlanet)} is under the Sun's beams`,
+                label: t("{planet} is under the Sun's beams", { planet: w.name(intentPlanet) }),
                 score: -1,
               },
       );
@@ -512,7 +561,12 @@ export function scoreDay(opts: {
       const ascDignity = essentialDignity(ascRuler, ascRulerSign);
       if (ascDignity) {
         factors.push({
-          label: `${cap(ascSign)} rises; ruler ${cap(ascRuler)} in ${cap(ascRulerSign)} (${ascDignity})`,
+          label: t("{sign} rises; ruler {ruler} in {rulerSign} ({dignity})", {
+            sign: w.name(ascSign),
+            ruler: w.name(ascRuler),
+            rulerSign: w.name(ascRulerSign),
+            dignity: w.dignity(ascDignity),
+          }),
           score:
             ascDignity === "domicile" || ascDignity === "exaltation" ? 1 : -1,
         });
@@ -525,7 +579,7 @@ export function scoreDay(opts: {
         ) === "combust"
       ) {
         factors.push({
-          label: `Ascendant ruler ${cap(ascRuler)} is combust`,
+          label: t("Ascendant ruler {planet} is combust", { planet: w.name(ascRuler) }),
           score: -1,
         });
       }
@@ -534,7 +588,11 @@ export function scoreDay(opts: {
       const hourDignity = essentialDignity(span.ruler, hourSign);
       if (hourDignity) {
         factors.push({
-          label: `Hour ruler ${cap(span.ruler)} in ${cap(hourSign)} (${hourDignity})`,
+          label: t("Hour ruler {planet} in {sign} ({dignity})", {
+            planet: w.name(span.ruler),
+            sign: w.name(hourSign),
+            dignity: w.dignity(hourDignity),
+          }),
           score:
             hourDignity === "domicile" || hourDignity === "exaltation"
               ? 1
@@ -550,7 +608,10 @@ export function scoreDay(opts: {
       if (h.utc < span.start || h.utc >= span.end) continue;
       const harmonious = HARMONIOUS.has(h.angle) || h.angle === 0;
       factors.push({
-        label: `Moon perfects a ${ASPECT_WORD[h.angle]} to your natal ${cap(h.target)}`,
+        label: t("Moon perfects a {aspect} to your natal {target}", {
+          aspect: w.aspect(h.angle),
+          target: w.name(h.target),
+        }),
         score: harmonious ? 1 : -1,
       });
     }
@@ -558,8 +619,8 @@ export function scoreDay(opts: {
     if (mercuryRetrograde) {
       factors.push(
         intentPlanet === "mercury"
-          ? { label: "Mercury is retrograde", score: -1 }
-          : { label: "Mercury is retrograde (caution)", score: 0 },
+          ? { label: t("Mercury is retrograde"), score: -1 }
+          : { label: t("Mercury is retrograde (caution)"), score: 0 },
       );
     }
 

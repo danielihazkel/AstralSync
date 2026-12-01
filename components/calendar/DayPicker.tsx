@@ -151,9 +151,10 @@ export default function DayPicker() {
         intent: intent === "" ? null : intent,
         natal:
           profiles.find((p) => p.id === profileId)?.natal ?? null,
+        t,
       }),
     );
-  }, [dateStr, intent, location, profiles, profileId]);
+  }, [dateStr, intent, location, profiles, profileId, t]);
 
   useEffect(() => {
     if (!loaded) return;

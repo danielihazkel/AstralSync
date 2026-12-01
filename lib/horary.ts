@@ -1,4 +1,5 @@
 import { norm360, type Placement } from "@astralsync/astro-core";
+import { makeT, type TFunction } from "./i18n/translate";
 import type { MoonVoidOfCourse } from "./today";
 
 /**
@@ -31,6 +32,8 @@ const VIA_COMBUSTA = { from: 195, to: 225 };
 export function horaryConsiderations(
   chart: { placements: Placement[]; houses: { ascendant: number } | null },
   voidOfCourse: MoonVoidOfCourse | null,
+  /** Words the notes; English when omitted. */
+  t: TFunction = makeT("en"),
 ): HoraryNote[] {
   const notes: HoraryNote[] = [];
   if (chart.houses) {
@@ -38,31 +41,43 @@ export function horaryConsiderations(
     if (ascDegree < 3) {
       notes.push({
         id: "early_ascendant",
-        text: `The Ascendant is only ${ascDegree.toFixed(1)}° into its sign — traditionally the matter is not yet ripe, or the question comes too soon.`,
+        text: t(
+          "The Ascendant is only {degree}° into its sign — traditionally the matter is not yet ripe, or the question comes too soon.",
+          { degree: ascDegree.toFixed(1) },
+        ),
       });
     } else if (ascDegree > 27) {
       notes.push({
         id: "late_ascendant",
-        text: `The Ascendant is ${ascDegree.toFixed(1)}° into its sign — traditionally the matter is already decided, or the question comes too late to change it.`,
+        text: t(
+          "The Ascendant is {degree}° into its sign — traditionally the matter is already decided, or the question comes too late to change it.",
+          { degree: ascDegree.toFixed(1) },
+        ),
       });
     }
   }
   if (voidOfCourse) {
     notes.push({
       id: "moon_void",
-      text: "The Moon is void of course — it perfects no further major aspect before leaving its sign: traditionally, nothing much will come of the matter.",
+      text: t(
+        "The Moon is void of course — it perfects no further major aspect before leaving its sign: traditionally, nothing much will come of the matter.",
+      ),
     });
   }
   const saturn = chart.placements.find((p) => p.planet === "saturn");
   if (saturn?.house === 1) {
     notes.push({
       id: "saturn_first",
-      text: "Saturn is in the 1st house — the tradition warns that the question, or the one asking, is burdened or not entirely candid.",
+      text: t(
+        "Saturn is in the 1st house — the tradition warns that the question, or the one asking, is burdened or not entirely candid.",
+      ),
     });
   } else if (saturn?.house === 7) {
     notes.push({
       id: "saturn_seventh",
-      text: "Saturn is in the 7th house — the tradition warns that the astrologer's own judgment may be clouded.",
+      text: t(
+        "Saturn is in the 7th house — the tradition warns that the astrologer's own judgment may be clouded.",
+      ),
     });
   }
   const moon = chart.placements.find((p) => p.planet === "moon");
@@ -71,7 +86,9 @@ export function horaryConsiderations(
     if (lon >= VIA_COMBUSTA.from && lon < VIA_COMBUSTA.to) {
       notes.push({
         id: "via_combusta",
-        text: "The Moon is in the via combusta (15° Libra – 15° Scorpio) — traditionally a disturbed, unreliable stretch of the zodiac.",
+        text: t(
+          "The Moon is in the via combusta (15° Libra – 15° Scorpio) — traditionally a disturbed, unreliable stretch of the zodiac.",
+        ),
       });
     }
   }

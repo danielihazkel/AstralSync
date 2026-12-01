@@ -127,13 +127,14 @@ export default function AlmanacPanel({
         day: d,
         location,
         intent: intent === "" ? null : intent,
+        t,
       });
       if (!cancelled) setElectional(result);
     })();
     return () => {
       cancelled = true;
     };
-  }, [date, loaded, location, intent]);
+  }, [date, loaded, location, intent, t]);
 
   function setIntent(next: Intent | "") {
     // The App Router's shallow-update path (the ProfileTabs pattern):

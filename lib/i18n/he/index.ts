@@ -21,6 +21,7 @@ import { onboarding } from "./onboarding";
 import { today } from "./today";
 import { misc } from "./misc";
 import { reading } from "./reading";
+import { prose } from "./prose";
 
 export const HE_AREAS: Record<string, Record<string, string>> = {
   common,
@@ -41,6 +42,7 @@ export const HE_AREAS: Record<string, Record<string, string>> = {
   today,
   misc,
   reading,
+  prose,
 };
 
 export const HE: Readonly<Record<string, string>> = Object.assign(
