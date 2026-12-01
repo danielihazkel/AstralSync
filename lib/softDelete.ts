@@ -1,5 +1,6 @@
 /**
- * Soft-delete filter for the Prisma client extension in lib/db.ts. Pure so
+ * Soft-delete filter (and write-once guard) for the Prisma client extension
+ * in lib/db.ts and the offline store in lib/mobile/db.ts. Pure so
  * node-env tests cover it without a database.
  *
  * Models with a nullable `deletedAt` column are "trashed" rather than
@@ -80,4 +81,53 @@ export function withLiveProfileFilter<
   const where = base.where ?? {};
   if (Object.prototype.hasOwnProperty.call(where, "profile")) return base;
   return { ...base, where: { ...where, profile: { deletedAt: null } } };
+}
+
+// Snapshots are write-once (PRD §6): editing birth data creates a new version
+// row, never an UPDATE. This client-level guard makes the rule structural —
+// snapshot rows can only be created here, and only deleted by the DB-level
+// cascade when their profile is hard-deleted.
+export const WRITE_ONCE_MODELS = new Set([
+  "AstroSnapshot",
+  "NumeroSnapshot",
+  "HebrewSnapshot",
+]);
+export const BLOCKED_OPERATIONS = new Set([
+  "update",
+  "updateMany",
+  "updateManyAndReturn",
+  "upsert",
+  "delete",
+  "deleteMany",
+]);
+
+/**
+ * Every query's pre-flight, shared by the Prisma client extension (lib/db.ts)
+ * and the on-device store (lib/mobile/db.ts): throw on a write to a
+ * write-once model, then apply the soft-delete narrowing. Returns the args to
+ * run; never mutates the input.
+ */
+export function guardQueryArgs(
+  model: string,
+  operation: string,
+  args: unknown,
+): unknown {
+  if (WRITE_ONCE_MODELS.has(model) && BLOCKED_OPERATIONS.has(operation)) {
+    throw new Error(
+      `${model} is write-once: ${operation} is forbidden; create a new snapshot version instead`,
+    );
+  }
+  // Soft delete: profiles and journal entries in the Trash are invisible to
+  // every ordinary query — only a caller that names `deletedAt` itself (the
+  // Trash service) sees them.
+  type Args = { where?: Record<string, unknown> } & Record<string, unknown>;
+  let next = args as Args;
+  if (shouldFilter(model, operation)) next = withLiveFilter(next);
+  // Snapshots and notes of a trashed profile are hidden too, via the
+  // relation, so the ephemeral reads that query them by profileId 404 like
+  // the profile view does.
+  if (shouldFilterViaProfile(model, operation)) {
+    next = withLiveProfileFilter(next);
+  }
+  return next;
 }
