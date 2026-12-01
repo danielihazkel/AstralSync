@@ -36,6 +36,12 @@ There are two ways:
   ```powershell
   & "$env:LOCALAPPDATA\Android\Sdk\platform-tools\adb.exe" install -r android\app\build\outputs\apk\debug\app-debug.apk
   ```
+  On the Galaxy S20 FE the USB link goes dead after the phone has sat idle
+  for a few minutes: a copy then hangs and `adb devices` shows `offline`.
+  Unplug and replug the cable, keep the screen on, and install straight
+  away. Copying first and installing second also works and fails faster:
+  `adb push <apk> /data/local/tmp/a.apk`, then
+  `adb shell pm install -r /data/local/tmp/a.apk`.
 - **File transfer:** copy `app-debug.apk` to the phone (cable, Drive, e-mail)
   and open it. Android asks you to allow installs from that source once.
 
@@ -100,15 +106,25 @@ The custom AI providers (an OpenAI-compatible server, Ollama) are offered in
 the PC app only: the phone app cannot call plain-http addresses on the home
 network.
 
-### Not yet checked on a real phone
+### Checked on the phone, and not
 
-All of the above is built and tested in the browser preview of the phone
-build, but the following can only be confirmed on the device, and have not
-been: the Back button and the colours of the system bars; the print dialog;
-whether a cancelled share is told apart from a finished one; the Keystore
-key store; writing the weekly backup to Documents; swiping and pinching
-with real fingers; the notification permission prompt, a scheduled summary
-arriving and opening the right page; the three icon shortcuts.
+Checked on a Galaxy S20 FE (Android 13) on 1 December 2026, build
+0.1.0 (249), driven over USB: an update over the first build keeps the
+data; Back closes the keyboard, then the search sheet, then walks back to
+Today, then puts the app in the background without ending it; the status
+and navigation bars take the theme's colours and the bottom tabs sit clear
+of the system buttons; the three icon shortcuts are registered and an
+`astralsync://` link opens its screen; the weekly backup file appears in
+`Documents/AstralSync`; the encrypted key store file is created; the
+Hebrew interface, the chart wheel, the degree block, the table of essential
+dignities and the Reading render correctly.
+
+Still not checked, because they need a person at the phone: the
+notification permission prompt, a scheduled summary arriving and opening
+the right page; the print dialog; whether a cancelled share is told apart
+from a finished one; swiping between tabs and pinching the wheel with real
+fingers; an icon shortcut from a cold start; the "Your day" card with a
+chart marked as yours.
 
 ## Language
 
