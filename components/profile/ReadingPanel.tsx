@@ -224,8 +224,12 @@ export default function ReadingPanel({
               className={styles.readingSection}
               aria-label={section.title}
             >
-              <h3 className={styles.sectionTitle}>{section.title}</h3>
-              <p className={styles.readingSource}>{section.source}</p>
+              <h3 className={styles.sectionTitle} dir="auto">
+                {section.title}
+              </h3>
+              <p className={styles.readingSource} dir="auto">
+                {section.source}
+              </p>
               <div className={styles.readingBody}>
                 <Markdown md={section.bodyMd} />
               </div>

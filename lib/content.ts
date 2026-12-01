@@ -34,6 +34,7 @@ import {
   type ElementDominance,
   type ModalityDominance,
 } from "./dominance";
+import { makeT, type TFunction } from "./i18n/translate";
 import { synthesizeReading } from "./synthesis";
 
 /**
@@ -371,6 +372,42 @@ const SOLAR_CONDITION_LABELS: Record<SolarCondition, string> = {
   under_beams: "under the beams",
 };
 
+/** The capitalized label keys the interface already translates
+ *  (components/format.ts SOLAR_CONDITION_NAMES). */
+const SOLAR_CONDITION_KEYS: Record<SolarCondition, string> = {
+  cazimi: "Cazimi",
+  combust: "Combust",
+  under_beams: "Under beams",
+};
+
+/**
+ * Wording for the reading's own text — the provenance line under each
+ * section ("Sun in Leo — 17°04′") — in the reader's language. English keeps
+ * its long-standing lowercase forms ("Sun square Moon", "— domicile");
+ * other languages reuse the capitalized label keys the interface already
+ * translates (lib/i18n/he/common.ts), so a term reads the same in the
+ * reading as on the chart.
+ */
+function readingWords(t: TFunction) {
+  const en = t.lang === "en";
+  /** A planet or sign name: "sun" → "Sun" → its translation. */
+  const name = (s: string) => t(cap(s));
+  return {
+    name,
+    planetIn: (planet: string, sign: string) =>
+      t("{planet} in {sign}", { planet, sign: name(sign) }),
+    aspect: (a: string, type: string, b: string) =>
+      en ? `${a} ${type} ${b}` : t("{a} {aspect} {b}", { a, aspect: t(cap(type)), b }),
+    orb: (text: string, orb: number) => `${text} — ${t("orb {orb}", { orb: degreeLabel(orb) })}`,
+    dignityState: (state: string) => (en ? state : t(cap(state))),
+    solarCondition: (c: SolarCondition) =>
+      en ? SOLAR_CONDITION_LABELS[c] : t(SOLAR_CONDITION_KEYS[c]),
+    houseOrdinal: (n: number) => (en ? ordinal(n) : String(n)),
+    master: (text: string, isMaster: boolean) =>
+      isMaster ? `${text} — ${t("master number")}` : text,
+  };
+}
+
 function cap(s: string): string {
   return s[0].toUpperCase() + s.slice(1);
 }
@@ -387,6 +424,34 @@ function ordinal(n: number): string {
             ? "rd"
             : "th";
   return `${n}${suffix}`;
+}
+
+type CountVars = { count: number; total: number };
+
+/** "6 of 10 planets in fire signs" — one literal per element, so each
+ *  language can inflect the phrase as it needs. */
+function elementCountLine(t: TFunction, element: string, vars: CountVars): string {
+  switch (element) {
+    case "fire":
+      return t("{count} of {total} planets in fire signs", vars);
+    case "earth":
+      return t("{count} of {total} planets in earth signs", vars);
+    case "air":
+      return t("{count} of {total} planets in air signs", vars);
+    default:
+      return t("{count} of {total} planets in water signs", vars);
+  }
+}
+
+function modalityCountLine(t: TFunction, modality: string, vars: CountVars): string {
+  switch (modality) {
+    case "cardinal":
+      return t("{count} of {total} planets in cardinal signs", vars);
+    case "fixed":
+      return t("{count} of {total} planets in fixed signs", vars);
+    default:
+      return t("{count} of {total} planets in mutable signs", vars);
+  }
 }
 
 /** Mirrors components/format.ts formatDegreeInSign (lib stays UI-free). */
@@ -418,6 +483,8 @@ export function resolveReading(
   const modality = modalityDominance(chart.placements);
   const sections: ReadingSection[] = [];
   const missingKeys: string[] = [];
+  const t = makeT(index.lang ?? "en");
+  const w = readingWords(t);
 
   const take = (
     key: string,
@@ -443,7 +510,7 @@ export function resolveReading(
 
   const planetSource = (planet: Planet): string => {
     const p = chart.placements.find((pl) => pl.planet === planet);
-    const base = `${cap(planet)} in ${cap(p ? p.sign : "")}`;
+    const base = p ? w.planetIn(w.name(planet), p.sign) : w.name(planet);
     // Solar charts suppress degree precision (positions are noon estimates).
     return p && !chart.isSolarChart
       ? `${base} — ${degreeLabel(p.degreeInSign)}`
@@ -457,7 +524,7 @@ export function resolveReading(
     take(
       `ascendant_sign/${chart.bigThree.ascendant}`,
       "ascendant",
-      `Rising in ${cap(chart.bigThree.ascendant)}`,
+      t("Rising in {sign}", { sign: w.name(chart.bigThree.ascendant) }),
     );
   }
 
@@ -468,7 +535,7 @@ export function resolveReading(
     take(
       `mc_sign/${mcSign}`,
       "mc",
-      `Midheaven in ${cap(mcSign)} — ${degreeLabel(chart.houses.mc % 30)}`,
+      `${t("Midheaven in {sign}", { sign: w.name(mcSign) })} — ${degreeLabel(chart.houses.mc % 30)}`,
     );
   }
 
@@ -490,25 +557,31 @@ export function resolveReading(
   const elementEntry = take(
     `element_dominance/${dominance.dominant}`,
     "element",
-    `${dominance.counts[dominance.dominant]} of ${chart.placements.length} planets in ${dominance.dominant} signs`,
+    elementCountLine(t, dominance.dominant, {
+      count: dominance.counts[dominance.dominant],
+      total: chart.placements.length,
+    }),
   );
 
   const modalityEntry = take(
     `modality_dominance/${modality.dominant}`,
     "modality",
-    `${modality.counts[modality.dominant]} of ${chart.placements.length} planets in ${modality.dominant} signs`,
+    modalityCountLine(t, modality.dominant, {
+      count: modality.counts[modality.dominant],
+      total: chart.placements.length,
+    }),
   );
 
   // Whole-chart patterns, recomputed from the stored placements the same way
   // the Chart tab does. Prose is per-type; the pattern's actual members ride
   // in the source line, so one entry serves every instance.
   for (const pattern of detectPatterns(chart.placements)) {
-    const members = pattern.planets.map(cap).join(", ");
+    const members = pattern.planets.map(w.name).join(", ");
     const source =
       pattern.type === "stellium"
-        ? `Stellium in ${cap(pattern.signs[0])} — ${members}`
+        ? `${t("Stellium in {sign}", { sign: w.name(pattern.signs[0]) })} — ${members}`
         : pattern.apex
-          ? `${members} — apex ${cap(pattern.apex)}`
+          ? `${members} — ${t("apex {planet}", { planet: w.name(pattern.apex) })}`
           : members;
     take(`chart_pattern/${pattern.type}`, "chart_pattern", source);
   }
@@ -517,12 +590,12 @@ export function resolveReading(
   // outer–outer combinations) degrade into missingKeys like everything else.
   const tightest = [...chart.aspects].sort((x, y) => x.orb - y.orb).slice(0, 8);
   for (const asp of tightest) {
-    const base = `${cap(asp.a)} ${asp.type} ${cap(asp.b)}`;
+    const base = w.aspect(w.name(asp.a), asp.type, w.name(asp.b));
     take(
       natalAspectKey(asp.a, asp.b, asp.type),
       "aspect",
       // Solar-chart positions are noon estimates — suppress orb precision.
-      chart.isSolarChart ? base : `${base} — orb ${degreeLabel(asp.orb)}`,
+      chart.isSolarChart ? base : w.orb(base, asp.orb),
     );
   }
 
@@ -542,7 +615,7 @@ export function resolveReading(
       take(
         natalAngleAspectKey(asp.planet, asp.target, asp.type),
         "angle",
-        `${cap(asp.planet)} ${asp.type} ${angleLabel[asp.target]} — orb ${degreeLabel(asp.orb)}`,
+        w.orb(w.aspect(w.name(asp.planet), asp.type, t(angleLabel[asp.target])), asp.orb),
       );
     }
   }
@@ -554,7 +627,7 @@ export function resolveReading(
       take(
         `natal_retrograde/${p.planet}`,
         "retrograde",
-        `${cap(p.planet)} retrograde in ${cap(p.sign)}`,
+        t("{planet} retrograde in {sign}", { planet: w.name(p.planet), sign: w.name(p.sign) }),
       );
     }
   }
@@ -569,7 +642,7 @@ export function resolveReading(
       take(
         `dignity/${p.planet}/${state}`,
         "dignity",
-        `${cap(p.planet)} in ${cap(p.sign)} — ${state}`,
+        `${w.planetIn(w.name(p.planet), p.sign)} — ${w.dignityState(state)}`,
       );
     }
   }
@@ -586,7 +659,7 @@ export function resolveReading(
     take(
       `solar_condition/${solar}`,
       "condition",
-      `${cap(p.planet)} — ${SOLAR_CONDITION_LABELS[solar]}`,
+      `${w.name(p.planet)} — ${w.solarCondition(solar)}`,
     );
   }
   const outOfBounds = declinationsAt(new Date(chart.input.utc)).filter(
@@ -596,7 +669,7 @@ export function resolveReading(
     take(
       "out_of_bounds/overview",
       "condition",
-      `${outOfBounds.map((d) => cap(d.planet)).join(", ")} out of bounds`,
+      t("{planets} out of bounds", { planets: outOfBounds.map((d) => w.name(d.planet)).join(", ") }),
     );
   }
 
@@ -610,7 +683,10 @@ export function resolveReading(
       take(
         `planet_in_house/${planet}/${p.house}`,
         "house",
-        `${cap(planet)} in the ${ordinal(p.house)} house`,
+        t("{planet} in the {ordinal} house", {
+          planet: w.name(planet),
+          ordinal: w.houseOrdinal(p.house),
+        }),
       );
     }
   }
@@ -636,13 +712,13 @@ export function resolveReading(
     east_point: "East Point",
   };
   const takePoint = (pt: PointPlacement, variant?: NodeVariant): void => {
-    const base = `${POINT_LABELS[pt.point]} in ${cap(pt.sign)}`;
+    const base = w.planetIn(t(POINT_LABELS[pt.point]), pt.sign);
     // Solar charts suppress degree precision, like the planet sections.
     const source = chart.isSolarChart ? base : `${base} — ${degreeLabel(pt.degreeInSign)}`;
     take(
       `point_in_sign/${pt.point}/${pt.sign}`,
       "point",
-      variant ? `${source} (${variant} node)` : source,
+      variant ? `${source} ${variant === "true" ? t("(true node)") : t("(mean node)")}` : source,
       variant,
     );
   };
@@ -689,7 +765,7 @@ export function resolveReading(
     ? take(
         `life_path/${numero.lifePath}`,
         "life_path",
-        `Life Path ${numero.lifePath}${numero.isMaster ? " — master number" : ""}`,
+        w.master(t("Life Path {value}", { value: numero.lifePath }), numero.isMaster),
       )
     : null;
 
@@ -699,22 +775,28 @@ export function resolveReading(
     take(
       `destiny/${numero.destiny.value}`,
       "destiny",
-      `Destiny ${numero.destiny.value}${numero.destiny.isMaster ? " — master number" : ""}`,
+      w.master(t("Destiny {value}", { value: numero.destiny.value }), numero.destiny.isMaster),
     );
   }
   if (numero?.soulUrge) {
     take(
       `soul_urge/${numero.soulUrge.value}`,
       "soul_urge",
-      `Soul Urge ${numero.soulUrge.value}${numero.soulUrge.isMaster ? " — master number" : ""}`,
+      w.master(t("Soul Urge {value}", { value: numero.soulUrge.value }), numero.soulUrge.isMaster),
     );
   }
 
   if (elementEntry) {
+    // The synthesis sentence is built around the entries' essence clauses,
+    // so it is worded in their language: Hebrew only when every entry it
+    // draws on has been translated, never a Hebrew frame around English
+    // clauses.
+    const parts = [elementEntry, modalityEntry, lifePathEntry].filter((e) => e !== null);
+    const synthesisT = makeT(parts.every((e) => e.locale === "he") ? "he" : "en");
     sections.push({
       slot: "synthesis",
       key: null,
-      title: "Putting it together",
+      title: synthesisT("Putting it together"),
       bodyMd: synthesizeReading({
         element: {
           name: dominance.dominant,
@@ -737,8 +819,8 @@ export function resolveReading(
                 essence: lifePathEntry.essence ?? "",
               }
             : null,
-      }),
-      source: "Dominant element × modality × Life Path",
+      }, synthesisT),
+      source: synthesisT("Dominant element × modality × Life Path"),
     });
   }
 

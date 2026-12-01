@@ -695,3 +695,45 @@ describe("resolveReading", () => {
     expect(reading.contentVersion).toBe(CONTENT_VERSION);
   });
 });
+
+describe("resolveReading in Hebrew", () => {
+  const english = loadContentIndex(FIXTURE_ROOT);
+  const HEBREW = /[\u0590-\u05FF]/;
+
+  it("words every provenance line in Hebrew", () => {
+    const reading = resolveReading(fixtureChart(), numeroSeven, CONTENT_VERSION, {
+      ...english,
+      lang: "he",
+    });
+    const own = reading.sections.filter((s) => s.slot !== "synthesis");
+    expect(own.length).toBeGreaterThan(10);
+    for (const s of own) expect(s.source, s.slot).toMatch(HEBREW);
+    // No English connective survives in a source line.
+    for (const s of own) expect(s.source, s.slot).not.toMatch(/\b(in|of|orb|house)\b/);
+  });
+
+  it("keeps the synthesis in English while its entries are English", () => {
+    const reading = resolveReading(fixtureChart(), numeroSeven, CONTENT_VERSION, {
+      ...english,
+      lang: "he",
+    });
+    const synthesis = reading.sections.find((s) => s.slot === "synthesis");
+    expect(synthesis?.title).toBe("Putting it together");
+    expect(synthesis?.bodyMd).not.toMatch(HEBREW);
+  });
+
+  it("writes the synthesis in Hebrew once its entries are Hebrew", () => {
+    const entries = new Map(
+      [...english.entries].map(([key, e]) => [key, { ...e, locale: "he" as const }]),
+    );
+    const reading = resolveReading(fixtureChart(), numeroSeven, CONTENT_VERSION, {
+      ...english,
+      entries,
+      lang: "he",
+    });
+    const synthesis = reading.sections.find((s) => s.slot === "synthesis");
+    expect(synthesis?.title).toMatch(HEBREW);
+    expect(synthesis?.bodyMd).toMatch(HEBREW);
+    expect(synthesis?.source).toMatch(HEBREW);
+  });
+});
