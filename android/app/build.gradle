@@ -1,5 +1,22 @@
 apply plugin: 'com.android.application'
 
+// The app's version comes from the web project, so the APK and the Settings
+// screen agree: versionName is package.json's version plus the number of
+// commits ("0.1.0 (412)"), and that count is the versionCode — it only ever
+// grows, which is what lets a newer build install over an older one.
+def webPackage = new groovy.json.JsonSlurper().parseText(file('../../package.json').text)
+def commitCount = 1
+try {
+    def out = providers.exec {
+        commandLine 'git', 'rev-list', '--count', 'HEAD'
+        workingDir rootDir
+        ignoreExitValue = true
+    }.standardOutput.asText.get().trim()
+    if (out.isInteger()) commitCount = out.toInteger()
+} catch (Exception ignored) {
+    // No git (a source archive): keep 1.
+}
+
 android {
     namespace = "com.astralsync.app"
     compileSdk = rootProject.ext.compileSdkVersion
@@ -7,8 +24,8 @@ android {
         applicationId "com.astralsync.app"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 1
-        versionName "1.0"
+        versionCode commitCount
+        versionName "${webPackage.version} (${commitCount})"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.

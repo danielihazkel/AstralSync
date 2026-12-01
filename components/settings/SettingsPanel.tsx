@@ -30,6 +30,7 @@ import TrashPanel from "./TrashPanel";
 import AiSettingsPanel from "./AiSettingsPanel";
 import LanguagePanel from "./LanguagePanel";
 import ZodiacPanel from "./ZodiacPanel";
+import { APP_VERSION } from "@/lib/appVersion";
 import UsagePanel from "./UsagePanel";
 import {
   browserTimeZone,
@@ -332,6 +333,9 @@ export default function SettingsPanel() {
         {t(
           "Preferences are stored in this browser only — use “Export settings” above to carry them to another device.",
         )}
+      </p>
+      <p className={styles.note}>
+        {t("Version {version}", { version: APP_VERSION })}
       </p>
     </div>
   );

@@ -1,6 +1,35 @@
+import { execSync } from "node:child_process";
+import { readFileSync } from "node:fs";
+import path from "node:path";
 import type { NextConfig } from "next";
 
+/**
+ * The version Settings shows: package.json's, plus the number of commits it
+ * was built from — "0.1.0 (412)". The count is what tells two builds of the
+ * same version apart on a phone (android/app/build.gradle uses the same
+ * number as the APK's versionCode). Without git — a source archive — the
+ * bare version.
+ */
+function appVersion(): string {
+  const { version } = JSON.parse(
+    readFileSync(path.join(process.cwd(), "package.json"), "utf8"),
+  ) as { version: string };
+  try {
+    const count = execSync("git rev-list --count HEAD", {
+      stdio: ["ignore", "pipe", "ignore"],
+    })
+      .toString()
+      .trim();
+    return /^\d+$/.test(count) ? `${version} (${count})` : version;
+  } catch {
+    return version;
+  }
+}
+
+const APP_VERSION = appVersion();
+
 const nextConfig: NextConfig = {
+  env: { NEXT_PUBLIC_APP_VERSION: APP_VERSION },
   // `typescript` resolves to the TS 6 line (typescript-eslint needs its JS
   // API — see the aliases in package.json), and that package ships no `tsc`
   // bin for the CLI mode Next defaults to. Type-check via the TS 6 API;
@@ -83,7 +112,7 @@ const mobileConfig: NextConfig = {
   images: { unoptimized: true },
   // Capacitor serves out/<route>/index.html for /<route>/.
   trailingSlash: true,
-  env: { NEXT_PUBLIC_BUILD_TARGET: "mobile" },
+  env: { NEXT_PUBLIC_BUILD_TARGET: "mobile", NEXT_PUBLIC_APP_VERSION: APP_VERSION },
   turbopack: {
     resolveAlias: {
       "@/lib/mobile/runtimeEntry": "./lib/mobile/runtimeEntry.mobile.ts",

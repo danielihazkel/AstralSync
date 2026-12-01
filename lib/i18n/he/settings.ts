@@ -215,4 +215,6 @@ export const settings: Record<string, string> = {
   "API key (if the server needs one)": "מפתח API (אם השרת דורש)",
   "Couldn't save — check the model name and the server address.":
     "השמירה נכשלה — בדקו את שם המודל ואת כתובת השרת.",
+
+  "Version {version}": "גרסה {version}",
 };

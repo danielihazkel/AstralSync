@@ -281,6 +281,15 @@ Eight house systems are supported — Placidus, Whole Sign, Equal, Porphyry,
 Koch, Regiomontanus, Campanus, Alcabitius — with an automatic Whole Sign
 fallback where a quadrant system degenerates at extreme latitude.
 
+**Zodiac** chooses how a profile's chart is read: the tropical zodiac, or a
+sidereal one (Lahiri, Fagan–Bradley or Krishnamurti ayanamsa). It is a way
+of reading, not a recalculation — stored charts stay tropical — and it
+applies to the Chart tab, the Big Three, the Reading and the AI natal
+reading, adding a nakshatra table and nakshatra texts; transits, cycles,
+forecasts and the calendar stay tropical and say so while it is on.
+**AI usage** shows what the AI features have spent, by month, feature and
+model, with an estimated cost from a price table you can correct.
+
 Three more sections live there. **Your data** exports every profile in one
 bundle — all chart versions, readings, journal notes with their mood, tags
 and pinned sky, life events, and the saved relationships between profiles —
@@ -347,7 +356,9 @@ prose is cached.
 ### AI synthesis (optional)
 
 The simplest way to turn it on is **Settings → AI interpretations**: pick
-OpenAI or Anthropic, choose a model, paste your API key and press Test. The
+OpenAI or Anthropic, choose a model, paste your API key and press Test — or
+point it at any OpenAI-compatible server or a local Ollama by address (PC
+app only). The
 key is stored with the app's own data, is never included in exports, and —
 in the Android app, where there is no server — is sent straight from the
 phone to the provider you chose. Settings made there take precedence over
