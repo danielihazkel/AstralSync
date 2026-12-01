@@ -68,6 +68,7 @@ const HE_COMPLETE_CATEGORIES: ContentCategory[] = [
   "personal_year",
   "pinnacle",
   "challenge",
+  "transit_angle_aspect",
 ];
 
 const paragraphsOf = (md: string) => md.split(/\n\s*\n/).filter((p) => p.trim() !== "");
@@ -639,10 +640,12 @@ describe("Hebrew translations of the English library", () => {
     for (const [key, e] of en.entries) {
       expect(e.locale, key).toBe(index.entries.has(key) ? "en" : "he");
     }
-    // The Mazal library reaches an English reader in Hebrew; a transit
-    // entry (not translated this round) reaches a Hebrew reader in English.
+    // The Mazal library reaches an English reader in Hebrew; a synastry
+    // entry (not translated yet) reaches a Hebrew reader in English. When
+    // synastry is translated, point this at whatever is still English — or
+    // drop it once nothing is.
     expect(en.entries.get("mazal_month/nisan")?.locale).toBe("he");
-    expect(he.entries.get("transit_aspect/saturn/sun/square")?.locale).toBe("en");
+    expect(he.entries.get("synastry_aspect/jupiter/jupiter/conjunction")?.locale).toBe("en");
     expect(loadLocalizedIndex("he")).toBe(he);
   });
 });

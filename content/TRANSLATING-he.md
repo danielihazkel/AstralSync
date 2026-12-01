@@ -64,7 +64,10 @@ same in a reading as on the chart.
 | domicile, exaltation, detriment, fall | שליטה (בביתו), רוממות, גלות, נפילה |
 | Descendant, IC | האופק היורד, תחתית השמיים |
 | retrograde | נסיגה (בנסיגה) |
-| transit | מעבר |
+| transit; transiting Saturn | טרנזיט; שבתאי בטרנזיט (the interface's word) |
+| natal Sun (in a transit entry) | השמש במפת הלידה, השמש הלידתית |
+| a planet's return (Saturn return) | החזרה (החזרת שבתאי) |
+| station; stations retrograde / direct | תחנה; מתחיל נסיגה / חוזר לתנועה ישירה |
 | ruler | שליט |
 | generation, cohort | דור |
 | Life Path | שביל החיים |
@@ -86,11 +89,26 @@ same in a reading as on the chart.
 | `element_dominance` | Fire Dominant | דומיננטיות של אש |
 | `modality_dominance` | Cardinal Dominant | דומיננטיות קרדינלית |
 | `life_path` | Life Path 7 | שביל החיים 7 |
+| `transit_aspect` | Transiting Saturn square natal Sun | שבתאי בטרנזיט בריבוע לשמש במפת הלידה |
+| `transit_angle_aspect` | Transiting Saturn square natal Ascendant | שבתאי בטרנזיט בריבוע לאופק העולה במפת הלידה |
 
 In aspect titles the aspect takes ב and the second body takes ל:
 בצמידות ל…, בסקסטייל ל…, בריבוע ל…, בטריגון ל…, באופוזיציה ל….
 
+## Transit entries
+
+A transit entry describes a stretch of time, not a trait, and says how
+long it lasts — "for a few hours" (the Moon), "for a few days" (Sun,
+Mercury, Venus), "a week or two" (Mars), "for several months, with a
+retrograde revisit" (the slow planets). Keep the duration exactly as the
+English gives it, and keep the tense: this is happening now ("בשעות
+הקרובות", "במשך כמה חודשים", "בתקופה הזאת"). An entry where a planet meets
+its own natal position is that planet's return (החזרת שבתאי) and keeps the
+ages the English names.
+
 ## Reference translations
 
 `planet_in_sign/sun-aries.md`, `planet_in_sign/moon-cancer.md` and
-`element_dominance/fire.md` were translated first and set the voice.
+`element_dominance/fire.md` were translated first and set the voice;
+`transit_aspect/saturn-sun-square.md` does the same for the transit
+entries.
