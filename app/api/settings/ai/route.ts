@@ -6,6 +6,7 @@ import {
   saveAiSettings,
   toPublicAiSettings,
 } from "@/lib/appSettings";
+import { DEFAULT_BASE_URL, isHttpUrl, needsBaseUrl } from "@/lib/appSettingsMeta";
 
 /**
  * The AI provider settings shown on the Settings page. GET never returns
@@ -22,6 +23,8 @@ const PutBody = z.object({
   model: z.string().trim().max(64),
   // Omitted ⇒ keep the stored key; "" or null ⇒ clear it.
   apiKey: z.string().max(400).nullable().optional(),
+  // The endpoint of a custom or Ollama provider.
+  baseUrl: z.string().trim().max(200).optional(),
 });
 
 export async function PUT(req: NextRequest) {
@@ -33,6 +36,13 @@ export async function PUT(req: NextRequest) {
   if (provider !== "off" && model === "") {
     return NextResponse.json({ error: "model_required" }, { status: 400 });
   }
-  await saveAiSettings({ provider, model, apiKey });
+  let baseUrl: string | undefined;
+  if (needsBaseUrl(provider)) {
+    baseUrl = parsed.data.baseUrl || DEFAULT_BASE_URL[provider];
+    if (!isHttpUrl(baseUrl)) {
+      return NextResponse.json({ error: "base_url_required" }, { status: 400 });
+    }
+  }
+  await saveAiSettings({ provider, model, apiKey, baseUrl });
   return NextResponse.json(toPublicAiSettings(await loadAiSettings()));
 }

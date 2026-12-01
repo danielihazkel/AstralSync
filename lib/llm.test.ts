@@ -1352,6 +1352,50 @@ describe("llmClientFromSettings", () => {
     expect(await c.generate("p")).toBe("ok");
     expect(fetchMock).toHaveBeenCalledTimes(2);
   });
+
+  it("reaches a custom server and Ollama at the address given, key or no key", async () => {
+    const fetchMock = vi.fn(async (url: unknown, _init?: RequestInit) =>
+      new Response(
+        JSON.stringify(
+          String(url).includes("/api/generate")
+            ? { response: "local", done: true }
+            : { choices: [{ message: { content: "custom" } }] },
+        ),
+      ),
+    );
+    vi.stubGlobal("fetch", fetchMock);
+
+    const custom = llmClientFromSettings({
+      provider: "custom",
+      model: "my-model",
+      apiKey: "",
+      baseUrl: "http://192.168.1.20:1234/",
+    });
+    expect(await custom?.generate("p")).toBe("custom");
+    expect(fetchMock.mock.calls[0][0]).toBe("http://192.168.1.20:1234/v1/chat/completions");
+    // No key entered: a placeholder goes out, never an empty bearer.
+    const headers = new Headers((fetchMock.mock.calls[0][1] as RequestInit).headers);
+    expect(headers.get("authorization")).toBe("Bearer local");
+
+    const ollama = llmClientFromSettings({
+      provider: "ollama",
+      model: "llama3",
+      apiKey: "",
+      baseUrl: "http://localhost:11434",
+    });
+    expect(await ollama?.generate("p")).toBe("local");
+    expect(fetchMock.mock.calls[1][0]).toBe("http://localhost:11434/api/generate");
+  });
+
+  it("needs an address for a custom server and a model for both", () => {
+    expect(llmClientFromSettings({ provider: "custom", model: "m", apiKey: "k" })).toBeNull();
+    expect(
+      llmClientFromSettings({ provider: "custom", model: "", apiKey: "", baseUrl: "http://x" }),
+    ).toBeNull();
+    expect(llmClientFromSettings({ provider: "ollama", model: "", apiKey: "" })).toBeNull();
+    // Ollama falls back to its usual local port.
+    expect(llmClientFromSettings({ provider: "ollama", model: "llama3", apiKey: "" })).not.toBeNull();
+  });
 });
 
 describe("Hebrew output (lang: he)", () => {

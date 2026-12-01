@@ -41,6 +41,7 @@ describe("appSettings", () => {
       provider: null,
       model: "",
       hasKey: false,
+      baseUrl: "",
       keyHint: null,
     });
   });
@@ -51,6 +52,7 @@ describe("appSettings", () => {
       provider: "anthropic",
       model: "m",
       apiKey: "sk-ant-12345678",
+      baseUrl: "",
     });
     await saveAiSettings({ provider: "openai", model: "g" }); // key omitted ⇒ kept
     expect((await loadAiSettings())?.apiKey).toBe("sk-ant-12345678");
@@ -83,6 +85,7 @@ describe("/api/settings/ai", () => {
       provider: "anthropic",
       model: "claude-opus-5-5",
       hasKey: true,
+      baseUrl: "",
       keyHint: "9876",
     });
   });
@@ -91,5 +94,21 @@ describe("/api/settings/ai", () => {
     expect((await put({ provider: "gemini", model: "x" })).status).toBe(400);
     expect((await put({ provider: "openai", model: "" })).status).toBe(400);
     expect((await put({ provider: "off", model: "" })).status).toBe(200);
+  });
+
+  it("saves the address of a custom or Ollama server, and insists on a real one", async () => {
+    // Ollama defaults to its usual local port.
+    expect((await put({ provider: "ollama", model: "llama3" })).status).toBe(200);
+    expect((await (await GET()).json()).baseUrl).toBe("http://localhost:11434");
+
+    expect((await put({ provider: "custom", model: "m" })).status).toBe(400);
+    expect((await put({ provider: "custom", model: "m", baseUrl: "ftp://x" })).status).toBe(400);
+    expect(
+      (await put({ provider: "custom", model: "m", baseUrl: " https://llm.example.test " })).status,
+    ).toBe(200);
+    const saved = await loadAiSettings();
+    expect(saved).toMatchObject({ provider: "custom", baseUrl: "https://llm.example.test", apiKey: "" });
+    // No key is needed, and the address is not a secret.
+    expect((await (await GET()).json()).hasKey).toBe(false);
   });
 });

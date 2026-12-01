@@ -2,16 +2,23 @@ import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { loadAiSettings } from "@/lib/appSettings";
 import {
+  DEFAULT_BASE_URL,
+  isHttpUrl,
+  needsBaseUrl,
+  requiresApiKey,
+} from "@/lib/appSettingsMeta";
+import {
   DEFAULT_LLM_TUNING,
   llmClientFromSettings,
   LlmUnavailableError,
 } from "@/lib/llm";
 
 const Body = z.object({
-  provider: z.enum(["openai", "anthropic"]),
+  provider: z.enum(["openai", "anthropic", "custom", "ollama"]),
   model: z.string().trim().min(1).max(64),
   // Omitted ⇒ test with the stored key (the form never receives it back).
   apiKey: z.string().max(400).optional(),
+  baseUrl: z.string().trim().max(200).optional(),
 });
 
 /**
@@ -26,11 +33,18 @@ export async function POST(req: NextRequest) {
   }
   const { provider, model } = parsed.data;
   const apiKey = parsed.data.apiKey?.trim() || (await loadAiSettings())?.apiKey || "";
-  if (apiKey === "") {
+  if (apiKey === "" && requiresApiKey(provider)) {
     return NextResponse.json({ ok: false, message: "No API key entered." });
   }
+  let baseUrl: string | undefined;
+  if (needsBaseUrl(provider)) {
+    baseUrl = parsed.data.baseUrl || DEFAULT_BASE_URL[provider];
+    if (!isHttpUrl(baseUrl)) {
+      return NextResponse.json({ ok: false, message: "Enter the server address (http:// or https://)." });
+    }
+  }
   const client = llmClientFromSettings(
-    { provider, model, apiKey },
+    { provider, model, apiKey, baseUrl },
     { ...DEFAULT_LLM_TUNING, timeoutMs: 30_000, maxTokens: 1_000 },
   );
   if (!client) {

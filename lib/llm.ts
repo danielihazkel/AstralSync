@@ -859,9 +859,11 @@ export function llmClientFromEnv(
 
 /** Provider settings chosen on the Settings page (lib/appSettings.ts). */
 export interface LlmProviderSettings {
-  provider: "openai" | "anthropic" | "off";
+  provider: "openai" | "anthropic" | "custom" | "ollama" | "off";
   model: string;
   apiKey: string;
+  /** Endpoint of a `custom` (OpenAI-compatible) or `ollama` provider. */
+  baseUrl?: string;
 }
 
 /**
@@ -872,7 +874,18 @@ export function llmClientFromSettings(
   s: LlmProviderSettings,
   tuning: LlmTuning = llmTuningFromEnv(),
 ): LlmClient | null {
-  if (!s.model || !s.apiKey) return null;
+  if (!s.model) return null;
+  if (s.provider === "ollama") {
+    return ollamaClient(s.baseUrl || "http://localhost:11434", s.model, tuning);
+  }
+  if (s.provider === "custom") {
+    // Local OpenAI-compatible servers take no key; they are sent a
+    // placeholder, which they ignore.
+    return s.baseUrl
+      ? openAiCompatClient(s.baseUrl, s.model, s.apiKey || "local", tuning)
+      : null;
+  }
+  if (!s.apiKey) return null;
   if (s.provider === "anthropic") {
     return anthropicClient("https://api.anthropic.com", s.model, s.apiKey, tuning);
   }

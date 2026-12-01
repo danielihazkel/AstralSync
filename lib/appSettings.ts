@@ -42,6 +42,7 @@ const KEY = {
   provider: "llm.provider",
   model: "llm.model",
   apiKey: "llm.apiKey",
+  baseUrl: "llm.baseUrl",
   language: "ui.language",
   zodiac: "chart.zodiac",
   ayanamsa: "chart.ayanamsa",
@@ -66,15 +67,17 @@ export async function loadAiSettings(): Promise<AiSettings | null> {
     provider,
     model: all.get(KEY.model) ?? "",
     apiKey: all.get(KEY.apiKey) ?? "",
+    baseUrl: all.get(KEY.baseUrl) ?? "",
   };
 }
 
 export function toPublicAiSettings(s: AiSettings | null): PublicAiSettings {
-  if (!s) return { provider: null, model: "", hasKey: false, keyHint: null };
+  if (!s) return { provider: null, model: "", hasKey: false, baseUrl: "", keyHint: null };
   return {
     provider: s.provider,
     model: s.model,
     hasKey: s.apiKey !== "",
+    baseUrl: s.baseUrl,
     keyHint: s.apiKey.length >= 8 ? s.apiKey.slice(-4) : null,
   };
 }
@@ -99,9 +102,16 @@ export async function saveAiSettings(input: {
   provider: AiSettings["provider"];
   model: string;
   apiKey?: string | null;
+  /** `undefined` keeps the stored address; "" clears it. */
+  baseUrl?: string;
 }): Promise<void> {
   await put(KEY.provider, input.provider);
   await put(KEY.model, input.model.trim());
+  if (input.baseUrl !== undefined) {
+    const url = input.baseUrl.trim();
+    if (url === "") await remove(KEY.baseUrl);
+    else await put(KEY.baseUrl, url);
+  }
   if (input.apiKey === undefined) return;
   const key = (input.apiKey ?? "").trim();
   if (key === "") await remove(KEY.apiKey);

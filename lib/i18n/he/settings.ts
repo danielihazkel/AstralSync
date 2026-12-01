@@ -207,4 +207,12 @@ export const settings: Record<string, string> = {
   "Mazal reading": "קריאת מזל",
   "Life story": "סיפור חיים",
   "Synastry reading": "קריאת סינסטריה",
+
+  // --- AiSettingsPanel: custom and local providers ---
+  "OpenAI-compatible server": "שרת תואם OpenAI",
+  "Ollama (local)": "Ollama (מקומי)",
+  "Server address": "כתובת השרת",
+  "API key (if the server needs one)": "מפתח API (אם השרת דורש)",
+  "Couldn't save — check the model name and the server address.":
+    "השמירה נכשלה — בדקו את שם המודל ואת כתובת השרת.",
 };

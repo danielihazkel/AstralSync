@@ -2,23 +2,31 @@
 
 import { useEffect, useId, useState } from "react";
 import {
+  DEFAULT_BASE_URL,
   DEFAULT_MODEL,
   SUGGESTED_MODELS,
+  needsBaseUrl,
+  requiresApiKey,
   type LlmProvider,
   type PublicAiSettings,
 } from "@/lib/appSettingsMeta";
+import { isDeviceBuild } from "@/lib/connectivity";
 import { useT } from "@/components/i18n/useT";
 import styles from "./settings.module.css";
 
 const PROVIDER_OPTIONS: Array<{ value: LlmProvider; label: string }> = [
   { value: "anthropic", label: "Anthropic (Claude)" },
   { value: "openai", label: "OpenAI (GPT)" },
+  { value: "custom", label: "OpenAI-compatible server" },
+  { value: "ollama", label: "Ollama (local)" },
   { value: "off", label: "Off" },
 ];
 
 const KEY_PLACEHOLDER: Record<Exclude<LlmProvider, "off">, string> = {
   anthropic: "sk-ant-…",
   openai: "sk-…",
+  custom: "",
+  ollama: "",
 };
 
 type Status =
@@ -40,6 +48,7 @@ export default function AiSettingsPanel() {
   const [provider, setProvider] = useState<LlmProvider>("anthropic");
   const [model, setModel] = useState("");
   const [apiKey, setApiKey] = useState("");
+  const [baseUrl, setBaseUrl] = useState("");
   const [showKey, setShowKey] = useState(false);
   const [status, setStatus] = useState<Status>({ kind: "idle" });
   const [loadFailed, setLoadFailed] = useState(false);
@@ -54,6 +63,7 @@ export default function AiSettingsPanel() {
         const p = s.provider ?? "anthropic";
         setProvider(p);
         setModel(s.model || (p === "off" ? "" : DEFAULT_MODEL[p]));
+        setBaseUrl(s.baseUrl || (needsBaseUrl(p) ? DEFAULT_BASE_URL[p] : ""));
       })
       .catch(() => {
         if (!cancelled) setLoadFailed(true);
@@ -70,19 +80,28 @@ export default function AiSettingsPanel() {
     // Switching provider: a model name from the other provider never works.
     const known = SUGGESTED_MODELS[next];
     if (!known.includes(model)) setModel(DEFAULT_MODEL[next]);
+    if (needsBaseUrl(next)) {
+      setBaseUrl(saved?.provider === next && saved.baseUrl ? saved.baseUrl : DEFAULT_BASE_URL[next]);
+    }
   }
 
   async function save() {
     setStatus({ kind: "busy", text: t("Saving…") });
     const body: Record<string, unknown> = { provider, model };
     if (apiKey.trim() !== "") body.apiKey = apiKey.trim();
+    if (needsBaseUrl(provider)) body.baseUrl = baseUrl.trim();
     const res = await fetch("/api/settings/ai", {
       method: "PUT",
       headers: { "content-type": "application/json" },
       body: JSON.stringify(body),
     }).catch(() => null);
     if (!res?.ok) {
-      setStatus({ kind: "error", text: t("Couldn't save — check the model name.") });
+      setStatus({
+        kind: "error",
+        text: needsBaseUrl(provider)
+          ? t("Couldn't save — check the model name and the server address.")
+          : t("Couldn't save — check the model name."),
+      });
       return;
     }
     setSaved(await res.json());
@@ -111,6 +130,7 @@ export default function AiSettingsPanel() {
     setStatus({ kind: "busy", text: t("Testing the connection…") });
     const body: Record<string, unknown> = { provider, model };
     if (apiKey.trim() !== "") body.apiKey = apiKey.trim();
+    if (needsBaseUrl(provider)) body.baseUrl = baseUrl.trim();
     const res = await fetch("/api/settings/ai/test", {
       method: "POST",
       headers: { "content-type": "application/json" },
@@ -138,7 +158,16 @@ export default function AiSettingsPanel() {
 
   const active = provider !== "off";
   const hasStoredKey = saved?.hasKey ?? false;
-  const canTest = active && model.trim() !== "" && (apiKey.trim() !== "" || hasStoredKey);
+  const canTest =
+    active &&
+    model.trim() !== "" &&
+    (!requiresApiKey(provider) || apiKey.trim() !== "" || hasStoredKey);
+  // A server on the home network is reachable from the web app; the phone
+  // app cannot call plain-http addresses, so it does not offer them (a
+  // choice already saved still shows).
+  const options = PROVIDER_OPTIONS.filter(
+    (o) => !needsBaseUrl(o.value) || !isDeviceBuild() || o.value === provider,
+  );
 
   return (
     <div>
@@ -148,7 +177,7 @@ export default function AiSettingsPanel() {
         )}
       </p>
       <div className={styles.fields} role="radiogroup" aria-label={t("AI provider")}>
-        {PROVIDER_OPTIONS.map((o) => (
+        {options.map((o) => (
           <label key={o.value} className={styles.field}>
             <input
               type="radio"
@@ -157,7 +186,7 @@ export default function AiSettingsPanel() {
               checked={provider === o.value}
               onChange={() => changeProvider(o.value)}
             />{" "}
-            {o.value === "off" ? t("Off") : o.label}
+            {o.value === "off" || needsBaseUrl(o.value) ? t(o.label) : o.label}
           </label>
         ))}
       </div>
@@ -182,9 +211,26 @@ export default function AiSettingsPanel() {
             </datalist>
           </label>
 
+          {needsBaseUrl(provider) && (
+            <label className={styles.stacked}>
+              <span>{t("Server address")}</span>
+              <input
+                className={styles.textInput}
+                value={baseUrl}
+                onChange={(e) => setBaseUrl(e.target.value)}
+                placeholder={provider === "ollama" ? DEFAULT_BASE_URL.ollama : "https://…"}
+                spellCheck={false}
+                autoComplete="off"
+                inputMode="url"
+                dir="ltr"
+              />
+            </label>
+          )}
+
+          {provider !== "ollama" && (
           <label className={styles.stacked}>
             <span>
-              {t("API key")}
+              {provider === "custom" ? t("API key (if the server needs one)") : t("API key")}
               {hasStoredKey && saved?.provider === provider && (
                 <span className={styles.note}>
                   {" "}
@@ -217,6 +263,7 @@ export default function AiSettingsPanel() {
               </button>
             </span>
           </label>
+          )}
         </div>
       )}
 
