@@ -46,6 +46,7 @@ const heTranslations = heEntries.filter((e) => !HEBREW_ONLY_CATEGORIES.includes(
 const HE_COMPLETE_CATEGORIES: ContentCategory[] = [
   "planet_in_sign",
   "point_in_sign",
+  "planet_in_house",
   "angle_aspect",
   "ascendant_sign",
   "mc_sign",
