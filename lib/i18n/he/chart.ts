@@ -20,6 +20,7 @@ export const chart: Record<string, string> = {
     "גלגל מפה סולארית (ללא בתים — שעת הלידה אינה ידועה)",
   "Natal chart wheel": "גלגל מפת הלידה",
   "House placements uncertain": "מיקומי הבתים אינם ודאיים",
+  "Whole wheel": "הגלגל כולו",
   "Ascendant uncertain": "האופק העולה אינו ודאי",
   "{a} {aspect} {b}, orb {orb}°": "{a} ב{aspect} עם {b}, אורב {orb}°",
   "{a} {aspect} {b}, orb {orb} degrees":

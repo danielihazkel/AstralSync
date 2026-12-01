@@ -68,9 +68,15 @@ const TransitsPanel = dynamic(() => import("@/components/transits/TransitsPanel"
 });
 const ReadingPanel = dynamic(() => import("./ReadingPanel"), { loading: panelLoading });
 import DetailsPanel, { type SnapshotVersionInfo } from "./DetailsPanel";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { TAB_GROUPS, groupOf, paramFromTab, tabFromParam, type Tab } from "./tabParam";
 import { useTabList } from "@/components/useTabList";
+import { useSwipeNav } from "@/components/useSwipeNav";
+import { swipeTarget } from "@/lib/swipe";
+
+/** The tabs in the order the two tab rows show them — the order a sideways
+ *  swipe walks, crossing from one section into the next. */
+const SWIPE_ORDER: readonly Tab[] = TAB_GROUPS.flatMap((g) => g.tabs);
 import styles from "./profile.module.css";
 
 export default function ProfileTabs({
@@ -168,9 +174,22 @@ export default function ProfileTabs({
   });
   const panelProps = getPanelProps(group.tabs.indexOf(tab));
 
+  // On a phone, a sideways flick over the panel opens the neighbouring tab
+  // (lib/swipe.ts decides what counts). The new tab starts from its top:
+  // arriving mid-way down a different page is disorienting.
+  const navRef = useRef<HTMLElement>(null);
+  const panelsRef = useRef<HTMLDivElement>(null);
+  useSwipeNav(panelsRef, (direction) => {
+    const next = swipeTarget(SWIPE_ORDER, tab, direction);
+    if (next === null) return;
+    openTab(next);
+    const nav = navRef.current;
+    if (nav && nav.getBoundingClientRect().top < 0) nav.scrollIntoView({ block: "start" });
+  });
+
   return (
     <div>
-      <nav aria-label={t("Profile sections")} className={styles.tabGroups}>
+      <nav ref={navRef} aria-label={t("Profile sections")} className={styles.tabGroups}>
         {TAB_GROUPS.map((g) => (
           <button
             key={g.label}
@@ -201,6 +220,7 @@ export default function ProfileTabs({
         ))}
       </div>
 
+      <div ref={panelsRef} className={styles.tabPanels}>
       {tab === "Chart" && (
         <div {...panelProps}>
           <ChartWheel
@@ -319,6 +339,7 @@ export default function ProfileTabs({
           />
         </div>
       )}
+      </div>
     </div>
   );
 }

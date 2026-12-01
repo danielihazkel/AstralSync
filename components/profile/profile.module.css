@@ -52,6 +52,14 @@
   flex-wrap: wrap;
   gap: 0.4rem;
   margin-bottom: 0.6rem;
+  /* A swipe scrolls back up to here; stop below the phone's sticky header. */
+  scroll-margin-top: 4.5rem;
+}
+
+/* The swipe area: sideways flicks change tab, vertical drags still scroll. */
+.tabPanels {
+  touch-action: pan-y;
+  min-height: 40vh;
 }
 
 .tabGroup,

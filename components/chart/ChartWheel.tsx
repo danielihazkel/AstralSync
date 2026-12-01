@@ -46,6 +46,7 @@ import { AspectTable, PlacementsTable } from "./ChartTables";
 import DownloadChartButton from "./DownloadChartButton";
 import PlacementDetail, { type Selection } from "./PlacementDetail";
 import SolarChartNotice from "./SolarChartNotice";
+import PinchZoom from "./PinchZoom";
 import styles from "./chart.module.css";
 
 /** Points available per node variant, computed server-side from the stored
@@ -296,6 +297,7 @@ export default function ChartWheel({
             />
           </div>
         ) : (
+        <PinchZoom>
         <svg
           ref={svgRef}
           viewBox={`0 0 ${layout.size} ${layout.size}`}
@@ -604,6 +606,7 @@ export default function ChartWheel({
             </g>
           ))}
         </svg>
+        </PinchZoom>
         )}
 
         {(points || (minorAspects && minorAspects.length > 0)) && (
