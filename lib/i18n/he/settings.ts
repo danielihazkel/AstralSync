@@ -183,4 +183,28 @@ export const settings: Record<string, string> = {
   "Couldn’t save the zodiac.": "לא ניתן היה לשמור את גלגל המזלות.",
   "The sidereal zodiac moves every position back by the ayanamsa — about 24° today — and adds the nakshatras. It applies to a profile’s Chart and Reading and to the AI reading; transits, cycles, forecasts and the calendar stay tropical and say so.":
     "גלגל המזלות הסידרי מסיט כל מיקום לאחור בשיעור האיאנמשה — כ־24° כיום — ומוסיף את הנקשטרות. הוא חל על המפה ועל הקריאה של פרופיל ועל קריאת הבינה המלאכותית; טרנזיטים, מחזורים, תחזיות ולוח השנה נשארים טרופיים, והדבר מצוין בהם.",
+
+  // --- UsagePanel ---
+  "AI usage": "שימוש בבינה מלאכותית",
+  "Nothing was generated in this month.": "בחודש הזה לא נוצר דבר.",
+  "Feature": "תכונה",
+  "Calls": "קריאות",
+  "Tokens in": "טוקנים נכנסים",
+  "Tokens out": "טוקנים יוצאים",
+  "Est. cost": "עלות משוערת",
+  "Total": "סך הכול",
+  "Prices (US dollars per million tokens)": "מחירים (דולר ארה״ב למיליון טוקנים)",
+  "Out": "פלט",
+  "Save prices": "שמירת מחירים",
+  "Reset the usage count": "איפוס ספירת השימוש",
+  "Prices saved.": "המחירים נשמרו.",
+  "Couldn’t save — try again.": "השמירה נכשלה — נסו שוב.",
+  "Counted by the app from each reply, and kept only here. The cost is an estimate: built-in prices are as of {date}, a model without a price shows “—” (a “+” after the total means some rows are not priced), and your provider’s invoice is the real figure.":
+    "נספר בידי האפליקציה מתוך כל תשובה, ונשמר רק כאן. העלות היא הערכה: המחירים המובנים נכונים ל־{date}, מודל בלי מחיר מוצג כ„—” („+” אחרי הסכום פירושו שחלק מהשורות לא תומחרו), והחשבונית של הספק היא המספר האמיתי.",
+  "Natal reading": "קריאת מפת הלידה",
+  "Reading chat": "שיחה על הקריאה",
+  "Forecasts": "תחזיות",
+  "Mazal reading": "קריאת מזל",
+  "Life story": "סיפור חיים",
+  "Synastry reading": "קריאת סינסטריה",
 };

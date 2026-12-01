@@ -30,6 +30,7 @@ import TrashPanel from "./TrashPanel";
 import AiSettingsPanel from "./AiSettingsPanel";
 import LanguagePanel from "./LanguagePanel";
 import ZodiacPanel from "./ZodiacPanel";
+import UsagePanel from "./UsagePanel";
 import {
   browserTimeZone,
   loadHolidaySchedule,
@@ -141,6 +142,11 @@ export default function SettingsPanel() {
       <section className={styles.section} id="ai">
         <h2 className={styles.sectionTitle}>{t("AI interpretations")}</h2>
         <AiSettingsPanel />
+      </section>
+
+      <section className={styles.section} id="usage">
+        <h2 className={styles.sectionTitle}>{t("AI usage")}</h2>
+        <UsagePanel />
       </section>
 
       <section className={styles.section}>

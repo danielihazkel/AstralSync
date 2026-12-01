@@ -92,6 +92,23 @@ export interface LlmTuning {
   /** Chat answers ask for ~150 words; a tighter cap bounds per-turn spend. */
   chatMaxTokens: number;
   temperature: number;
+  /** What the client is being used for — rides along on usage reports. */
+  feature?: string;
+  /** Called with every reply's token counts (lib/llmConfig.ts wires it to
+   *  the usage ledger; this module stays free of the database). */
+  onUsage?: (event: LlmUsageEvent) => void;
+}
+
+/** One reply's token counts, as handed to `LlmTuning.onUsage`. */
+export interface LlmUsageEvent {
+  provider: string;
+  model: string;
+  kind: "generate" | "stream" | "chat";
+  feature?: string;
+  input?: number;
+  output?: number;
+  cacheRead?: number;
+  cacheWrite?: number;
 }
 
 // The caps leave room for reasoning models (current Claude models always
@@ -139,12 +156,18 @@ function asCount(v: unknown): number | undefined {
 }
 
 function reportUsage(
+  tuning: LlmTuning,
   provider: string,
   model: string,
   kind: "generate" | "stream" | "chat",
   usage: LlmUsage,
 ): void {
   console.log(`[llm] usage ${JSON.stringify({ provider, model, kind, ...usage })}`);
+  try {
+    tuning.onUsage?.({ provider, model, kind, feature: tuning.feature, ...usage });
+  } catch {
+    // Bookkeeping must never break a generation.
+  }
 }
 
 // Transient provider failures worth retrying; 4xx (except timeout/rate-limit)
@@ -318,7 +341,7 @@ export function ollamaClient(
       if (typeof json.response !== "string" || json.response === "") {
         throw new LlmUnavailableError("Ollama returned no response text");
       }
-      reportUsage("ollama", model, "generate", ollamaUsage(json));
+      reportUsage(tuning, "ollama", model, "generate", ollamaUsage(json));
       return json.response;
     },
     async *generateStream(prompt, signal) {
@@ -352,7 +375,7 @@ export function ollamaClient(
           yield json.response;
         }
         if (json.done === true) {
-          reportUsage("ollama", model, "stream", ollamaUsage(json));
+          reportUsage(tuning, "ollama", model, "stream", ollamaUsage(json));
           return;
         }
       }
@@ -391,7 +414,7 @@ export function ollamaClient(
         const content = json.message?.content;
         if (typeof content === "string" && content !== "") yield content;
         if (json.done === true) {
-          reportUsage("ollama", model, "chat", ollamaUsage(json));
+          reportUsage(tuning, "ollama", model, "chat", ollamaUsage(json));
           return;
         }
       }
@@ -485,7 +508,7 @@ export function openAiCompatClient(
         | { prompt_tokens?: unknown; completion_tokens?: unknown }
         | undefined;
       if (usage) {
-        reportUsage("api", model, "generate", {
+        reportUsage(tuning, "api", model, "generate", {
           input: asCount(usage.prompt_tokens),
           output: asCount(usage.completion_tokens),
         });
@@ -556,7 +579,7 @@ async function* openAiSseStream(
   const model = String(initialBody.model ?? "");
   let usage: LlmUsage | null = null;
   const reportIfPresent = () => {
-    if (usage) reportUsage("api", model, kind, usage);
+    if (usage) reportUsage(tuning, "api", model, kind, usage);
   };
   let body = initialBody;
   for (let attempt = 0; ; attempt++) {
@@ -639,7 +662,7 @@ export function anthropicClient(
       );
       const usage = json.usage as Record<string, unknown> | undefined;
       if (usage) {
-        reportUsage("anthropic", model, "generate", anthropicUsage(usage));
+        reportUsage(tuning, "anthropic", model, "generate", anthropicUsage(usage));
       }
       if (json.stop_reason === "refusal") {
         throw new LlmUnavailableError("Anthropic declined the request (refusal)");
@@ -794,7 +817,7 @@ async function* anthropicSseStream(
           `Anthropic stream error: ${String(json.error?.message ?? "unknown")}`,
         );
       case "message_stop":
-        reportUsage("anthropic", model, kind, usage);
+        reportUsage(tuning, "anthropic", model, kind, usage);
         return;
     }
   }
@@ -803,10 +826,11 @@ async function* anthropicSseStream(
 /** Null ⇔ the hook is off or misconfigured; callers treat both as disabled. */
 export function llmClientFromEnv(
   env: Record<string, string | undefined> = process.env,
+  hooks: Pick<LlmTuning, "feature" | "onUsage"> = {},
 ): LlmClient | null {
   const mode = env.READING_LLM ?? "off";
   const model = env.READING_LLM_MODEL;
-  const tuning = llmTuningFromEnv(env);
+  const tuning: LlmTuning = { ...llmTuningFromEnv(env), ...hooks };
   if (mode === "ollama" && model) {
     return ollamaClient(
       env.READING_LLM_BASE_URL ?? "http://localhost:11434",

@@ -78,7 +78,7 @@ export async function POST(req: NextRequest) {
       { status: 400, headers: NO_STORE },
     );
   }
-  const client = await llmClient();
+  const client = await llmClient("synastry");
   if (!client) {
     return NextResponse.json(
       { error: "llm_disabled" },

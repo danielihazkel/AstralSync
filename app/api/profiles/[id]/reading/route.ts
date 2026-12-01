@@ -38,7 +38,7 @@ export async function POST(
     return NextResponse.json({ error: "invalid_id" }, { status: 400 });
   }
 
-  const client = await llmClient();
+  const client = await llmClient("reading");
   if (!client) {
     return NextResponse.json({ error: "llm_disabled" }, { status: 409 });
   }

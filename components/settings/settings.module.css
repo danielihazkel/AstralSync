@@ -237,3 +237,47 @@
   font-size: 0.85rem;
   overflow-wrap: anywhere;
 }
+
+/* AI usage: the month's table and the price editor under it. */
+.usageTable {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.9rem;
+  margin-block: 0.5rem;
+}
+
+.usageTable th,
+.usageTable td {
+  text-align: start;
+  padding-block: 0.3rem;
+  padding-inline: 0 0.75rem;
+  border-bottom: 1px solid var(--border);
+}
+
+.usageTable thead th {
+  color: var(--text-muted);
+  font-weight: normal;
+  font-size: 0.82rem;
+}
+
+.usageSub {
+  font-size: 0.9rem;
+  color: var(--heading);
+  margin: 0.9rem 0 0.4rem;
+}
+
+.priceRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem 0.9rem;
+  font-size: 0.9rem;
+}
+
+.priceModel {
+  min-width: 11rem;
+}
+
+.priceInput {
+  width: 5.5rem;
+}

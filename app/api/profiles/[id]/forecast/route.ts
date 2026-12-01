@@ -170,7 +170,7 @@ export async function POST(
       { status: 400, headers: NO_STORE },
     );
   }
-  const client = await llmClient();
+  const client = await llmClient("forecast");
   if (!client) {
     return NextResponse.json(
       { error: "llm_disabled" },

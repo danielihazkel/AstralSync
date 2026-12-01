@@ -35,6 +35,8 @@ export {
 } from "./appSettingsMeta";
 
 import { DEFAULT_ZODIAC, isAyanamsa, isZodiac, type ZodiacSettings } from "./zodiac";
+import { parsePrices, type ModelPrice } from "./llmPrices";
+import { addUsage, parseLedger, type UsageEvent, type UsageLedger } from "./llmUsage";
 
 const KEY = {
   provider: "llm.provider",
@@ -43,6 +45,8 @@ const KEY = {
   language: "ui.language",
   zodiac: "chart.zodiac",
   ayanamsa: "chart.ayanamsa",
+  usage: "llm.usage",
+  prices: "llm.prices",
 } as const;
 
 async function readAll(): Promise<Map<string, string>> {
@@ -132,4 +136,45 @@ export async function loadZodiacSettings(): Promise<ZodiacSettings> {
 export async function saveZodiacSettings(settings: ZodiacSettings): Promise<void> {
   await put(KEY.zodiac, settings.zodiac);
   await put(KEY.ayanamsa, settings.ayanamsa);
+}
+
+function parseJson(raw: string | undefined): unknown {
+  if (raw === undefined) return null;
+  try {
+    return JSON.parse(raw);
+  } catch {
+    return null;
+  }
+}
+
+/** The AI usage ledger (lib/llmUsage.ts): token totals by month, feature
+ *  and model. */
+export async function loadUsageLedger(): Promise<UsageLedger> {
+  const row = await prisma.appSetting.findUnique({ where: { key: KEY.usage } });
+  return parseLedger(parseJson(row?.value));
+}
+
+/** Count one provider reply. Read-modify-write on a single row: two
+ *  generations finishing in the same instant could lose one tally, which a
+ *  single-user estimate can live with. */
+export async function recordUsage(event: UsageEvent): Promise<void> {
+  const next = addUsage(await loadUsageLedger(), event, new Date());
+  await put(KEY.usage, JSON.stringify(next));
+}
+
+export async function clearUsageLedger(): Promise<void> {
+  await remove(KEY.usage);
+}
+
+/** Price overrides saved from the usage panel (the defaults live in
+ *  lib/llmPrices.ts and are not stored). */
+export async function loadPriceOverrides(): Promise<Record<string, ModelPrice>> {
+  const row = await prisma.appSetting.findUnique({ where: { key: KEY.prices } });
+  return parsePrices(parseJson(row?.value));
+}
+
+export async function savePriceOverrides(prices: Record<string, ModelPrice>): Promise<void> {
+  const clean = parsePrices(prices);
+  if (Object.keys(clean).length === 0) await remove(KEY.prices);
+  else await put(KEY.prices, JSON.stringify(clean));
 }

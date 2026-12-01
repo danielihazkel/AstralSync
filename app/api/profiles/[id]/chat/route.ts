@@ -56,7 +56,7 @@ export async function POST(
     );
   }
 
-  const client = await llmClient();
+  const client = await llmClient("chat");
   if (!client?.generateChat) {
     return NextResponse.json(
       { error: "llm_disabled" },
