@@ -128,6 +128,7 @@ describe("export/import field parity", () => {
       generator: "llm",
       modelName: null,
       contentVersion: null,
+      zodiac: "sidereal:lahiri",
       lang: "en",
       createdAt: DATE,
       discardedAt: DATE,

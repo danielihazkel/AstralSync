@@ -1,3 +1,4 @@
+import { chartForDisplay } from "@/lib/zodiac";
 import { NextRequest, NextResponse } from "next/server";
 import {
   buildChatSystemPrompt,
@@ -15,7 +16,7 @@ import { getProfileView } from "@/lib/snapshots";
 import { streamGenerationResponse } from "@/lib/streamGeneration";
 import { chatSchema } from "@/lib/validation";
 import { llmClient } from "@/lib/llmConfig";
-import { loadUiLanguage } from "@/lib/appSettings";
+import { loadUiLanguage, loadZodiacSettings } from "@/lib/appSettings";
 import {
   toNumeroDerivation,
   toStoredHebrewGematria,
@@ -119,8 +120,10 @@ export async function POST(
   // Full personal context (personal-data policy, lib/promptData.ts): birth
   // data, numerology, and any recorded life events.
   const events = (await listLifeEvents(id)) ?? [];
+  // The chat continues the stored reading, so it sees the chart in the same
+  // zodiac that reading was written for.
   const system = buildChatSystemPrompt(
-    toWheelChart(view.astro),
+    chartForDisplay(toWheelChart(view.astro), await loadZodiacSettings()),
     {
       birth: birthDataFromProfile(view.profile),
       numerology: toNumeroDerivation(view.numero),

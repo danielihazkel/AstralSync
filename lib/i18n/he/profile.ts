@@ -100,6 +100,7 @@ export const profile: Record<string, string> = {
   "Angles": "צירים",
   "Retrogrades": "נסיגות",
   "Dignities": "מעלות כבוד",
+  "Degrees & stars": "מעלות וכוכבים",
   "Planetary condition": "מצב כוכבי הלכת",
   "Houses": "בתים",
   "Points": "נקודות",

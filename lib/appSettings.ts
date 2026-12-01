@@ -34,11 +34,15 @@ export {
   type UiLanguage,
 } from "./appSettingsMeta";
 
+import { DEFAULT_ZODIAC, isAyanamsa, isZodiac, type ZodiacSettings } from "./zodiac";
+
 const KEY = {
   provider: "llm.provider",
   model: "llm.model",
   apiKey: "llm.apiKey",
   language: "ui.language",
+  zodiac: "chart.zodiac",
+  ayanamsa: "chart.ayanamsa",
 } as const;
 
 async function readAll(): Promise<Map<string, string>> {
@@ -108,4 +112,24 @@ export async function loadUiLanguage(): Promise<UiLanguage> {
 
 export async function saveUiLanguage(lang: UiLanguage): Promise<void> {
   await put(KEY.language, lang);
+}
+
+/**
+ * Which zodiac charts are shown in (lib/zodiac.ts). Tropical until chosen;
+ * the ayanamsa is remembered while the zodiac is tropical, so switching back
+ * to sidereal returns to the same school.
+ */
+export async function loadZodiacSettings(): Promise<ZodiacSettings> {
+  const all = await readAll();
+  const zodiac = all.get(KEY.zodiac);
+  const ayanamsa = all.get(KEY.ayanamsa);
+  return {
+    zodiac: isZodiac(zodiac) ? zodiac : DEFAULT_ZODIAC.zodiac,
+    ayanamsa: isAyanamsa(ayanamsa) ? ayanamsa : DEFAULT_ZODIAC.ayanamsa,
+  };
+}
+
+export async function saveZodiacSettings(settings: ZodiacSettings): Promise<void> {
+  await put(KEY.zodiac, settings.zodiac);
+  await put(KEY.ayanamsa, settings.ayanamsa);
 }

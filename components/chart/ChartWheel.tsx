@@ -12,6 +12,7 @@ import type {
   PointPlacement,
 } from "@astralsync/astro-core";
 import type { AspectMotion } from "@/lib/aspectMotion";
+import { chartDegreeLore } from "@/lib/degreeLore";
 import { chartDignities, hasAnyDignity } from "@/lib/dignityDisplay";
 import type { WheelChart } from "@/lib/view-types";
 import {
@@ -45,6 +46,7 @@ import {
 import { AspectTable, PlacementsTable } from "./ChartTables";
 import DownloadChartButton from "./DownloadChartButton";
 import PlacementDetail, { type Selection } from "./PlacementDetail";
+import { DignityTable } from "./DegreeLore";
 import SolarChartNotice from "./SolarChartNotice";
 import PinchZoom from "./PinchZoom";
 import styles from "./chart.module.css";
@@ -173,6 +175,10 @@ export default function ChartWheel({
     return hasAnyDignity(d) ? d : undefined;
   }, [chart.placements]);
 
+  // What each degree says for itself: its lords, the minor dignities, and
+  // the fixed stars on it — read-time like the dignities above.
+  const lore = useMemo(() => chartDegreeLore(chart, activePoints), [chart, activePoints]);
+
   const layout = useMemo(
     () => layoutWheel(chart, undefined, activePoints),
     [chart, activePoints],
@@ -295,6 +301,7 @@ export default function ChartWheel({
               antisciaContacts={antisciaContacts ?? []}
               motion={aspectMotion}
             />
+            <DignityTable lore={lore} />
           </div>
         ) : (
         <PinchZoom>
@@ -697,6 +704,7 @@ export default function ChartWheel({
           pinned={pinned}
           dignities={dignities}
           declinations={declinations?.rows}
+          lore={lore}
         />
       )}
     </div>

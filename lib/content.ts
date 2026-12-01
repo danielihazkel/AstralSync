@@ -4,6 +4,7 @@ import {
   DEFAULT_ORBS,
   PLANETS,
   declinationsAt,
+  degreeLords,
   detectAngleAspects,
   detectPatterns,
   essentialDignity,
@@ -12,6 +13,7 @@ import {
   pointsAt,
   signOf,
   type AngleBody,
+  type DegreeLords,
   type NodeVariant,
   type Planet,
   type PointName,
@@ -25,9 +27,11 @@ import {
   transitAspectKey,
 } from "./contentKeys";
 import type { ChartStats } from "./chartStats";
+import { chartDegreeLore, minorDignities, type MinorDignity } from "./degreeLore";
 import { chartDignities } from "./dignityDisplay";
 import type { WheelChart } from "./view-types";
 import { CONTENT_VERSION } from "./versions";
+import { chartNakshatras, pointsForDisplay } from "./zodiac";
 import {
   elementDominance,
   modalityDominance,
@@ -65,9 +69,20 @@ export const CONTENT_CATEGORIES = [
   "chart_pattern",
   // Natal retrograde planets, Mercury–Pluto (luminaries never retrograde).
   "natal_retrograde",
-  // Essential dignity states for the classical seven (dignity/<planet>/<state>,
-  // states domicile/exaltation/detriment/fall) — emitted per dignified planet.
+  // Essential dignity states for the classical seven (dignity/<planet>/<state>):
+  // the sign-level states domicile/exaltation/detriment/fall, and the
+  // degree-level ones triplicity/term/face/peregrine — emitted per planet
+  // that holds them.
   "dignity",
+  // The 36 decans (decan/<sign>/<1|2|3>), read for the Sun, the Moon and the
+  // Ascendant; and the fixed stars of the catalogue in astro-core
+  // (fixed_star/<id>), read when one stands on a planet or an angle.
+  "decan",
+  "fixed_star",
+  // The 27 lunar mansions of the sidereal zodiac (nakshatra/<id>, ids from
+  // astro-core/nakshatra.ts) — read for the Moon and the Ascendant, and only
+  // on a chart shown sidereally (lib/zodiac.ts).
+  "nakshatra",
   // Relationship-chart sign placements (composite AND Davison — both are the
   // bond's own chart), authored for Sun/Moon/Mercury/Venus/Mars/Jupiter.
   "composite_in_sign",
@@ -322,6 +337,9 @@ export type ReadingSlot =
   | "retrograde"
   | "dignity"
   | "condition"
+  | "decan"
+  | "star"
+  | "nakshatra"
   | "house"
   | "point"
   | "life_path"
@@ -366,6 +384,10 @@ export interface ResolvedReading {
   missingKeys: string[];
 }
 
+/** A chart rarely has more than two or three stars on it; a cap keeps a
+ *  crowded degree from turning the reading into a star atlas. */
+const MAX_STAR_SECTIONS = 6;
+
 const SOLAR_CONDITION_LABELS: Record<SolarCondition, string> = {
   cazimi: "cazimi",
   combust: "combust",
@@ -400,6 +422,18 @@ function readingWords(t: TFunction) {
       en ? `${a} ${type} ${b}` : t("{a} {aspect} {b}", { a, aspect: t(cap(type)), b }),
     orb: (text: string, orb: number) => `${text} — ${t("orb {orb}", { orb: degreeLabel(orb) })}`,
     dignityState: (state: string) => (en ? state : t(cap(state))),
+    minorDignity: (m: MinorDignity) => {
+      switch (m) {
+        case "triplicity":
+          return en ? "triplicity" : t("Triplicity");
+        case "term":
+          return en ? "own term" : t("Own term");
+        case "face":
+          return en ? "own face" : t("Own face");
+        default:
+          return en ? "peregrine" : t("Peregrine");
+      }
+    },
     solarCondition: (c: SolarCondition) =>
       en ? SOLAR_CONDITION_LABELS[c] : t(SOLAR_CONDITION_KEYS[c]),
     houseOrdinal: (n: number) => (en ? ordinal(n) : String(n)),
@@ -647,6 +681,31 @@ export function resolveReading(
     }
   }
 
+  // The degree-level dignities: a triplicity the planet is lord of, its own
+  // term, its own face — or none of the five at all (peregrine). They need
+  // the degree, so a solar chart's Moon is left out (lib/degreeLore). A
+  // planet already read as in detriment or fall is not read again as
+  // peregrine: one debility, one section.
+  const lore = chartDegreeLore(chart);
+  for (const p of chart.placements) {
+    const full = lore.dignities[p.planet];
+    if (!full) continue;
+    for (const minor of minorDignities(full)) {
+      if (minor === "peregrine" && full.major !== null) continue;
+      // The triplicity texts say which chart the lord belongs to ("in a
+      // day chart"); without a birth time only the participating lord,
+      // who serves both, can be read.
+      if (minor === "triplicity" && lore.isDay === null && full.triplicity !== "participating") {
+        continue;
+      }
+      take(
+        `dignity/${p.planet}/${minor}`,
+        "dignity",
+        `${w.planetIn(w.name(p.planet), p.sign)} — ${w.minorDignity(minor)}`,
+      );
+    }
+  }
+
   // Planetary condition. Closeness to the Sun for the six classical
   // non-Sun planets (lib/dignityDisplay's doctrine), and declination beyond
   // the Sun's reach. On a solar chart the Moon is left out of both: a noon
@@ -723,8 +782,10 @@ export function resolveReading(
     );
   };
   const instant = new Date(chart.input.utc);
-  const meanPoints = pointsAt(instant, "mean");
-  for (const pt of pointsAt(instant, "true")) {
+  // The points are computed tropically; a chart shown sidereally moves them
+  // with everything else.
+  const meanPoints = pointsForDisplay(pointsAt(instant, "mean"), chart.display);
+  for (const pt of pointsForDisplay(pointsAt(instant, "true"), chart.display)) {
     const mean =
       pt.point === "north_node" || pt.point === "south_node"
         ? meanPoints.find((m) => m.point === pt.point)
@@ -759,6 +820,60 @@ export function resolveReading(
         ),
       );
     }
+  }
+
+  // Degrees and stars. The decan of each light and of the Ascendant: the
+  // ten degrees of the sign it stands in, and the planet whose face they
+  // are. A solar chart keeps the Sun's (noon is at most half a degree off)
+  // and drops the other two.
+  const decanOf = (body: string, lords: DegreeLords | undefined): void => {
+    if (!lords) return;
+    take(
+      `decan/${lords.sign}/${lords.decan.index}`,
+      "decan",
+      t("{body}: decan {n} of {sign}, the face of {planet}", {
+        body,
+        n: lords.decan.index,
+        sign: w.name(lords.sign),
+        planet: w.name(lords.decan.ruler),
+      }),
+    );
+  };
+  decanOf(w.name("sun"), lore.lords.sun);
+  decanOf(w.name("moon"), lore.lords.moon);
+  if (chart.houses !== null && !chart.isSolarChart) {
+    decanOf(t("Ascendant"), degreeLords(chart.houses.ascendant));
+  }
+
+  // Fixed stars standing on a planet or an angle — one section per star,
+  // tightest first, with everything it touches in the source line.
+  const starTargets = new Map<string, { title: string; hits: string[] }>();
+  const targetName = (key: string): string =>
+    key === "ascendant" ? t("Ascendant") : key === "mc" ? t("Midheaven") : w.name(key);
+  for (const c of [...lore.stars].sort((a, b) => a.orb - b.orb)) {
+    const row = starTargets.get(c.star.id) ?? { title: c.star.name, hits: [] };
+    row.hits.push(`${targetName(c.target)} (${degreeLabel(c.orb)})`);
+    starTargets.set(c.star.id, row);
+  }
+  for (const [id, row] of [...starTargets].slice(0, MAX_STAR_SECTIONS)) {
+    take(`fixed_star/${id}`, "star", t("Conjunct {targets}", { targets: row.hits.join(", ") }));
+  }
+
+  // The nakshatras of the Moon and the Ascendant — the two the tradition
+  // reads first — on a chart shown in the sidereal zodiac, where the
+  // mansions are counted. (chartNakshatras is empty for a tropical chart and
+  // leaves out what a solar chart cannot know.)
+  for (const row of chartNakshatras(chart)) {
+    if (row.body !== "moon" && row.body !== "ascendant") continue;
+    take(
+      `nakshatra/${row.placement.nakshatra.id}`,
+      "nakshatra",
+      t("{body}: {nakshatra}, pada {pada}", {
+        body: row.body === "moon" ? w.name("moon") : t("Ascendant"),
+        nakshatra: t(row.placement.nakshatra.name),
+        pada: row.placement.pada,
+      }),
+    );
   }
 
   const lifePathEntry = numero

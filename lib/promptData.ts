@@ -1,3 +1,5 @@
+import type { Ayanamsa } from "@astralsync/astro-core";
+import { pointsForDisplay } from "./zodiac";
 import { SIGNS, overlayHouses, pointsAt } from "@astralsync/astro-core";
 import {
   ageOn,
@@ -115,6 +117,12 @@ function nameNumberLines(label: string, r: NameNumberResult): string[] {
   return lines;
 }
 
+const AYANAMSA_LABELS: Record<Ayanamsa, string> = {
+  lahiri: "Lahiri",
+  fagan_bradley: "Fagan-Bradley",
+  krishnamurti: "Krishnamurti",
+};
+
 /**
  * All placements, all aspects, and (non-solar) houses. Solar charts render
  * sign-only placements and no houses/orbs — positions are noon estimates,
@@ -122,6 +130,17 @@ function nameNumberLines(label: string, r: NameNumberResult): string[] {
  */
 export function renderChartData(chart: WheelChart): string {
   const lines: string[] = [];
+
+  // A chart handed over in the sidereal zodiac (lib/zodiac.ts) says so
+  // first: every sign and degree below is counted that way, and a model
+  // that assumes the tropical zodiac would "correct" them.
+  if (chart.display) {
+    lines.push(
+      `Zodiac: sidereal (${AYANAMSA_LABELS[chart.display.ayanamsa]} ayanamsa, ${chart.display.offset.toFixed(2)}°). ` +
+        "Every sign and degree below is sidereal. Read the chart in these signs, " +
+        "do not convert them to the tropical zodiac, and say once that this is a sidereal reading.",
+    );
+  }
 
   lines.push(
     chart.isSolarChart
@@ -143,7 +162,7 @@ export function renderChartData(chart: WheelChart): string {
   // Lunar nodes (true node), recomputed from the stored instant — points are
   // never persisted. Only derived positions are rendered, never the instant.
   const nodes = overlayHouses(
-    pointsAt(new Date(chart.input.utc)),
+    pointsForDisplay(pointsAt(new Date(chart.input.utc)), chart.display),
     chart.isSolarChart ? null : (chart.houses?.cusps ?? null),
   ).filter((p) => p.point !== "lilith");
   lines.push("Points (lunar nodes, true node):");

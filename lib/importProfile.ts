@@ -199,6 +199,8 @@ const readingSchema = z.object({
   contentVersion: z.string().max(16).nullish(),
   // Additive: files written before the Hebrew option are all English.
   lang: generationLang,
+  // Additive: files written before the sidereal option are all tropical.
+  zodiac: z.string().max(24).default("tropical"),
   createdAt: isoDate,
 });
 
@@ -399,6 +401,7 @@ export function remapReadingRows(
       modelName: r.modelName ?? null,
       contentVersion: r.contentVersion ?? null,
       lang: r.lang,
+      zodiac: r.zodiac,
       createdAt: new Date(r.createdAt),
     };
   });

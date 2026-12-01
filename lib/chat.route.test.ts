@@ -5,7 +5,10 @@ import type { LlmClient } from "./llm";
 
 // The route reads the profile via Prisma-backed snapshots and the LLM from
 // the environment; mock both so these tests stay offline like the rest.
-vi.mock("@/lib/appSettings", () => ({ loadUiLanguage: vi.fn(async () => "en") }));
+vi.mock("@/lib/appSettings", () => ({
+  loadUiLanguage: vi.fn(async () => "en"),
+  loadZodiacSettings: vi.fn(async () => ({ zodiac: "tropical", ayanamsa: "lahiri" })),
+}));
 vi.mock("@/lib/snapshots", () => ({ getProfileView: vi.fn() }));
 vi.mock("@/lib/lifeEvents", () => ({ listLifeEvents: vi.fn() }));
 vi.mock("@/lib/llmConfig", () => ({ llmClient: vi.fn() }));

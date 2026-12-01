@@ -137,7 +137,7 @@ function ProfileBody({ d }: { d: ProfilePageData }) {
         <WelcomeStrip profileId={profile.id} />
       </Suspense>
 
-      <BigThree chart={chart} />
+      <BigThree chart={d.shown} />
 
       <ProfileTabs
         profile={profile}
@@ -145,6 +145,9 @@ function ProfileBody({ d }: { d: ProfilePageData }) {
         numero={d.numero}
         numeroProse={numeroProse}
         chart={chart}
+        shown={d.shown}
+        zodiac={d.zodiac}
+        nakshatras={d.nakshatras}
         arcPeriods={arcPeriods}
         points={points}
         patterns={d.patterns}

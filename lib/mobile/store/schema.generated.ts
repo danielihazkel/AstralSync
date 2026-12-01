@@ -1197,6 +1197,20 @@ export const storeSchema: StoreSchema = {
           }
         },
         {
+          "name": "zodiac",
+          "kind": "scalar",
+          "type": "String",
+          "isRequired": true,
+          "isList": false,
+          "isId": false,
+          "isUnique": false,
+          "isUpdatedAt": false,
+          "default": {
+            "kind": "value",
+            "value": "tropical"
+          }
+        },
+        {
           "name": "createdAt",
           "kind": "scalar",
           "type": "DateTime",
@@ -1248,11 +1262,12 @@ export const storeSchema: StoreSchema = {
           ]
         },
         {
-          "name": "astroSnapshotId_generator_lang",
+          "name": "astroSnapshotId_generator_lang_zodiac",
           "fields": [
             "astroSnapshotId",
             "generator",
-            "lang"
+            "lang",
+            "zodiac"
           ]
         }
       ],
@@ -1347,6 +1362,20 @@ export const storeSchema: StoreSchema = {
           "default": {
             "kind": "value",
             "value": "en"
+          }
+        },
+        {
+          "name": "zodiac",
+          "kind": "scalar",
+          "type": "String",
+          "isRequired": true,
+          "isList": false,
+          "isId": false,
+          "isUnique": false,
+          "isUpdatedAt": false,
+          "default": {
+            "kind": "value",
+            "value": "tropical"
           }
         },
         {

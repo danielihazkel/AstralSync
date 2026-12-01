@@ -73,6 +73,16 @@ same in a reading as on the chart.
 | Life Path | שביל החיים |
 | master number | מספר מאסטר |
 | friction (the entry's "friction point") | חיכוך |
+| triplicity; triplicity lord | שלישות; שליט השלישות |
+| day lord, night lord, participating lord | שליט היום, שליט הלילה, השליט המשתתף |
+| day chart, night chart | מפת יום, מפת לילה |
+| term (bound); in its own term | גבול; בגבול שלו |
+| face; in its own face | פנים; בפנים שלו |
+| decan | דקאן |
+| peregrine | נודד |
+| fixed star | כוכב שבת |
+| constellation | קבוצת כוכבים |
+| Ptolemy | תלמי |
 
 ## Title patterns
 
@@ -91,6 +101,17 @@ same in a reading as on the chart.
 | `life_path` | Life Path 7 | שביל החיים 7 |
 | `transit_aspect` | Transiting Saturn square natal Sun | שבתאי בטרנזיט בריבוע לשמש במפת הלידה |
 | `transit_angle_aspect` | Transiting Saturn square natal Ascendant | שבתאי בטרנזיט בריבוע לאופק העולה במפת הלידה |
+| `dignity` | Sun in its triplicity | שמש בשלישות |
+| `dignity` | Mercury in its own term | מרקורי בגבול שלו |
+| `dignity` | Mars in its own face | מאדים בפנים שלו |
+| `dignity` | Venus peregrine | ונוס נודדת |
+| `decan` | First / Second / Third decan of Aries | הדקאן הראשון / השני / השלישי של טלה |
+| `fixed_star` | Regulus — the Lion's heart | רגולוס — לב האריה |
+
+The Sun and Venus are feminine in Hebrew (שמש נודדת, ונוס בגבול שלה); the
+Moon, Mercury, Mars, Jupiter and Saturn are masculine. A star's name is
+written as the interface writes it — the list is in `lib/i18n/he/chart.ts`
+("Regulus": "רגולוס", "Polaris": "כוכב הצפון", …).
 
 In aspect titles the aspect takes ב and the second body takes ל:
 בצמידות ל…, בסקסטייל ל…, בריבוע ל…, בטריגון ל…, באופוזיציה ל….

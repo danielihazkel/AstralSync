@@ -1,4 +1,4 @@
-import type { Aspect, ChartSnapshot } from "@astralsync/astro-core";
+import type { Aspect, Ayanamsa, ChartSnapshot } from "@astralsync/astro-core";
 import type { MazalChart } from "@astralsync/hebrew-core";
 import type {
   HebrewDateGematriaResult,
@@ -19,7 +19,16 @@ export type StoredChart = Omit<ChartSnapshot, "aspects"> & {
   tzWarnings: TzWarning[];
 };
 
-export type WheelChart = StoredChart & { aspects: Aspect[] };
+/** Set on a chart that has been re-counted for display (lib/zodiac.ts):
+ *  which zodiac it is now in and how many degrees were taken off every
+ *  tropical longitude to get there. Absent ⇒ tropical, as stored. */
+export interface ChartDisplay {
+  zodiac: "sidereal";
+  ayanamsa: Ayanamsa;
+  offset: number;
+}
+
+export type WheelChart = StoredChart & { aspects: Aspect[]; display?: ChartDisplay };
 
 export type AstroView = ProfileView["astro"];
 export type NumeroView = ProfileView["numero"];

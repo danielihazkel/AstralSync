@@ -174,4 +174,13 @@ export const settings: Record<string, string> = {
     "ההתראות של AstralSync כבויות — אפשרו אותן בהגדרות הטלפון, ואז חזרו לכאן.",
   "Planned on this phone: each time you open the app it schedules a summary for every day in the next two weeks that has an exact transit, and they arrive with the app closed. Nothing is sent anywhere, and the Moon’s fast transits are left out so the volume stays civil.":
     "מתוכנן בטלפון הזה: בכל פתיחה של האפליקציה היא מתזמנת סיכום לכל יום בשבועיים הקרובים שיש בו טרנזיט מדויק, והסיכומים מגיעים גם כשהאפליקציה סגורה. דבר לא נשלח לשום מקום, והטרנזיטים המהירים של הירח נשארים בחוץ כדי שהכמות תישאר סבירה.",
+
+  // --- ZodiacPanel ---
+  "Zodiac": "גלגל המזלות",
+  "Ayanamsa": "איאנמשה",
+  "Tropical — counted from the spring equinox": "טרופי — נספר מנקודת השוויון האביבית",
+  "Sidereal — counted from the stars": "סידרי — נספר מן הכוכבים",
+  "Couldn’t save the zodiac.": "לא ניתן היה לשמור את גלגל המזלות.",
+  "The sidereal zodiac moves every position back by the ayanamsa — about 24° today — and adds the nakshatras. It applies to a profile’s Chart and Reading and to the AI reading; transits, cycles, forecasts and the calendar stay tropical and say so.":
+    "גלגל המזלות הסידרי מסיט כל מיקום לאחור בשיעור האיאנמשה — כ־24° כיום — ומוסיף את הנקשטרות. הוא חל על המפה ועל הקריאה של פרופיל ועל קריאת הבינה המלאכותית; טרנזיטים, מחזורים, תחזיות ולוח השנה נשארים טרופיים, והדבר מצוין בהם.",
 };

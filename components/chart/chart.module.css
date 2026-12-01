@@ -409,3 +409,12 @@
     transform: none !important;
   }
 }
+
+/* Which zodiac a tab is in — shown only while the sidereal one is on. */
+.zodiacNote {
+  color: var(--text-muted);
+  font-size: 0.85rem;
+  margin-bottom: 0.75rem;
+  padding-inline-start: 0.6rem;
+  border-inline-start: 2px solid var(--accent);
+}

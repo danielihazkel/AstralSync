@@ -45,6 +45,9 @@ become key segments.
 | `chart_pattern`      | `chart_pattern/<type>`           | `chart_pattern/t_square.md` |
 | `natal_retrograde`   | `natal_retrograde/<planet>`      | `natal_retrograde/mercury.md` |
 | `dignity`            | `dignity/<planet>/<state>`       | `dignity/saturn-domicile.md` → `dignity/saturn/domicile` |
+| `decan`              | `decan/<sign>/<1-3>`             | `decan/leo-2.md` → `decan/leo/2` |
+| `fixed_star`         | `fixed_star/<star id>`           | `fixed_star/deneb_algedi.md` |
+| `nakshatra`          | `nakshatra/<id>`                 | `nakshatra/purva_phalguni.md` |
 | `composite_in_sign`  | `composite_in_sign/<planet>/<sign>` | `composite_in_sign/sun-aries.md` |
 | `point_in_sign`      | `point_in_sign/<point>/<sign>`   | `point_in_sign/north_node-aries.md` → `point_in_sign/north_node/aries` |
 | `element_dominance`  | `element_dominance/<element>`    | `element_dominance/fire.md` |
@@ -74,7 +77,7 @@ Planets, signs, elements, and modalities use the lowercase identifiers from
 `@astralsync/astro-core` and `lib/dominance.ts`. The loader supports the full
 taxonomy; unauthored keys degrade gracefully (the section is omitted).
 
-**English scope (1676 entries):** `planet_in_sign` ×120
+**English scope (1817 entries):** `planet_in_sign` ×120
 (all ten planets × 12 signs; outer-planet sign entries use generational
 framing), `planet_in_house` ×120, `aspect` ×199 (39 full pairs across all
 five types plus conjunction-only Sun–Mercury and Sun–Venus and
@@ -116,9 +119,19 @@ summary line),
 trine, t-square, grand cross, yod — prose is per-type and planet-generic;
 the pattern's members ride in the section's source line),
 `natal_retrograde` ×8 (Mercury–Pluto; the luminaries never retrograde),
-`dignity` ×28 (the classical seven × domicile/exaltation/detriment/fall —
+`dignity` ×54 (the classical seven × domicile/exaltation/detriment/fall —
 rendered under the reading's "Dignities" heading with the actual sign in
-the source line), `point_in_sign` ×60 (north node, south node, Lilith,
+the source line — plus the degree-level states: triplicity, face and
+peregrine for all seven and term for the five planets that hold terms;
+there is no Sun or Moon "in its own term", and the lint says so),
+`decan` ×36 (the three faces of each sign in the Chaldean order, written
+to read for whichever of the Sun, Moon or Ascendant stands there) and
+`fixed_star` ×52 (one per star of the catalogue in
+`astro-core/fixedStars.ts`, keyed by its id; shown when the star is within
+its orb of a planet or an angle — both under the reading's "Degrees &
+stars" heading), `nakshatra` ×27 (the lunar mansions of the sidereal
+zodiac, read for the Moon and the Ascendant under a "Nakshatras" heading —
+only while charts are shown sidereally, Settings → Zodiac), `point_in_sign` ×60 (north node, south node, Lilith,
 and the Lots of Fortune and Spirit × 12 signs; point segments use the
 `PointName` identifiers from `astro-core/points.ts`. The Vertex and East
 Point are deliberately unauthored — they are angles rather than points
@@ -151,10 +164,10 @@ Kaplan's edition — the same table as `packages/hebrew-core`),
 and planet segments use the `hebrew-core` keys (`HebrewMonthKey`,
 `ClassicalPlanet`).
 
-**Hebrew translations (1,312 entries under `he/`):** the natal core of the
+**Hebrew translations (1,453 entries under `he/`):** the natal core of the
 English library and its transit texts, translated key for key — `planet_in_sign` ×120,
 `planet_in_house` ×120, `aspect` ×199, `angle_aspect` ×100, `point_in_sign`
-×60, `ascendant_sign` ×12, `mc_sign` ×12, `dignity` ×28, `chart_pattern` ×5,
+×60, `ascendant_sign` ×12, `mc_sign` ×12, `dignity` ×54, `decan` ×36, `fixed_star` ×52, `nakshatra` ×27, `chart_pattern` ×5,
 `natal_retrograde` ×8, `solar_condition` ×3, `out_of_bounds` ×1,
 `element_dominance` ×4, `modality_dominance` ×3, `life_path` / `destiny` /
 `soul_urge` ×12 each, `personal_year` ×12, `pinnacle` ×12, `challenge` ×9,

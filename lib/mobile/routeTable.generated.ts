@@ -25,6 +25,7 @@ export const routeTable: RouteEntry[] = [
   { pattern: "/api/relationships/[id]", load: () => import("@/app/api/relationships/[id]/route") },
   { pattern: "/api/settings/ai", load: () => import("@/app/api/settings/ai/route") },
   { pattern: "/api/settings/ai/test", load: () => import("@/app/api/settings/ai/test/route") },
+  { pattern: "/api/settings/chart", load: () => import("@/app/api/settings/chart/route") },
   { pattern: "/api/settings/language", load: () => import("@/app/api/settings/language/route") },
   { pattern: "/api/synastry/reading", load: () => import("@/app/api/synastry/reading/route") },
   { pattern: "/api/timezone", load: () => import("@/app/api/timezone/route") },

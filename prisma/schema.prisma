@@ -268,13 +268,18 @@ model Reading {
   /// Part of the cache key: switching the app to Hebrew never serves the
   /// English text, and both can be kept side by side.
   lang             String           @default("en") @db.VarChar(5)
+  /// Zodiac the text was written for: "tropical", or "sidereal:<ayanamsa>"
+  /// (lib/zodiac.ts zodiacKey). Part of the cache key like the language: a
+  /// natal reading of the sidereal chart is a different text. Only the
+  /// natal reading ("llm") ever leaves "tropical".
+  zodiac           String           @default("tropical") @db.VarChar(24)
   createdAt        DateTime         @default(now()) @map("created_at")
 
-  // "Generated once": one reading per generator per language per snapshot pair. The astro
-  // snapshot id alone identifies the pair (both snapshots share
-  // profileId+version); keying on the nullable numero FK would let MySQL
-  // admit duplicate rows through repeated NULLs.
-  @@unique([astroSnapshotId, generator, lang])
+  // "Generated once": one reading per generator per language per zodiac per
+  // snapshot pair. The astro snapshot id alone identifies the pair (both
+  // snapshots share profileId+version); keying on the nullable numero FK
+  // would let MySQL admit duplicate rows through repeated NULLs.
+  @@unique([astroSnapshotId, generator, lang, zodiac])
   @@map("reading")
 }
 
@@ -292,6 +297,7 @@ model ReadingArchive {
   modelName        String?          @map("model_name") @db.VarChar(64)
   contentVersion   String?          @map("content_version") @db.VarChar(16)
   lang             String           @default("en") @db.VarChar(5)
+  zodiac           String           @default("tropical") @db.VarChar(24)
   /// The original Reading.createdAt.
   createdAt        DateTime         @map("created_at")
   discardedAt      DateTime         @default(now()) @map("discarded_at")

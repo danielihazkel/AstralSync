@@ -30,7 +30,8 @@ import {
   type ReadingGenerator,
 } from "@prisma/client";
 import { prisma } from "@/lib/db";
-import { loadUiLanguage } from "./appSettings";
+import { loadUiLanguage, loadZodiacSettings } from "./appSettings";
+import { zodiacKey } from "./zodiac";
 import { describeSnapshotChange, type SnapshotNoteInput } from "./snapshotNote";
 import { softDeleteProfile } from "./trash";
 import { resolveBirthMoment, timezoneFor, type TzWarning } from "@/lib/tz";
@@ -455,6 +456,9 @@ function serializeProfile(p: Profile & { birthCity: GeoCity | null }) {
  * for a reading that existed, paid for a fresh one, then lost it to the
  * unique slot as `already_generated`.
  */
+/** The zodiac every stored text is in unless it says otherwise. */
+const TROPICAL = "tropical";
+
 const VIEW_READING_GENERATORS: ReadingGenerator[] = [
   "llm",
   "hebrew_llm",
@@ -473,8 +477,13 @@ function serializeReading(r: Reading) {
   };
 }
 
-function serializeAstro(s: AstroSnapshot & { readings?: Reading[] }) {
-  const llm = s.readings?.find((r) => r.generator === "llm") ?? null;
+function serializeAstro(
+  s: AstroSnapshot & { readings?: Reading[] },
+  zodiac: string = TROPICAL,
+) {
+  // The natal reading is filed by zodiac; the others are always tropical.
+  const llm =
+    s.readings?.find((r) => r.generator === "llm" && r.zodiac === zodiac) ?? null;
   const story =
     s.readings?.find((r) => r.generator === "life_story") ?? null;
   return {
@@ -667,8 +676,18 @@ export async function getProfileView(
   if (!profile) return null;
 
   const lang = await loadUiLanguage();
+  // The natal reading served is the one written for the zodiac charts are
+  // shown in; a sidereal installation that has not generated one is offered
+  // "Generate", exactly like a language it has no text in.
+  const zodiac = zodiacKey(await loadZodiacSettings());
   const withReadings = {
-    readings: { where: { generator: { in: VIEW_READING_GENERATORS }, lang } },
+    readings: {
+      where: {
+        generator: { in: VIEW_READING_GENERATORS },
+        lang,
+        zodiac: { in: [...new Set([TROPICAL, zodiac])] },
+      },
+    },
   };
   const astro =
     version != null
@@ -700,7 +719,7 @@ export async function getProfileView(
 
   return {
     profile: serializeProfile(profile),
-    astro: serializeAstro(astro),
+    astro: serializeAstro(astro, zodiac),
     numero: serializeNumero(numero),
     hebrew: hebrew ? serializeHebrew(hebrew, astro.readings) : null,
   };
@@ -1011,6 +1030,7 @@ export function exportArchivedReading(r: {
   modelName: string | null;
   contentVersion: string | null;
   lang: string;
+  zodiac: string;
   createdAt: Date;
   discardedAt: Date;
 }) {
@@ -1022,6 +1042,7 @@ export function exportArchivedReading(r: {
     modelName: r.modelName,
     contentVersion: r.contentVersion,
     lang: r.lang,
+    zodiac: r.zodiac,
     createdAt: r.createdAt,
     discardedAt: r.discardedAt,
   };

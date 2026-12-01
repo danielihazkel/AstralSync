@@ -68,6 +68,8 @@ const TransitsPanel = dynamic(() => import("@/components/transits/TransitsPanel"
 });
 const ReadingPanel = dynamic(() => import("./ReadingPanel"), { loading: panelLoading });
 import DetailsPanel, { type SnapshotVersionInfo } from "./DetailsPanel";
+import { NakshatraTable, ZodiacNote } from "@/components/chart/ZodiacNote";
+import type { NakshatraRow, ZodiacSettings } from "@/lib/zodiac";
 import { useRef, useState } from "react";
 import { TAB_GROUPS, groupOf, paramFromTab, tabFromParam, type Tab } from "./tabParam";
 import { useTabList } from "@/components/useTabList";
@@ -85,6 +87,9 @@ export default function ProfileTabs({
   numero,
   numeroProse,
   chart,
+  shown = chart,
+  zodiac,
+  nakshatras = [],
   arcPeriods = null,
   points = null,
   patterns = [],
@@ -109,6 +114,11 @@ export default function ProfileTabs({
   numero: NumeroView;
   numeroProse: NumeroProse;
   chart: WheelChart;
+  /** The chart in the zodiac the reader chose (lib/zodiac.ts) — the Chart
+   *  tab draws this one; every other tab measures against `chart`. */
+  shown?: WheelChart;
+  zodiac?: ZodiacSettings;
+  nakshatras?: NakshatraRow[];
   /** Life-arc bands (releasing + firdaria); null on a solar chart. */
   arcPeriods?: LifeArcPeriods | null;
   points?: ChartPoints | null;
@@ -223,8 +233,9 @@ export default function ProfileTabs({
       <div ref={panelsRef} className={styles.tabPanels}>
       {tab === "Chart" && (
         <div {...panelProps}>
+          <ZodiacNote zodiac={zodiac} />
           <ChartWheel
-            chart={chart}
+            chart={shown}
             points={points}
             minorAspects={minorAspects}
             angleAspects={angleAspects}
@@ -234,11 +245,13 @@ export default function ProfileTabs({
             downloadName={`${profile.displayName} chart`}
           />
           <ChartPatterns patterns={patterns} />
+          <NakshatraTable rows={nakshatras} />
           {stats && <ChartStats stats={stats} prose={statsProse} />}
         </div>
       )}
       {tab === "Reading" && (
         <div {...panelProps}>
+          <ZodiacNote zodiac={zodiac} />
           <ReadingPanel
             reading={reading}
             llmReading={astro.llmReading}
@@ -275,6 +288,7 @@ export default function ProfileTabs({
       )}
       {tab === "Transits" && (
         <div {...panelProps}>
+          <ZodiacNote zodiac={zodiac} tropical />
           <TransitsPanel
             profileId={profile.id}
             chart={chart}
@@ -287,6 +301,7 @@ export default function ProfileTabs({
       )}
       {tab === "Cycles" && (
         <div {...panelProps}>
+          <ZodiacNote zodiac={zodiac} tropical />
           <CyclesPanel
             profileId={profile.id}
             chart={chart}
@@ -298,6 +313,7 @@ export default function ProfileTabs({
       )}
       {tab === "Forecast" && (
         <div {...panelProps}>
+          <ZodiacNote zodiac={zodiac} tropical />
           <ForecastPanel
             profileId={profile.id}
             llmEnabled={llmEnabled}

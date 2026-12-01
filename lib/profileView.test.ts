@@ -15,6 +15,8 @@ const STORED: Reading[] = (
   bodyMd: `stored ${generator}`,
   modelName: "m",
   contentVersion: "1",
+  lang: "en",
+  zodiac: "tropical",
   createdAt: new Date("2026-09-01T10:00:00Z"),
 })) as unknown as Reading[];
 
@@ -58,7 +60,10 @@ const numeroRow = {
   createdAt: new Date("2026-09-01T09:00:00Z"),
 };
 
-vi.mock("@/lib/appSettings", () => ({ loadUiLanguage: vi.fn(async () => "en") }));
+vi.mock("@/lib/appSettings", () => ({
+  loadUiLanguage: vi.fn(async () => "en"),
+  loadZodiacSettings: vi.fn(async () => ({ zodiac: "tropical", ayanamsa: "lahiri" })),
+}));
 vi.mock("./db", () => ({
   prisma: {
     profile: {

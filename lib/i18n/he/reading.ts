@@ -75,4 +75,15 @@ export const reading: Record<string, string> = {
     "מאחר ששביל החיים אינו רשום, תנו לאיזון היסודות לשאת את הקריאה הזאת בכוחות עצמו.",
   "{value} is a master number: its themes arrive louder, mature later, and reward more deliberate handling than a single-digit path.":
     "{value} הוא מספר מאסטר: הנושאים שלו מגיעים בעוצמה רבה יותר, מבשילים מאוחר יותר ודורשים יחס מכוון יותר משביל חד־ספרתי.",
+
+  // --- lib/content.ts: degree-level dignities, decans and fixed stars ---
+  "Triplicity": "שלישות",
+  "Own term": "בגבול שלו",
+  "Own face": "בפנים שלו",
+  "Peregrine": "נודד",
+  "{body}: decan {n} of {sign}, the face of {planet}":
+    "{body}: דקאן {n} של {sign}, הפנים של {planet}",
+  "Conjunct {targets}": "בצמידות ל{targets}",
+
+  "{body}: {nakshatra}, pada {pada}": "{body}: {nakshatra}, פאדה {pada}",
 };

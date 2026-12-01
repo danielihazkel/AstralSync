@@ -10,7 +10,8 @@ import { birthDataFromProfile } from "@/lib/promptData";
 import { streamGenerationResponse } from "@/lib/streamGeneration";
 import { archiveReading } from "@/lib/trash";
 import { llmClient } from "@/lib/llmConfig";
-import { loadUiLanguage } from "@/lib/appSettings";
+import { loadUiLanguage, loadZodiacSettings } from "@/lib/appSettings";
+import { chartForDisplay, zodiacKey } from "@/lib/zodiac";
 import {
   toNumeroDerivation,
   toNumeroReadingInput,
@@ -70,7 +71,11 @@ export async function POST(
     return NextResponse.json({ error: "already_generated" }, { status: 409 });
   }
 
-  const chart = toWheelChart(view.astro);
+  // The reading is written for the chart as the reader sees it: in the
+  // sidereal zodiac when that is switched on, and filed under it.
+  const zodiacSettings = await loadZodiacSettings();
+  const zodiac = zodiacKey(zodiacSettings);
+  const chart = chartForDisplay(toWheelChart(view.astro), zodiacSettings);
   const resolved = resolveReading(
     chart,
     toNumeroReadingInput(view.numero),
@@ -103,6 +108,7 @@ export async function POST(
           bodyMd,
           generator: "llm",
           lang,
+          zodiac,
           modelName: client.modelName,
           contentVersion: resolved.contentVersion,
         },
@@ -184,6 +190,7 @@ export async function DELETE(
     view.astro.snapshotId,
     "llm",
     await loadUiLanguage(),
+    zodiacKey(await loadZodiacSettings()),
   );
   if (archiveId === null) {
     return NextResponse.json({ error: "not_found" }, { status: 404 });

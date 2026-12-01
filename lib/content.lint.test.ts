@@ -1,5 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { ANGLE_BODIES, PLANETS, SIGNS, type Planet } from "@astralsync/astro-core";
+import {
+  ANGLE_BODIES,
+  FIXED_STARS,
+  NAKSHATRAS,
+  PLANETS,
+  SIGNS,
+  type Planet,
+} from "@astralsync/astro-core";
 import { DAY_PLANETS, HEBREW_MONTH_KEYS } from "@astralsync/hebrew-core";
 import { ELEMENTS, MODALITIES } from "./dominance";
 import {
@@ -70,6 +77,9 @@ const HE_COMPLETE_CATEGORIES: ContentCategory[] = [
   "challenge",
   "transit_angle_aspect",
   "transit_aspect",
+  "decan",
+  "fixed_star",
+  "nakshatra",
 ];
 
 const paragraphsOf = (md: string) => md.split(/\n\s*\n/).filter((p) => p.trim() !== "");
@@ -160,7 +170,7 @@ function checkSizeBand(list: ContentEntry[]) {
 }
 
 describe("content library lint", () => {
-  it("contains exactly the 1676 entries", () => {
+  it("contains exactly the 1817 entries", () => {
     // 120 planet-in-sign + 120 planet-in-house + 12 ascendant + 12 life
     // paths + 4 elements + 3 modalities + 199 natal aspects (39 full pairs
     // + 4 partials) + 100 angle aspects (10 planets x ASC/MC x 5 types)
@@ -178,8 +188,11 @@ describe("content library lint", () => {
     // (1–9 and the three masters each) + 9 challenges (0–8) + 9 firdaria
     // lords (seven planets and the nodes) + 3 solar conditions + 1
     // out-of-bounds overview + 8 moon phases + 7 chart shapes + 4
-    // hemispheres + 4 element lacks + 3 modality lacks.
-    expect(entries).toHaveLength(1676);
+    // hemispheres + 4 element lacks + 3 modality lacks + 26 degree-level
+    // dignities (triplicity, face and peregrine for the classical seven;
+    // term for the five planets that hold terms) + 36 decans + 52 fixed
+    // stars + 27 nakshatras.
+    expect(entries).toHaveLength(1817);
   });
 
   it("covers every planet in every sign", () => {
@@ -474,8 +487,47 @@ describe("content library lint", () => {
         expect(entry(`dignity/${planet}/${state}`), `${planet}/${state}`).not.toBeNull();
       }
     }
+    // The degree-level states. The lights hold no terms, so there is no
+    // such thing as the Sun or the Moon in its own term.
+    const MINOR = ["triplicity", "face", "peregrine"];
+    const TERM_HOLDERS = ["mercury", "venus", "mars", "jupiter", "saturn"];
+    for (const planet of CLASSICAL) {
+      for (const state of MINOR) {
+        expect(entry(`dignity/${planet}/${state}`), `${planet}/${state}`).not.toBeNull();
+      }
+    }
+    for (const planet of TERM_HOLDERS) {
+      expect(entry(`dignity/${planet}/term`), `${planet}/term`).not.toBeNull();
+    }
+    expect(entry("dignity/sun/term")).toBeNull();
+    expect(entry("dignity/moon/term")).toBeNull();
     expect(entries.filter((e) => e.category === "dignity")).toHaveLength(
-      CLASSICAL.length * STATES.length,
+      CLASSICAL.length * (STATES.length + MINOR.length) + TERM_HOLDERS.length,
+    );
+  });
+
+  it("covers the 36 decans", () => {
+    for (const sign of SIGNS) {
+      for (const n of [1, 2, 3]) {
+        expect(entry(`decan/${sign}/${n}`), `${sign}/${n}`).not.toBeNull();
+      }
+    }
+    expect(entries.filter((e) => e.category === "decan")).toHaveLength(36);
+  });
+
+  it("covers the 27 nakshatras", () => {
+    for (const n of NAKSHATRAS) {
+      expect(entry(`nakshatra/${n.id}`), n.id).not.toBeNull();
+    }
+    expect(entries.filter((e) => e.category === "nakshatra")).toHaveLength(27);
+  });
+
+  it("has an entry for every star of the catalogue, and no other", () => {
+    for (const star of FIXED_STARS) {
+      expect(entry(`fixed_star/${star.id}`), star.id).not.toBeNull();
+    }
+    expect(entries.filter((e) => e.category === "fixed_star")).toHaveLength(
+      FIXED_STARS.length,
     );
   });
 

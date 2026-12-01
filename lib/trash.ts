@@ -144,11 +144,12 @@ export async function archiveReading(
   astroSnapshotId: number,
   generator: ReadingGenerator,
   lang: string,
+  zodiac: string = "tropical",
 ): Promise<number | null> {
   return prisma.$transaction(async (tx) => {
     const reading = await tx.reading.findUnique({
       where: {
-        astroSnapshotId_generator_lang: { astroSnapshotId, generator, lang },
+        astroSnapshotId_generator_lang_zodiac: { astroSnapshotId, generator, lang, zodiac },
       },
     });
     if (!reading) return null;
@@ -161,6 +162,7 @@ export async function archiveReading(
         modelName: reading.modelName,
         contentVersion: reading.contentVersion,
         lang: reading.lang,
+        zodiac: reading.zodiac,
         createdAt: reading.createdAt,
       },
     });
@@ -192,6 +194,7 @@ export async function restoreReading(
           modelName: archived.modelName,
           contentVersion: archived.contentVersion,
           lang: archived.lang,
+          zodiac: archived.zodiac,
           createdAt: archived.createdAt,
         },
       });

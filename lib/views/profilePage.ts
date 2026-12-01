@@ -34,6 +34,8 @@ import { computeArcPeriods } from "@/lib/eventLords";
 import { civilFromDate } from "@/lib/forecast";
 import { resolveHebrewReading } from "@/lib/hebrewReading";
 import { contentIndexForUi } from "@/lib/localizedContent";
+import { loadZodiacSettings } from "@/lib/appSettings";
+import { chartForDisplay, chartNakshatras, pointsForDisplay } from "@/lib/zodiac";
 import { llmClient } from "@/lib/llmConfig";
 import {
   ensureHebrewSnapshot,
@@ -66,10 +68,16 @@ export async function loadProfilePage(id: number, version: number | undefined) {
   ]);
   if (!view) return null;
 
+  // `chart` is the stored chart, tropical: what the Transits, Cycles and
+  // Journal tabs measure against. `shown` is the same chart in the zodiac
+  // the reader chose (lib/zodiac.ts) — the Chart tab, the Big Three and the
+  // Reading are built from it.
   const chart = toWheelChart(view.astro);
+  const zodiac = await loadZodiacSettings();
+  const shown = chartForDisplay(chart, zodiac);
   // Shape, hemispheres, balance, dispositors, house rulers — read-time like
-  // the patterns, from the stored placements and cusps.
-  const stats = computeChartStats(chart.placements, chart.houses);
+  // the patterns, from the placements and cusps as shown.
+  const stats = computeChartStats(shown.placements, shown.houses);
   // The life-arc bands: releasing and firdaria periods from birth. Cheap
   // (calendar arithmetic, no ephemeris search) and server-side, so the Life
   // events tab needs no extra round trip. Null on a solar chart.
@@ -115,6 +123,13 @@ export async function loadProfilePage(id: number, version: number | undefined) {
     points.mean.push(...extraAngles);
     points.true.push(...extraAngles);
   }
+  // Everything above was reckoned tropically; move the points with the
+  // chart and seat them in its houses.
+  if (shown.display) {
+    const shownCusps = shown.houses?.cusps ?? null;
+    points.mean = overlayHouses(pointsForDisplay(points.mean, shown.display), shownCusps);
+    points.true = overlayHouses(pointsForDisplay(points.true, shown.display), shownCusps);
+  }
   // Read-time aspect extras, like the minor overlay: aspects to the ASC/MC
   // (houses permitting) and birth-instant applying/separating verdicts for
   // the table view. Angle rows get no verdict — natally the angles move a
@@ -146,7 +161,7 @@ export async function loadProfilePage(id: number, version: number | undefined) {
   const numeroInput = toNumeroReadingInput(view.numero);
   const contentIndex = await contentIndexForUi();
   const reading = resolveReading(
-    chart,
+    shown,
     numeroInput,
     view.astro.contentVersion,
     contentIndex,
@@ -235,9 +250,12 @@ export async function loadProfilePage(id: number, version: number | undefined) {
     hebrew: view.hebrew,
     numeroProse,
     chart,
+    shown,
+    zodiac,
+    nakshatras: chartNakshatras(shown),
     arcPeriods,
     points,
-    patterns: detectPatterns(chart.placements),
+    patterns: detectPatterns(shown.placements),
     stats,
     statsProse: resolveChartStatsProse(stats, contentIndex),
     minorAspects,

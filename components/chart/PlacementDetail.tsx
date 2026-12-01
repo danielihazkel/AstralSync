@@ -6,6 +6,7 @@ import type {
   PointName,
   PointPlacement,
 } from "@astralsync/astro-core";
+import type { DegreeLore } from "@/lib/degreeLore";
 import type { ChartDignities } from "@/lib/dignityDisplay";
 import type { WheelChart } from "@/lib/view-types";
 import {
@@ -19,6 +20,7 @@ import {
   formatDegreeInSign,
 } from "@/components/format";
 import { useT } from "@/components/i18n/useT";
+import { DegreeRows } from "./DegreeLore";
 import UncertaintyBadge from "./UncertaintyBadge";
 import styles from "./chart.module.css";
 
@@ -36,6 +38,7 @@ export default function PlacementDetail({
   pinned,
   dignities,
   declinations,
+  lore,
 }: {
   chart: WheelChart;
   points?: PointPlacement[];
@@ -45,6 +48,8 @@ export default function PlacementDetail({
   dignities?: ChartDignities;
   /** Read-time declinations per planet (OOB noted). */
   declinations?: PlanetDeclination[];
+  /** Read-time degree lore: lords of the degree, minor dignities, stars. */
+  lore?: DegreeLore;
 }) {
   const t = useT();
   if (!selection) {
@@ -88,7 +93,7 @@ export default function PlacementDetail({
               <dd>{p.house}</dd>
             </>
           )}
-          {dignities?.[p.planet]?.dignity && (
+          {dignities?.[p.planet]?.dignity && !lore?.dignities[p.planet] && (
             <>
               <dt>{t("Dignity")}</dt>
               <dd>{t(DIGNITY_NAMES[dignities[p.planet]!.dignity!])}</dd>
@@ -113,6 +118,7 @@ export default function PlacementDetail({
               </>
             );
           })()}
+          {lore && <DegreeRows lore={lore} target={p.planet} />}
           <dt>{t("Longitude")}</dt>
           <dd>{p.longitude.toFixed(2)}°</dd>
         </dl>
@@ -163,6 +169,7 @@ export default function PlacementDetail({
               <dd>{p.house}</dd>
             </>
           )}
+          {lore && <DegreeRows lore={lore} target={p.point} />}
           <dt>{t("Longitude")}</dt>
           <dd>{p.longitude.toFixed(2)}°</dd>
         </dl>

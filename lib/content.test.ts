@@ -178,14 +178,21 @@ describe("loadContentIndex", () => {
       "aspect/sun/moon/square",
       "aspect/venus/mars/trine",
       "chart_pattern/stellium",
+      "decan/leo/2",
+      "decan/scorpio/2",
+      "decan/virgo/3",
       "destiny/5",
       "dignity/jupiter/exaltation",
       "dignity/mars/domicile",
       "dignity/mercury/domicile",
       "dignity/moon/fall",
+      "dignity/moon/triplicity",
+      "dignity/saturn/peregrine",
       "dignity/sun/domicile",
+      "dignity/sun/triplicity",
       "dignity/venus/domicile",
       "element_dominance/water",
+      "fixed_star/scheat",
       "life_path/11",
       "life_path/7",
       "mc_sign/cancer",
@@ -264,6 +271,12 @@ describe("resolveReading", () => {
       "dignity",
       "dignity",
       "dignity",
+      // The degree-level dignities at 17°04′ of each sign: the Moon takes
+      // part in the water triplicity (the Sun is the day lord of fire, but
+      // the fixture has no horizon to say it is day), and Saturn in Pisces
+      // holds none of the five — peregrine.
+      "dignity",
+      "dignity",
       // Planetary condition: every fixture longitude is 0, so all six
       // classical non-Sun planets read cazimi; and on the fixture's date
       // (1990-08-01) the real sky has a planet out of bounds.
@@ -288,6 +301,12 @@ describe("resolveReading", () => {
       "point",
       "point",
       "point",
+      // The decans of the two lights (no houses → no Ascendant decan), and
+      // the one star within a degree of the fixture longitude 0: Scheat,
+      // in the last degree of Pisces.
+      "decan",
+      "decan",
+      "star",
       "life_path",
       "synthesis",
     ]);
