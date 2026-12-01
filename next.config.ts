@@ -66,4 +66,37 @@ const nextConfig: NextConfig = {
   },
 };
 
-export default nextConfig;
+/**
+ * The offline Android build (BUILD_TARGET=mobile, `npm run build:mobile`):
+ * a static export that Capacitor wraps. There is no server, so
+ *  - only `.tsx` files are routes: every `route.ts` (the API, the manifest,
+ *    the service-worker route) drops out of the export, and the same API
+ *    handlers instead run in the page through lib/mobile/fetchShim.ts;
+ *  - the database, Prisma runtime values, geo-tz and the content library's
+ *    fs reads are swapped for their on-device versions (lib/mobile/README.md).
+ */
+const mobileConfig: NextConfig = {
+  experimental: nextConfig.experimental,
+  transpilePackages: nextConfig.transpilePackages,
+  output: "export",
+  pageExtensions: ["tsx"],
+  images: { unoptimized: true },
+  // Capacitor serves out/<route>/index.html for /<route>/.
+  trailingSlash: true,
+  env: { NEXT_PUBLIC_BUILD_TARGET: "mobile" },
+  turbopack: {
+    resolveAlias: {
+      "@/lib/mobile/runtimeEntry": "./lib/mobile/runtimeEntry.mobile.ts",
+      "@/lib/db": "./lib/mobile/db.ts",
+      "@/lib/tz": "./lib/mobile/tz.ts",
+      "@prisma/client": "./lib/mobile/prismaShim.ts",
+      "next/server": "./lib/mobile/nextServerShim.ts",
+      fs: "./lib/mobile/shims/fs.ts",
+      "node:fs": "./lib/mobile/shims/fs.ts",
+      path: "./lib/mobile/shims/path.ts",
+      "node:path": "./lib/mobile/shims/path.ts",
+    },
+  },
+};
+
+export default process.env.BUILD_TARGET === "mobile" ? mobileConfig : nextConfig;

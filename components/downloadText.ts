@@ -1,20 +1,16 @@
 "use client";
 
-import { sanitizeFileName, triggerDownload } from "@/components/chart/exportSvg";
+import { saveFile } from "@/components/saveFile";
 
-/** Hand any text document to the browser as a file download. */
+/** Hand any text document to the user as a file (download, or the Android
+ *  share sheet). */
 export function downloadText(
   text: string,
   baseName: string,
   extension: string,
   mime: string,
 ): void {
-  const blob = new Blob([text], { type: mime });
-  const url = URL.createObjectURL(blob);
-  try {
-    triggerDownload(url, `${sanitizeFileName(baseName)}.${extension}`);
-  } finally {
-    // Delay revocation so the click's navigation can start.
-    setTimeout(() => URL.revokeObjectURL(url), 10_000);
-  }
+  void saveFile(new Blob([text], { type: mime }), `${baseName}.${extension}`).catch((e) =>
+    console.error("Saving the file failed", e),
+  );
 }

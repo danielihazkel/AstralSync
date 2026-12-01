@@ -23,9 +23,16 @@
     "db:migrate": "prisma migrate dev",
     "db:deploy": "prisma migrate deploy",
     "geo:import": "node scripts/import-geonames.mts",
-    "icons:generate": "node scripts/generate-icons.mjs"
+    "icons:generate": "node scripts/generate-icons.mjs",
+    "mobile:data": "node scripts/build-mobile-data.mts",
+    "build:mobile": "node scripts/build-mobile.mjs",
+    "android:apk": "cd android && gradlew.bat assembleDebug"
   },
   "dependencies": {
+    "@capacitor/android": "~8.3.7",
+    "@capacitor/core": "~8.3.7",
+    "@capacitor/filesystem": "~8.1.6",
+    "@capacitor/share": "~8.0.3",
     "@photostructure/tz-lookup": "^11.8.0",
     "@prisma/client": "^6.19.3",
     "geo-tz": "^8.1.8",
@@ -35,6 +42,7 @@
     "zod": "^4.4.3"
   },
   "devDependencies": {
+    "@capacitor/cli": "~8.3.7",
     "@types/adm-zip": "^0.5.8",
     "@types/node": "^26.2.0",
     "@types/react": "^19.2.18",
