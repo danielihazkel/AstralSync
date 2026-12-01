@@ -65,6 +65,9 @@ const HE_COMPLETE_CATEGORIES: ContentCategory[] = [
   "natal_retrograde",
   "solar_condition",
   "out_of_bounds",
+  "personal_year",
+  "pinnacle",
+  "challenge",
 ];
 
 const paragraphsOf = (md: string) => md.split(/\n\s*\n/).filter((p) => p.trim() !== "");
