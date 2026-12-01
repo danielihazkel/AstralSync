@@ -14,6 +14,12 @@ import styles from "./shortcuts.module.css";
 /** How long a bare "g" waits for its second key. */
 const CHORD_MS = 1500;
 
+/** Pathname plus search — profiles are addressed by `?id=` (lib/routes.ts).
+ *  Read at use time, so no useSearchParams (and its Suspense) in the layout. */
+function currentPath(): string {
+  return window.location.pathname + window.location.search;
+}
+
 /**
  * Layout-mounted keyboard shortcuts: the Ctrl+K palette, the `?` help
  * overlay, `/` search focus, `g <key>` navigation, digit tab switching on a
@@ -55,7 +61,7 @@ export default function GlobalShortcuts() {
           alt: e.altKey,
           editable,
         },
-        { pendingG: pendingG.current, path: pathname },
+        { pendingG: pendingG.current, path: currentPath() },
       );
       if (action?.type !== "pending-g") clearPending();
       if (action === null) return;
@@ -101,13 +107,8 @@ export default function GlobalShortcuts() {
           break;
         case "tab": {
           e.preventDefault();
-          // Preserve other params (?version=) by editing the live URL.
-          const url = new URL(window.location.href);
-          const [, search] = tabHref(url.pathname, action.index).split("?");
-          const params = new URLSearchParams(search);
-          const tab = params.get("tab");
-          if (tab) url.searchParams.set("tab", tab);
-          router.push(url.pathname + url.search);
+          // Preserve other params (?id=, ?version=) by editing the live URL.
+          router.push(tabHref(currentPath(), action.index));
           break;
         }
         case "month":
@@ -131,7 +132,7 @@ export default function GlobalShortcuts() {
     <>
       <CommandPalette
         open={paletteOpen}
-        path={pathname}
+        path={paletteOpen ? currentPath() : pathname}
         onClose={() => setPaletteOpen(false)}
       />
       {helpOpen && (

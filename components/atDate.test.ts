@@ -128,7 +128,7 @@ describe("parseAtParam", () => {
 describe("momentHref", () => {
   it("links a profile tab pinned to a day", () => {
     expect(momentHref(28, "transits", "2015-06-01")).toBe(
-      "/profiles/28?tab=transits&at=2015-06-01",
+      "/profile?id=28&tab=transits&at=2015-06-01",
     );
   });
 });

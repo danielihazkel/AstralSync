@@ -20,6 +20,15 @@ import {
 } from "@astralsync/astro-core";
 import { getEntry, natalAspectKey, type ContentEntry, type ContentIndex } from "./content";
 import { prisma } from "./db";
+import { timezoneFor } from "./tz";
+
+function zoneAt(latitude: number, longitude: number): string {
+  try {
+    return timezoneFor(latitude, longitude);
+  } catch {
+    return "UTC";
+  }
+}
 import type { StoredChart, WheelChart } from "./view-types";
 
 /**
@@ -167,7 +176,14 @@ export interface DavisonView {
    *  so unlike the composite it can carry houses and retrogrades. */
   chart: WheelChart;
   /** The midpoint the chart is cast for (longitude in (−180, 180]). */
-  midpoint: { utc: string; latitude: number; longitude: number };
+  midpoint: {
+    utc: string;
+    latitude: number;
+    longitude: number;
+    /** IANA zone at the midpoint place ("UTC" when the lookup fails) —
+     *  resolved here so the panel needs no timezone data in the browser. */
+    zone: string;
+  };
   /** True when either side's Moon sign is uncertain. */
   moonUncertain: boolean;
   /** True when either natal chart is solar — the midpoint instant inherits
@@ -217,7 +233,7 @@ export function computeDavison(a: WheelChart, b: WheelChart): DavisonView {
   });
   return {
     chart: { ...snapshot, tzWarnings: [] },
-    midpoint: { utc: utc.toISOString(), latitude, longitude },
+    midpoint: { utc: utc.toISOString(), latitude, longitude, zone: zoneAt(latitude, longitude) },
     moonUncertain: [a, b].some((c) =>
       c.uncertainties.some((u) => u.field === "moon_sign"),
     ),

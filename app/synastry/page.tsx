@@ -1,21 +1,8 @@
+"use client";
+
 import Link from "next/link";
-import { notFound } from "next/navigation";
-import {
-  getEntry,
-  loadContentIndex,
-  natalAngleAspectKey,
-  natalAspectKey,
-} from "@/lib/content";
-import { synastryAngleAspectKey } from "@/lib/contentKeys";
-import { listProfiles } from "@/lib/snapshots";
-import {
-  getSynastryReading,
-  getSynastryView,
-  normalizePair,
-  synastryAspectKey,
-} from "@/lib/synastry";
-import { synastryQuerySchema } from "@/lib/validation";
-import { getRelationship, listRelationships } from "@/lib/relationships";
+import { useSearchParams } from "next/navigation";
+import { Suspense } from "react";
 import { RELATIONSHIP_KIND_LABELS } from "@/lib/relationshipMeta";
 import SaveRelationshipPanel from "@/components/synastry/SaveRelationshipPanel";
 import PairPicker from "@/components/synastry/PairPicker";
@@ -26,25 +13,20 @@ import UncertaintyBadge from "@/components/chart/UncertaintyBadge";
 import BiWheel from "@/components/synastry/LazyBiWheel";
 import CompositePanel from "@/components/synastry/CompositePanel";
 import DavisonPanel from "@/components/synastry/DavisonPanel";
-import {
-  RELATIONSHIP_SIGN_PLANETS,
-  compositeInSignKey,
-} from "@/components/synastry/RelationshipSignProse";
 import AngleContactList from "@/components/synastry/AngleContactList";
-import CrossAspectList, {
-  type AspectProse,
-} from "@/components/synastry/CrossAspectList";
+import CrossAspectList from "@/components/synastry/CrossAspectList";
 import SynastryReadingPanel from "@/components/synastry/SynastryReadingPanel";
 import type { SynastrySide } from "@/lib/synastry";
 import OnThisPage, { type PageSection } from "@/components/OnThisPage";
+import { useView } from "@/components/view/useView";
+import ViewShell from "@/components/view/ViewShell";
+import { profileHref } from "@/lib/routes";
+import type {
+  SynastryPageData,
+  SynastryPairData,
+  SynastryPickerData,
+} from "@/lib/views/synastryPage";
 import styles from "@/components/synastry/synastry.module.css";
-import { llmClient } from "@/lib/llmConfig";
-import { loadUiLanguage } from "@/lib/appSettings";
-
-// Snapshot data lives in the local DB; render per-request. Synastry is an
-// ephemeral read — recomputed from the two stored charts on every view,
-// never persisted, so the URL is shareable and always current.
-export const dynamic = "force-dynamic";
 
 function moonReason(side: SynastrySide): string | null {
   if (!side.moonUncertain) return null;
@@ -103,140 +85,103 @@ function OverlayTable({
   );
 }
 
-export default async function SynastryPage({
-  searchParams,
-}: {
-  searchParams: Promise<{ a?: string; b?: string }>;
-}) {
-  const params = await searchParams;
-  // Reached without a pair (e.g. the header link): offer the picker instead
-  // of a 404. Present-but-invalid ids still 404 below.
-  if (params.a === undefined && params.b === undefined) {
-    const [profiles, relationships] = await Promise.all([
-      listProfiles(),
-      listRelationships(),
-    ]);
-    return (
-      <main className={styles.page}>
-        <header className={styles.header}>
-          <h1>Synastry</h1>
-        </header>
-        <p className={styles.muted}>
-          Compare two charts side by side: cross aspects at natal orbs and
-          mutual house overlays, always recomputed from the stored snapshots.
-        </p>
-        {profiles.length >= 2 ? (
-          <PairPicker
-            profiles={profiles.map((p) => ({
-              id: p.id,
-              displayName: p.displayName,
-            }))}
-            defaultA={profiles.find((p) => p.isPrimary)?.id ?? null}
-          />
-        ) : (
-          <p className={styles.muted}>
-            Synastry needs two profiles —{" "}
-            <Link href="/onboarding">create another chart</Link> to compare.
-          </p>
-        )}
-        {relationships.length > 0 && (
-          <section aria-label="Saved relationships">
-            <h2 className={styles.sectionTitle}>Saved relationships</h2>
-            <ul className={styles.aspectList}>
-              {relationships.map((r) => (
-                <li key={r.id}>
-                  <Link href={`/synastry?a=${r.aId}&b=${r.bId}`}>
-                    {r.label ?? `${r.aName} × ${r.bName}`}
-                  </Link>{" "}
-                  <span className={styles.muted}>
-                    {RELATIONSHIP_KIND_LABELS[r.kind]}
-                    {r.label ? ` · ${r.aName} × ${r.bName}` : ""}
-                  </span>
-                </li>
-              ))}
-            </ul>
-          </section>
-        )}
+function SynastryView() {
+  const params = useSearchParams();
+  const rawA = params.get("a");
+  const rawB = params.get("b");
+  // Reached without a pair (e.g. the header link): the view returns the
+  // picker instead of a 404. Present-but-invalid ids 404 in the loader.
+  const q = new URLSearchParams();
+  if (rawA !== null) q.set("a", rawA);
+  if (rawB !== null) q.set("b", rawB);
+  const qs = q.toString();
+  const url = `/api/views/synastry${qs ? `?${qs}` : ""}`;
+  const { state, refresh } = useView<SynastryPageData>(url);
+  return (
+    <ViewShell
+      state={state}
+      refresh={refresh}
+      loadingText="Comparing the two charts…"
+    >
+      {(d) =>
+        d.mode === "picker" ? <SynastryPicker d={d} /> : <SynastryPair d={d} />
+      }
+    </ViewShell>
+  );
+}
 
-        {profiles.length >= 3 && (
-          <p className={styles.muted}>
-            Or see <Link href="/synastry/group">every pair at once</Link> in
-            the group grid.
-          </p>
-        )}
+function SynastryPicker({ d }: { d: SynastryPickerData }) {
+  const { profiles, relationships } = d;
+  return (
+    <main className={styles.page}>
+      <header className={styles.header}>
+        <h1>Synastry</h1>
+      </header>
+      <p className={styles.muted}>
+        Compare two charts side by side: cross aspects at natal orbs and
+        mutual house overlays, always recomputed from the stored snapshots.
+      </p>
+      {profiles.length >= 2 ? (
+        <PairPicker
+          profiles={profiles.map((p) => ({
+            id: p.id,
+            displayName: p.displayName,
+          }))}
+          defaultA={profiles.find((p) => p.isPrimary)?.id ?? null}
+        />
+      ) : (
         <p className={styles.muted}>
-          <Link href="/">← All profiles</Link>
+          Synastry needs two profiles —{" "}
+          <Link href="/onboarding">create another chart</Link> to compare.
         </p>
-      </main>
-    );
-  }
-  const query = synastryQuerySchema.safeParse(params);
-  if (!query.success) notFound();
-  const view = await getSynastryView(query.data.a, query.data.b);
-  if (!view) notFound();
+      )}
+      {relationships.length > 0 && (
+        <section aria-label="Saved relationships">
+          <h2 className={styles.sectionTitle}>Saved relationships</h2>
+          <ul className={styles.aspectList}>
+            {relationships.map((r) => (
+              <li key={r.id}>
+                <Link href={`/synastry?a=${r.aId}&b=${r.bId}`}>
+                  {r.label ?? `${r.aName} × ${r.bName}`}
+                </Link>{" "}
+                <span className={styles.muted}>
+                  {RELATIONSHIP_KIND_LABELS[r.kind]}
+                  {r.label ? ` · ${r.aName} × ${r.bName}` : ""}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      {profiles.length >= 3 && (
+        <p className={styles.muted}>
+          Or see <Link href="/synastry/group">every pair at once</Link> in
+          the group grid.
+        </p>
+      )}
+      <p className={styles.muted}>
+        <Link href="/">← All profiles</Link>
+      </p>
+    </main>
+  );
+}
+
+function SynastryPair({ d }: { d: SynastryPairData }) {
+  const {
+    pair,
+    view,
+    storedReading,
+    readingStale,
+    relationship,
+    llmEnabled,
+    prose,
+    angleProse,
+    compositeProse,
+    signProse,
+  } = d;
   const { a, b, aspects, angleContacts, vertexContacts, composite, davison } =
     view;
-
-  // The pair's stored AI reading (order-insensitive slot) + staleness.
-  const storedReading = await getSynastryReading(
-    query.data.a,
-    query.data.b,
-    await loadUiLanguage(),
-  );
-  const relationship = await getRelationship(query.data.a, query.data.b);
-  const [pairA] = normalizePair(query.data.a, query.data.b);
-  const currentA = a.profileId === pairA ? a.version : b.version;
-  const currentB = a.profileId === pairA ? b.version : a.version;
-  const readingStale =
-    storedReading !== null &&
-    (storedReading.aVersion !== currentA || storedReading.bVersion !== currentB);
-  const llmEnabled = (await llmClient()) !== null;
-
-  // Optional pair prose from the content library (3d Tier 6) — absent keys
-  // simply render nothing, same degradation as the reading resolvers.
-  const index = loadContentIndex();
-  const prose: Record<string, AspectProse> = {};
-  for (const c of aspects) {
-    const key = synastryAspectKey(c.a, c.b, c.type);
-    const entry = getEntry(index, key);
-    if (entry) prose[key] = { title: entry.title, bodyMd: entry.bodyMd };
-  }
-  // Angle contacts: the authored synastry_angle_aspect entry, else the
-  // natal angle_aspect archetype — the transit list's chain, one register
-  // over. Both directions share one map (keys are direction-agnostic).
-  const angleProse: Record<string, AspectProse> = {};
-  for (const c of [...angleContacts.aOnB, ...angleContacts.bOnA]) {
-    const key = synastryAngleAspectKey(c.planet, c.target, c.type);
-    if (angleProse[key]) continue;
-    const entry =
-      getEntry(index, key) ??
-      getEntry(index, natalAngleAspectKey(c.planet, c.target, c.type));
-    if (entry) angleProse[key] = { title: entry.title, bodyMd: entry.bodyMd };
-  }
-  // Composite and Davison aspects reuse natal pair prose as archetypal
-  // context, the same degradation path the forecast route uses — the keys
-  // are identical, so one map serves both panels.
-  const compositeProse: Record<string, AspectProse> = {};
-  for (const c of [...composite.chart.aspects, ...davison.chart.aspects]) {
-    const key = natalAspectKey(c.a, c.b, c.type);
-    if (compositeProse[key]) continue;
-    const entry = getEntry(index, key);
-    if (entry) compositeProse[key] = { title: entry.title, bodyMd: entry.bodyMd };
-  }
-  // Relationship-chart sign prose (composite_in_sign) — authored for the
-  // bond's Sun/Moon/Venus/Mars; one map serves both panels, which re-label
-  // the heading for their own register.
-  const signProse: Record<string, AspectProse> = {};
-  for (const chart of [composite.chart, davison.chart]) {
-    for (const planet of RELATIONSHIP_SIGN_PLANETS) {
-      const p = chart.placements.find((pl) => pl.planet === planet);
-      if (!p) continue;
-      const key = compositeInSignKey(planet, p.sign);
-      if (signProse[key]) continue;
-      const entry = getEntry(index, key);
-      if (entry) signProse[key] = { title: entry.title, bodyMd: entry.bodyMd };
-    }
-  }
 
   const eitherSolar = a.isSolarChart || b.isSolarChart;
 
@@ -251,7 +196,7 @@ export default async function SynastryPage({
         </div>
         {[a, b].map((side) => (
           <p key={side.profileId} className={styles.subline}>
-            <Link href={`/profiles/${side.profileId}`}>
+            <Link href={profileHref(side.profileId)}>
               {side.displayName}
             </Link>
             <span>chart version {side.version}</span>
@@ -266,8 +211,8 @@ export default async function SynastryPage({
       </header>
 
       <SaveRelationshipPanel
-        a={query.data.a}
-        b={query.data.b}
+        a={pair.a}
+        b={pair.b}
         existing={relationship}
       />
 
@@ -413,8 +358,8 @@ export default async function SynastryPage({
 
       <div id="synastry-reading">
         <SynastryReadingPanel
-          a={query.data.a}
-          b={query.data.b}
+          a={pair.a}
+          b={pair.b}
           reading={storedReading}
           stale={readingStale}
           llmEnabled={llmEnabled}
@@ -425,5 +370,13 @@ export default async function SynastryPage({
         <Link href="/">← All profiles</Link>
       </p>
     </main>
+  );
+}
+
+export default function SynastryPage() {
+  return (
+    <Suspense>
+      <SynastryView />
+    </Suspense>
   );
 }

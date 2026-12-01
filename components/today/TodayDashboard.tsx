@@ -189,7 +189,7 @@ export default function TodayDashboard({
   const transitItems = (items: typeof sky.transits) =>
     items.map((t) => (
       <li key={t.profileId}>
-        <Link className={styles.who} href={`/profiles/${t.profileId}?tab=transits`}>
+        <Link className={styles.who} href={`/profile?id=${t.profileId}&tab=transits`}>
           {t.displayName}
         </Link>
         :{" "}
@@ -208,7 +208,7 @@ export default function TodayDashboard({
     items.map((u) => (
       <div key={u.profileId}>
         <p>
-          <Link className={styles.who} href={`/profiles/${u.profileId}?tab=transits`}>
+          <Link className={styles.who} href={`/profile?id=${u.profileId}&tab=transits`}>
             {u.displayName}
           </Link>
         </p>
@@ -275,7 +275,7 @@ export default function TodayDashboard({
               → enters {SIGN_NAMES[sky.moon.voidOfCourse.nextSign]}
             </p>
           )}
-          <Link className={styles.cardLink} href={`/calendar/${sky.hebrew.civilDate}`}>
+          <Link className={styles.cardLink} href={`/calendar/day?date=${sky.hebrew.civilDate}`}>
             Today’s almanac →
           </Link>
         </div>
@@ -311,7 +311,7 @@ export default function TodayDashboard({
             <ul className={styles.jewishToday} aria-label="Hebrew anniversaries">
               {anniversaries.map((a) => (
                 <li key={a.key}>
-                  <Link href={`/profiles/${a.profileId}?tab=life-events`}>{a.label}</Link>
+                  <Link href={`/profile?id=${a.profileId}&tab=life-events`}>{a.label}</Link>
                 </li>
               ))}
             </ul>
@@ -323,7 +323,7 @@ export default function TodayDashboard({
             </p>
           )}
           {primaryId !== null && (
-            <Link className={styles.cardLink} href={`/profiles/${primaryId}?tab=mazal`}>
+            <Link className={styles.cardLink} href={`/profile?id=${primaryId}&tab=mazal`}>
               Your mazal →
             </Link>
           )}
@@ -435,7 +435,7 @@ export default function TodayDashboard({
                     <span key={h.p.id} className={styles.eclipseHit}>
                       {" "}
                       —{" "}
-                      <Link href={`/profiles/${h.p.id}?tab=transits`}>{h.p.displayName}</Link>
+                      <Link href={`/profile?id=${h.p.id}&tab=transits`}>{h.p.displayName}</Link>
                       : {describeEclipseContacts(h.contacts)}
                     </span>
                   ))}

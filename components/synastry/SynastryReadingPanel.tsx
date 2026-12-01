@@ -1,6 +1,5 @@
 "use client";
 
-import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import type { StoredSynastryReading } from "@/lib/synastry";
 import Markdown from "@/components/Markdown";
@@ -10,6 +9,7 @@ import { useStreamedGeneration } from "@/components/useStreamedGeneration";
 import DiscardReadingButton from "@/components/profile/DiscardReadingButton";
 import profileStyles from "@/components/profile/profile.module.css";
 import styles from "./synastry.module.css";
+import { useRefreshView } from "@/components/view/useView";
 
 function dateOnly(value: Date | string): string {
   return new Date(value).toISOString().slice(0, 10);
@@ -36,7 +36,7 @@ export default function SynastryReadingPanel({
   stale: boolean;
   llmEnabled: boolean;
 }) {
-  const router = useRouter();
+  const refreshView = useRefreshView();
   const [error, setError] = useState<string | null>(null);
   const { busy, streamText, generate: streamGenerate, reset } = useStreamedGeneration();
   const uiLang = useUiLanguage();
@@ -54,7 +54,7 @@ export default function SynastryReadingPanel({
       {},
     );
     if (result.ok || result.status === 409 || result.errorCode === "already_generated") {
-      router.refresh();
+      refreshView();
       return;
     }
     reset();

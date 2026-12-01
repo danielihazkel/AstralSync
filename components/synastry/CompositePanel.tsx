@@ -1,6 +1,6 @@
 import { type Aspect } from "@astralsync/astro-core";
 import type { CompositeView } from "@/lib/synastry";
-import { natalAspectKey } from "@/lib/content";
+import { natalAspectKey } from "@/lib/contentKeys";
 import { ASPECT_NAMES, PLANET_NAMES, SIGN_NAMES, formatDegreeInSign } from "@/components/format";
 import { PLANET_GLYPH_CHARS } from "@/components/chart/glyphs";
 import ChartWheel from "@/components/chart/LazyChartWheel";

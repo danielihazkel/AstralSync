@@ -15,6 +15,7 @@ import CitySearch from "./CitySearch";
 import OffsetReview from "./OffsetReview";
 import { detectScript, type WizardDraft, type WizardInitial } from "./types";
 import styles from "./wizard.module.css";
+import { useRefreshView } from "@/components/view/useView";
 
 const STEPS = ["Date", "Time", "Birthplace", "Time zone", "Name", "Review"];
 
@@ -133,6 +134,7 @@ export default function OnboardingWizard({
   prefill?: Partial<WizardDraft>;
 }) {
   const router = useRouter();
+  const refreshView = useRefreshView();
   const [draft, dispatch] = useReducer(
     reducer,
     initial ?? { ...EMPTY_DRAFT, ...prefill },
@@ -204,10 +206,10 @@ export default function OnboardingWizard({
       const view = await res.json();
       router.push(
         mode === "edit"
-          ? `/profiles/${view.profile.id}`
-          : `/profiles/${view.profile.id}?welcome=1`,
+          ? `/profile?id=${view.profile.id}`
+          : `/profile?id=${view.profile.id}&welcome=1`,
       );
-      router.refresh();
+      refreshView();
       return;
     }
     setSubmitting(false);

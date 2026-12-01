@@ -159,7 +159,7 @@ export default function JournalTimeline({
                       { dateStyle: "medium" },
                     )}
                   </span>
-                  <Link href={`/profiles/${e.profileId}?tab=journal&date=${e.entryDate}`}>
+                  <Link href={`/profile?id=${e.profileId}&tab=journal&date=${e.entryDate}`}>
                     {e.displayName}
                   </Link>
                   <Link

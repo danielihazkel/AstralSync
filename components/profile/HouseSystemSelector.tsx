@@ -1,12 +1,12 @@
 "use client";
 
-import { useRouter } from "next/navigation";
 import { useState } from "react";
 import type { HouseSystem } from "@astralsync/astro-core";
 import type { ProfileData } from "@/lib/view-types";
 import { HOUSE_SYSTEM_NAMES } from "@/components/format";
 import { profileToInput } from "./profileToInput";
 import styles from "./profile.module.css";
+import { useRefreshView } from "@/components/view/useView";
 
 const SYSTEMS: HouseSystem[] = [
   "placidus",
@@ -34,7 +34,7 @@ export default function HouseSystemSelector({
   actualSystem: HouseSystem;
   fallbackApplied: boolean;
 }) {
-  const router = useRouter();
+  const refreshView = useRefreshView();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -49,7 +49,7 @@ export default function HouseSystemSelector({
     }).catch(() => null);
     setBusy(false);
     if (res?.ok) {
-      router.refresh();
+      refreshView();
       return;
     }
     if (res?.status === 409) {

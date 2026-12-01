@@ -87,7 +87,7 @@ export function momentHref(
   tab: "transits" | "cycles",
   date: string,
 ): string {
-  return `/profiles/${profileId}?tab=${tab}&at=${date}`;
+  return `/profile?id=${profileId}&tab=${tab}&at=${date}`;
 }
 
 /** The /chart page cast for a day — local noon unless a time is given; the

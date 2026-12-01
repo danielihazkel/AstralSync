@@ -1,8 +1,8 @@
 "use client";
 
-import { useRouter } from "next/navigation";
 import { useState } from "react";
 import styles from "@/components/settings/settings.module.css";
+import { useRefreshView } from "@/components/view/useView";
 
 /**
  * Toggle the "primary" flag — the one chart that leads the Today strip and
@@ -16,7 +16,7 @@ export default function PrimaryProfileButton({
   profileId: number;
   isPrimary: boolean;
 }) {
-  const router = useRouter();
+  const refreshView = useRefreshView();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -33,7 +33,7 @@ export default function PrimaryProfileButton({
       setError("Could not update — is the server running?");
       return;
     }
-    router.refresh();
+    refreshView();
   }
 
   return (

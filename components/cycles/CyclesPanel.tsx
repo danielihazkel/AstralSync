@@ -355,7 +355,7 @@ export default function CyclesPanel({
           As of {new Date(data.computedAt).toLocaleString()}
         </span>
         <span>
-          <a href={`/profiles/${profileId}/print/cycles`}>Year-ahead report</a>{" "}
+          <a href={`/profile/print/cycles?id=${profileId}`}>Year-ahead report</a>{" "}
           <button
             onClick={() =>
               downloadIcs(
@@ -858,7 +858,7 @@ export default function CyclesPanel({
               <>
                 {" "}
                 <a
-                  href={`/profiles/${profileId}/relocation?${new URLSearchParams({
+                  href={`/profile/relocation?id=${profileId}&${new URLSearchParams({
                     lat: homeLoc.lat.toFixed(4),
                     lng: homeLoc.lng.toFixed(4),
                     label: homeLoc.label,

@@ -116,13 +116,13 @@ export default function DetailsPanel({
           </dd>
         </dl>
         <p className={styles.actionRow}>
-          <Link href={`/profiles/${profile.id}/edit`}>Edit birth data</Link>
+          <Link href={`/profile/edit?id=${profile.id}`}>Edit birth data</Link>
           <span className={styles.hint}>
             — compute-relevant changes create a new chart version
           </span>
         </p>
         <p className={styles.actionRow}>
-          <Link href={`/profiles/${profile.id}/birth-time`}>
+          <Link href={`/profile/birth-time?id=${profile.id}`}>
             How sure is the birth time?
           </Link>
           <span className={styles.hint}>
@@ -131,7 +131,7 @@ export default function DetailsPanel({
           </span>
         </p>
         <p className={styles.actionRow}>
-          <Link href={`/profiles/${profile.id}/relocation`}>
+          <Link href={`/profile/relocation?id=${profile.id}`}>
             Relocation &amp; astrocartography
           </Link>
           <span className={styles.hint}>
@@ -215,7 +215,7 @@ export default function DetailsPanel({
           </span>
         </p>
         <p className={styles.actionRow}>
-          <a href={`/profiles/${profile.id}/print`}>Printable report</a>
+          <a href={`/profile/print?id=${profile.id}`}>Printable report</a>
           <span className={styles.hint}>
             — chart, placements, reading and numerology on one page; use your
             browser&rsquo;s print dialog to save it as a PDF

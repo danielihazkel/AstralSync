@@ -6,6 +6,7 @@ import { NotificationScheduler } from "@/components/pwa/NotificationScheduler";
 import { ServiceWorkerRegistration } from "@/components/pwa/ServiceWorkerRegistration";
 import GlobalShortcuts from "@/components/shortcuts/GlobalShortcuts";
 import { ThemeScript } from "@/components/theme/ThemeScript";
+import LocaleSync, { LocaleScript } from "@/components/i18n/LocaleSync";
 import { UndoToast } from "@/components/undo/UndoToast";
 import { THEME_COLOR } from "@/lib/pwa/manifest";
 import "./globals.css";
@@ -27,6 +28,7 @@ export default function RootLayout({
     <html lang="en" suppressHydrationWarning>
       <body>
         <ThemeScript />
+        <LocaleScript />
         <ServiceWorkerRegistration />
         <a href="#content" className="skipLink">
           Skip to content
@@ -44,6 +46,7 @@ export default function RootLayout({
         <LlmDisclosure />
         <GlobalShortcuts />
         <NotificationScheduler />
+        <LocaleSync />
       </body>
     </html>
   );

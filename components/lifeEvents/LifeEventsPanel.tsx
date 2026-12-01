@@ -1,7 +1,6 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import type { LifeEventView } from "@/lib/lifeEvents";
 import type { AstroView } from "@/lib/view-types";
@@ -45,6 +44,7 @@ import {
   parseLifeEventDraft,
 } from "@/lib/drafts";
 import styles from "./lifeEvents.module.css";
+import { useRefreshView } from "@/components/view/useView";
 
 /** Serialized over JSON: Date fields arrive as strings. */
 type EventJson = Omit<LifeEventView, "createdAt" | "updatedAt"> & {
@@ -147,7 +147,7 @@ export default function LifeEventsPanel({
   /** Releasing + firdaria bands; null on a solar chart. */
   arcPeriods?: LifeArcPeriods | null;
 }) {
-  const router = useRouter();
+  const refreshView = useRefreshView();
   const [events, setEvents] = useState<EventsState>({ kind: "loading" });
   // The add form's draft, kept per profile across tab switches and reloads;
   // editing state lives per-row in EventRow.
@@ -307,7 +307,7 @@ export default function LifeEventsPanel({
       result.errorCode === "already_generated"
     ) {
       // 409 ⇒ generated concurrently or hook toggled — refresh shows reality.
-      router.refresh();
+      refreshView();
       return;
     }
     reset();
@@ -423,7 +423,7 @@ export default function LifeEventsPanel({
                 periods={arcPeriods}
               />
               <p className={styles.muted}>
-                <Link href={`/profiles/${profileId}/birth-time`}>
+                <Link href={`/profile/birth-time?id=${profileId}`}>
                   Test the birth time against these events →
                 </Link>
               </p>

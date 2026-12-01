@@ -1,12 +1,12 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import type { TrashData } from "@/lib/trash";
 import { formatBirthDate } from "@/components/format";
 import { formatEventDate } from "@/lib/lifeEventMeta";
 import styles from "./settings.module.css";
+import { useRefreshView } from "@/components/view/useView";
 
 type State =
   | { kind: "loading" }
@@ -36,7 +36,7 @@ function when(iso: string): string {
  * the app.
  */
 export default function TrashPanel() {
-  const router = useRouter();
+  const refreshView = useRefreshView();
   const [state, setState] = useState<State>({ kind: "loading" });
   const [busyKey, setBusyKey] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
@@ -91,7 +91,7 @@ export default function TrashPanel() {
     }
     await load();
     // Restored profiles and notes reappear on server-rendered pages.
-    router.refresh();
+    refreshView();
   }
 
   async function empty() {
@@ -200,7 +200,7 @@ export default function TrashPanel() {
                 "journal",
                 e.id,
                 <>
-                  <Link href={`/profiles/${e.profileId}?tab=journal`}>
+                  <Link href={`/profile?id=${e.profileId}&tab=journal`}>
                     {e.displayName}
                   </Link>
                   , {formatBirthDate(e.entryDate)}: <em>{e.excerpt}</em>
@@ -221,7 +221,7 @@ export default function TrashPanel() {
                 "event",
                 e.id,
                 <>
-                  <Link href={`/profiles/${e.profileId}?tab=life-events`}>
+                  <Link href={`/profile?id=${e.profileId}&tab=life-events`}>
                     {e.displayName}
                   </Link>
                   , {formatEventDate(e.eventDate, e.precision)}:{" "}
@@ -243,7 +243,7 @@ export default function TrashPanel() {
                 "reading",
                 r.id,
                 <>
-                  <Link href={`/profiles/${r.profileId}?version=${r.version}`}>
+                  <Link href={`/profile?id=${r.profileId}&version=${r.version}`}>
                     {r.displayName}
                   </Link>{" "}
                   v{r.version} {GENERATOR_LABEL[r.generator] ?? r.generator}:{" "}

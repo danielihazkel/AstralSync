@@ -285,7 +285,7 @@ function DayDetail({
         ))}
       </ul>
       {jewish && <JewishDayEvents day={jewish} />}
-      <Link href={`/calendar/${cell.date}`}>Full day view →</Link>
+      <Link href={`/calendar/day?date=${cell.date}`}>Full day view →</Link>
     </section>
   );
 }

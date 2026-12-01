@@ -389,7 +389,7 @@ export default function RelocationPanel({
                   The same birth instant cast for {place.label}: the planets
                   are where they were; the angles and houses are this
                   place&rsquo;s.{" "}
-                  <a href={`/profiles/${profileId}?tab=cycles`}>
+                  <a href={`/profile?id=${profileId}&tab=cycles`}>
                     The Cycles tab can relocate the solar and lunar returns too.
                   </a>
                 </p>

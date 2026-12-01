@@ -1,33 +1,29 @@
-import { resolveMoonPhaseProse } from "@/lib/content";
-import { listDayEventsForProfiles } from "@/lib/lifeEvents";
-import { listProfiles } from "@/lib/snapshots";
-import { capTodayProfiles } from "@/lib/todayCap";
+"use client";
+
 import EmptyState from "@/components/EmptyState";
 import BackupReminder from "@/components/settings/BackupReminder";
 import ImportProfileButton from "@/components/profiles/ImportProfileButton";
 import ProfileList from "@/components/profiles/ProfileList";
 import PairPicker from "@/components/synastry/PairPicker";
 import TodayDashboard from "@/components/today/TodayDashboard";
+import { useView } from "@/components/view/useView";
+import ViewShell from "@/components/view/ViewShell";
+import type { HomePageData } from "@/lib/views/homePage";
 import styles from "./page.module.css";
 
-// Profile data lives in the local DB and changes between requests.
-export const dynamic = "force-dynamic";
+export default function Home() {
+  const { state, refresh } = useView<HomePageData>("/api/views/home");
+  return (
+    <ViewShell state={state} refresh={refresh} title={() => "Profiles"}>
+      {(d) => <HomeBody d={d} />}
+    </ViewShell>
+  );
+}
 
-export default async function Home() {
-  // listProfiles() puts the primary profile first, so every consumer below
-  // inherits "me first" for free.
-  const profiles = await listProfiles();
-  const primaryId = profiles.find((p) => p.isPrimary)?.id ?? null;
-  // Scan guardrail: the Today strip computes for the primary + most
-  // recently viewed charts; the rest stay in the list below, unscanned.
-  const todayScan = capTodayProfiles(
-    profiles.filter((p) => p.placements !== null),
-  );
-  // Day-dated life events of the same charts, for "Hebrew anniversary
-  // today" on the strip.
-  const anniversaryEvents = await listDayEventsForProfiles(
-    todayScan.shown.map((p) => p.id),
-  );
+function HomeBody({ d }: { d: HomePageData }) {
+  // The loader keeps listProfiles()' order: the primary profile first, so
+  // every consumer below inherits "me first" for free.
+  const { profiles, primaryId } = d;
 
   return (
     <main>
@@ -40,15 +36,11 @@ export default async function Home() {
       {profiles.length > 0 && <BackupReminder />}
 
       <TodayDashboard
-        profiles={todayScan.shown.map((p) => ({
-          id: p.id,
-          displayName: p.displayName,
-          placements: p.placements!,
-        }))}
+        profiles={d.todayProfiles}
         primaryId={primaryId}
-        hiddenCount={todayScan.hiddenCount}
-        anniversaryEvents={anniversaryEvents}
-        moonPhaseProse={resolveMoonPhaseProse()}
+        hiddenCount={d.hiddenCount}
+        anniversaryEvents={d.anniversaryEvents}
+        moonPhaseProse={d.moonPhaseProse}
       />
 
       {profiles.length === 0 ? (
@@ -65,7 +57,7 @@ export default async function Home() {
         </div>
       ) : (
         <ProfileList
-          profiles={profiles.map(({ placements: _placements, ...p }) => ({
+          profiles={profiles.map((p) => ({
             ...p,
             createdAt: p.createdAt.toISOString(),
           }))}

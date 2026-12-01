@@ -23,7 +23,7 @@ export default function WelcomeStrip({ profileId }: { profileId: number }) {
     router.replace(q ? `${path}?${q}` : path, { scroll: false });
   };
 
-  const tab = (slug: string) => `/profiles/${profileId}?tab=${slug}`;
+  const tab = (slug: string) => `/profile?id=${profileId}&tab=${slug}`;
   return (
     <aside className={styles.welcome} aria-label="Your chart is ready">
       <p>

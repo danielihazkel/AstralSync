@@ -1,7 +1,6 @@
 import { type Aspect } from "@astralsync/astro-core";
 import type { DavisonView } from "@/lib/synastry";
-import { natalAspectKey } from "@/lib/content";
-import { timezoneFor } from "@/lib/tz";
+import { natalAspectKey } from "@/lib/contentKeys";
 import { ASPECT_NAMES, PLANET_NAMES } from "@/components/format";
 import ChartWheel from "@/components/chart/LazyChartWheel";
 import Markdown from "@/components/Markdown";
@@ -17,12 +16,7 @@ function coord(value: number, positive: string, negative: string): string {
  *  offline from the midpoint coordinates, falling back to UTC when the
  *  point lands where no zone is defined (open ocean). */
 function midpointMoment(midpoint: DavisonView["midpoint"]): string {
-  let zone = "UTC";
-  try {
-    zone = timezoneFor(midpoint.latitude, midpoint.longitude);
-  } catch {
-    // Keep UTC.
-  }
+  const zone = midpoint.zone;
   const formatted = new Date(midpoint.utc).toLocaleString("en-GB", {
     timeZone: zone,
     dateStyle: "long",

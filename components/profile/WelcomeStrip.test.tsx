@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from "vitest";
 let query = "";
 vi.mock("next/navigation", () => ({
   useSearchParams: () => new URLSearchParams(query),
-  usePathname: () => "/profiles/7",
+  usePathname: () => "/profile",
   useRouter: () => ({ replace: () => {} }),
 }));
 
@@ -16,7 +16,7 @@ describe("WelcomeStrip", () => {
     const html = renderToStaticMarkup(<WelcomeStrip profileId={7} />);
     expect(html).toContain("Your chart is ready");
     for (const tab of ["reading", "transits", "forecast"]) {
-      expect(html).toContain(`href="/profiles/7?tab=${tab}"`);
+      expect(html).toContain(`href="/profile?id=7&amp;tab=${tab}"`);
     }
   });
 

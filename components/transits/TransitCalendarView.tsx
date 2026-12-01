@@ -279,7 +279,7 @@ export default function TransitCalendarView({
 
 /** Deep link into the Journal tab for one civil date. */
 function journalHref(profileId: number, day: string): string {
-  return `/profiles/${profileId}?tab=journal&date=${day}`;
+  return `/profile?id=${profileId}&tab=journal&date=${day}`;
 }
 
 function MonthEvents({

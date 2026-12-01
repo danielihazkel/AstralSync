@@ -1,9 +1,9 @@
 "use client";
 
-import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { announceUndo, restoreFromTrash } from "@/components/undo/undoBus";
 import styles from "@/components/profiles/DeleteProfileButton.module.css";
+import { useRefreshView } from "@/components/view/useView";
 
 /**
  * Discard a stored AI reading with inline confirmation. Readings are
@@ -13,7 +13,7 @@ import styles from "@/components/profiles/DeleteProfileButton.module.css";
  * the slot.
  */
 export default function DiscardReadingButton({ endpoint }: { endpoint: string }) {
-  const router = useRouter();
+  const refreshView = useRefreshView();
   const [confirming, setConfirming] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -40,7 +40,7 @@ export default function DiscardReadingButton({ endpoint }: { endpoint: string })
         });
       }
     }
-    router.refresh();
+    refreshView();
   }
 
   if (!confirming) {

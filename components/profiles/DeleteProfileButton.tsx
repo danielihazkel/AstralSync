@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { announceUndo, restoreFromTrash } from "@/components/undo/undoBus";
 import styles from "./DeleteProfileButton.module.css";
+import { useRefreshView } from "@/components/view/useView";
 
 /**
  * Delete with inline confirmation (PRD §4.6). The profile moves to the
@@ -22,6 +23,7 @@ export default function DeleteProfileButton({
   redirectTo?: string;
 }) {
   const router = useRouter();
+  const refreshView = useRefreshView();
   const [confirming, setConfirming] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -46,7 +48,7 @@ export default function DeleteProfileButton({
     if (redirectTo) {
       router.push(redirectTo);
     }
-    router.refresh();
+    refreshView();
   }
 
   if (!confirming) {

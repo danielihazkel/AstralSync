@@ -166,7 +166,7 @@ export default function EphemerisTable() {
                   className={d.date === todayKey ? styles.today : undefined}
                 >
                   <th scope="row">
-                    <Link href={`/calendar/${d.date}`} title="This day's almanac">
+                    <Link href={`/calendar/day?date=${d.date}`} title="This day's almanac">
                       {d.date.slice(8)}
                     </Link>
                   </th>

@@ -1,6 +1,5 @@
 "use client";
 
-import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import type { NodeVariant } from "@astralsync/astro-core";
 import { loadChartSettings } from "@/lib/chartSettings";
@@ -15,6 +14,7 @@ import DiscardReadingButton from "./DiscardReadingButton";
 import { ELEMENTS, MODALITIES } from "@/lib/dominance";
 import OnThisPage from "@/components/OnThisPage";
 import styles from "./profile.module.css";
+import { useRefreshView } from "@/components/view/useView";
 
 function cap(s: string): string {
   return s[0].toUpperCase() + s.slice(1);
@@ -74,7 +74,7 @@ export default function ReadingPanel({
   isSolarChart: boolean;
   llmEnabled: boolean;
 }) {
-  const router = useRouter();
+  const refreshView = useRefreshView();
   const [error, setError] = useState<string | null>(null);
   const { busy, streamText, generate: streamGenerate, reset } = useStreamedGeneration();
   const uiLang = useUiLanguage();
@@ -105,7 +105,7 @@ export default function ReadingPanel({
     );
     if (result.ok || result.status === 409 || result.errorCode === "already_generated") {
       // 409 ⇒ generated concurrently or hook toggled — refresh shows reality.
-      router.refresh();
+      refreshView();
       return;
     }
     reset();

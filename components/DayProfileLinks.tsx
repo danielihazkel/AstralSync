@@ -57,7 +57,7 @@ export default function DayProfileLinks({ date }: { date: string }) {
             <strong>{c.displayName}</strong>{" "}
             <Link href={momentHref(c.id, "transits", date)}>transits</Link>,{" "}
             <Link href={momentHref(c.id, "cycles", date)}>cycles</Link>,{" "}
-            <Link href={`/profiles/${c.id}?tab=journal&date=${date}`}>journal</Link>
+            <Link href={`/profile?id=${c.id}&tab=journal&date=${date}`}>journal</Link>
           </span>
         ))}
         {charts.length > shown.length && ` and ${charts.length - shown.length} more`}

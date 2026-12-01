@@ -1,6 +1,5 @@
 "use client";
 
-import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import type { Sign } from "@astralsync/astro-core";
 import type { ResolvedHebrewReading } from "@/lib/hebrewReading";
@@ -16,6 +15,7 @@ import { buildMazalSummary, hebrewBirthdayIcsEvents } from "./mazalSummary";
 import { buildIcs } from "@/lib/ics";
 import { downloadIcs } from "@/components/downloadIcs";
 import styles from "./mazal.module.css";
+import { useRefreshView } from "@/components/view/useView";
 
 function dateOnly(value: Date | string): string {
   return new Date(value).toISOString().slice(0, 10);
@@ -57,7 +57,7 @@ export default function MazalPanel({
   version: number;
   llmEnabled: boolean;
 }) {
-  const router = useRouter();
+  const refreshView = useRefreshView();
   const [genError, setGenError] = useState<string | null>(null);
   const { busy, streamText, generate: streamGenerate, reset } = useStreamedGeneration();
   const uiLang = useUiLanguage();
@@ -77,7 +77,7 @@ export default function MazalPanel({
     );
     if (result.ok || result.status === 409 || result.errorCode === "already_generated") {
       // 409 ⇒ generated concurrently or hook toggled — refresh shows reality.
-      router.refresh();
+      refreshView();
       return;
     }
     reset();

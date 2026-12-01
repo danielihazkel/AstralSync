@@ -1,5 +1,5 @@
 import { PLANETS, type CrossAspect, type Planet } from "@astralsync/astro-core";
-import { synastryAspectKey } from "@/lib/synastry";
+import { synastryAspectKey } from "@/lib/contentKeys";
 import {
   ASPECT_NAMES,
   PLANET_NAMES,

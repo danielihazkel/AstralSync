@@ -126,7 +126,7 @@ export default function ProfileList({ profiles }: { profiles: ProfileListItem[] 
           <ul className={cardStyles.list}>
             {rendered.map((p) => (
               <li key={p.id} className={cardStyles.card}>
-                <Link href={`/profiles/${p.id}`} className={cardStyles.cardLink}>
+                <Link href={`/profile?id=${p.id}`} className={cardStyles.cardLink}>
                   <span className={cardStyles.name}>{p.displayName}</span>
                   <span className={cardStyles.meta}>
                     {formatBirthDate(p.birthDate)}

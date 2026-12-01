@@ -1,7 +1,6 @@
 "use client";
 
 import { useState } from "react";
-import { useRouter } from "next/navigation";
 import {
   MAX_RELATIONSHIP_LABEL,
   MAX_RELATIONSHIP_NOTE,
@@ -11,6 +10,7 @@ import {
 } from "@/lib/relationshipMeta";
 import type { RelationshipView } from "@/lib/relationships";
 import styles from "./synastry.module.css";
+import { useRefreshView } from "@/components/view/useView";
 
 /**
  * "Save this pair" on the synastry page: label the comparison as a
@@ -27,7 +27,7 @@ export default function SaveRelationshipPanel({
   b: number;
   existing: RelationshipView | null;
 }) {
-  const router = useRouter();
+  const refreshView = useRefreshView();
   const [open, setOpen] = useState(false);
   const [kind, setKind] = useState<RelationshipKind>(existing?.kind ?? "partner");
   const [label, setLabel] = useState(existing?.label ?? "");
@@ -49,7 +49,7 @@ export default function SaveRelationshipPanel({
       return;
     }
     setOpen(false);
-    router.refresh();
+    refreshView();
   }
 
   async function remove() {
@@ -64,7 +64,7 @@ export default function SaveRelationshipPanel({
       setError("Could not remove — is the server running?");
       return;
     }
-    router.refresh();
+    refreshView();
   }
 
   if (!open) {

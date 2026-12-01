@@ -1,6 +1,5 @@
 "use client";
 
-import { useRouter } from "next/navigation";
 import { useState } from "react";
 import {
   MAX_TAGS,
@@ -9,6 +8,7 @@ import {
 } from "@/lib/journalMeta";
 import settingsStyles from "@/components/settings/settings.module.css";
 import listStyles from "@/components/profiles/ProfileList.module.css";
+import { useRefreshView } from "@/components/view/useView";
 
 /**
  * The Details tab's tag editor: free-form, comma-separated tags on the
@@ -23,7 +23,7 @@ export default function TagsEditor({
   profileId: number;
   tags: string[];
 }) {
-  const router = useRouter();
+  const refreshView = useRefreshView();
   const [editing, setEditing] = useState(false);
   const [value, setValue] = useState(tags.join(", "));
   const [busy, setBusy] = useState(false);
@@ -52,7 +52,7 @@ export default function TagsEditor({
       return;
     }
     setEditing(false);
-    router.refresh();
+    refreshView();
   }
 
   if (!editing) {

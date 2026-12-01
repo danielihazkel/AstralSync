@@ -7,7 +7,7 @@ import type { AstroView, ProfileData, WheelChart } from "@/lib/view-types";
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ refresh: () => {}, push: () => {}, replace: () => {} }),
   useSearchParams: () => new URLSearchParams(),
-  usePathname: () => "/profiles/1",
+  usePathname: () => "/profile",
 }));
 
 const { default: DetailsPanel } = await import("./DetailsPanel");
@@ -68,7 +68,7 @@ describe("DetailsPanel", () => {
 
   it("links the profile's relocation and birth-time pages", () => {
     const html = render("exact");
-    expect(html).toContain('href="/profiles/1/relocation"');
-    expect(html).toContain('href="/profiles/1/birth-time"');
+    expect(html).toContain('href="/profile/relocation?id=1"');
+    expect(html).toContain('href="/profile/birth-time?id=1"');
   });
 });

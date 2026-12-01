@@ -1,10 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { UNDO_EVENT, UNDO_TIMEOUT_MS, type UndoRequest } from "./undoBus";
 import styles from "./undo.module.css";
+import { useRefreshView } from "@/components/view/useView";
 
 type ToastState =
   | { kind: "idle" }
@@ -18,7 +18,7 @@ type ToastState =
  * replaces the first, whose item remains restorable from Settings → Trash.
  */
 export function UndoToast() {
-  const router = useRouter();
+  const refreshView = useRefreshView();
   const [state, setState] = useState<ToastState>({ kind: "idle" });
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -47,7 +47,7 @@ export function UndoToast() {
     if (ok) {
       setState({ kind: "idle" });
       req.onRestored?.();
-      router.refresh();
+      refreshView();
       return;
     }
     setState({ kind: "failed", req });

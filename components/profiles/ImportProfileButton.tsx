@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
 import { applySettingsBundle } from "@/lib/settingsBundle";
 import styles from "./ImportProfileButton.module.css";
+import { useRefreshView } from "@/components/view/useView";
 
 interface DuplicateMatch {
   index: number;
@@ -29,6 +30,7 @@ interface PendingImport {
  */
 export default function ImportProfileButton() {
   const router = useRouter();
+  const refreshView = useRefreshView();
   const inputRef = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -78,11 +80,11 @@ export default function ImportProfileButton() {
             ".",
         );
         router.push("/");
-        router.refresh();
+        refreshView();
         return;
       }
-      router.push(`/profiles/${body.id}`);
-      router.refresh();
+      router.push(`/profile?id=${body.id}`);
+      refreshView();
       return;
     }
     if (res?.status === 409) {

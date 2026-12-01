@@ -21,7 +21,7 @@ export type ShortcutAction =
   | { type: "close" }
   | { type: "pending-g" }
   | { type: "go"; href: string }
-  /** 0-based index into the profile TABS; only on /profiles/[id]. */
+  /** 0-based index into the profile TABS; only on the profile page. */
   | { type: "tab"; index: number }
   | { type: "month"; delta: -1 | 1 };
 
@@ -47,9 +47,11 @@ export interface KeyStroke {
   editable: boolean;
 }
 
-const PROFILE_PATH_RE = /^\/profiles\/(\d+)$/;
+// `path` is the location's pathname plus search: profiles are addressed by
+// query string (`/profile?id=3`, `/profile/edit?id=3` — lib/routes.ts).
+const PROFILE_PATH_RE = /^\/profile\?(?:.*&)?id=(\d+)(?:&|$)/;
 /** A profile page or any of its sub-pages (relocation, birth time, print). */
-const PROFILE_AREA_RE = /^\/profiles\/(\d+)(?:\/|$)/;
+const PROFILE_AREA_RE = /^\/profile(?:\/[a-z/-]+)?\?(?:.*&)?id=(\d+)(?:&|$)/;
 
 /** Pages with no `g` key, reachable from the palette. */
 const EXTRA_PAGES: Array<{ href: string; label: string }> = [
@@ -97,9 +99,12 @@ export function resolveShortcut(
   return null;
 }
 
-/** The profile tab a digit shortcut lands on, as a query value. */
+/** The current location with the digit shortcut's tab selected (other
+ *  params such as `version` are kept). */
 export function tabHref(path: string, index: number): string {
-  return `${path}?tab=${paramFromTab(TABS[index])}`;
+  const url = new URL(path, "http://local");
+  url.searchParams.set("tab", paramFromTab(TABS[index]));
+  return url.pathname + url.search;
 }
 
 /** Rows for the `?` help overlay. */
@@ -139,19 +144,19 @@ export function paletteCommands(
     ? [
         ...TABS.map((t) => ({
           label: `${t} tab`,
-          href: `/profiles/${m[1]}?tab=${paramFromTab(t)}`,
+          href: `/profile?id=${m[1]}&tab=${paramFromTab(t)}`,
           group: "This profile" as const,
         })),
         ...PROFILE_PAGES.map((p) => ({
           label: p.label,
-          href: `/profiles/${m[1]}/${p.path}`,
+          href: `/profile/${p.path}?id=${m[1]}`,
           group: "This profile" as const,
         })),
       ]
     : [];
   const rows: PaletteCommand[] = profiles.map((p) => ({
     label: p.displayName,
-    href: `/profiles/${p.id}`,
+    href: `/profile?id=${p.id}`,
     group: "Profiles",
   }));
   return [...pages, ...tabs, ...rows];

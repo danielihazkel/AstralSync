@@ -150,7 +150,7 @@ export default function NumerologyPanel({
         <p className={styles.note}>
           No birth name on this profile — the Life Path number comes from the
           birth date alone.{" "}
-          <Link href={`/profiles/${profileId}/edit`}>
+          <Link href={`/profile/edit?id=${profileId}`}>
             Add the full birth name
           </Link>{" "}
           to unlock the Destiny and Soul Urge numbers.

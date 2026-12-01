@@ -29,8 +29,8 @@ export default function VersionHistory({
               <Link
                 href={
                   v.version === latest
-                    ? `/profiles/${profileId}`
-                    : `/profiles/${profileId}?version=${v.version}`
+                    ? `/profile?id=${profileId}`
+                    : `/profile?id=${profileId}&version=${v.version}`
                 }
               >
                 v{v.version}

@@ -58,23 +58,23 @@ describe("resolveShortcut", () => {
   });
 
   it("maps digits to tabs only on a profile page", () => {
-    expect(resolveShortcut(key("1"), ctx({ path: "/profiles/12" }))).toEqual({
+    expect(resolveShortcut(key("1"), ctx({ path: "/profile?id=12" }))).toEqual({
       type: "tab",
       index: 0,
     });
-    expect(resolveShortcut(key("9"), ctx({ path: "/profiles/12" }))).toEqual({
+    expect(resolveShortcut(key("9"), ctx({ path: "/profile?id=12" }))).toEqual({
       type: "tab",
       index: 8,
     });
     expect(resolveShortcut(key("5"), ctx({ path: "/journal" }))).toBeNull();
-    expect(resolveShortcut(key("5"), ctx({ path: "/profiles/12/edit" }))).toBeNull();
+    expect(resolveShortcut(key("5"), ctx({ path: "/profile/edit?id=12" }))).toBeNull();
   });
 });
 
 describe("tabHref", () => {
   it("builds the tab query for a digit", () => {
-    expect(tabHref("/profiles/7", 0)).toBe("/profiles/7?tab=chart");
-    expect(tabHref("/profiles/7", TABS.length - 1)).toBe("/profiles/7?tab=details");
+    expect(tabHref("/profile?id=7", 0)).toBe("/profile?id=7&tab=chart");
+    expect(tabHref("/profile?id=7", TABS.length - 1)).toBe("/profile?id=7&tab=details");
   });
 });
 
@@ -87,24 +87,24 @@ describe("paletteCommands / filterCommands", () => {
   it("lists pages and profiles everywhere", () => {
     const items = paletteCommands("/journal", profiles);
     expect(items.some((i) => i.group === "Pages" && i.href === "/settings")).toBe(true);
-    expect(items.some((i) => i.group === "Profiles" && i.href === "/profiles/2")).toBe(true);
+    expect(items.some((i) => i.group === "Profiles" && i.href === "/profile?id=2")).toBe(true);
     expect(items.some((i) => i.group === "This profile")).toBe(false);
   });
 
   it("adds the profile tabs and its own pages on a profile page", () => {
-    const items = paletteCommands("/profiles/7", profiles);
+    const items = paletteCommands("/profile?id=7", profiles);
     const tabs = items.filter((i) => i.group === "This profile");
     expect(tabs.length).toBeGreaterThan(TABS.length);
-    expect(tabs[0].href).toBe("/profiles/7?tab=chart");
-    expect(tabs.some((i) => i.href === "/profiles/7/relocation")).toBe(true);
-    expect(tabs.some((i) => i.href === "/profiles/7/birth-time")).toBe(true);
+    expect(tabs[0].href).toBe("/profile?id=7&tab=chart");
+    expect(tabs.some((i) => i.href === "/profile/relocation?id=7")).toBe(true);
+    expect(tabs.some((i) => i.href === "/profile/birth-time?id=7")).toBe(true);
   });
 
   it("keeps the profile's commands on its sub-pages, and lists the group grid", () => {
-    const items = paletteCommands("/profiles/7/relocation", profiles);
-    expect(items.some((i) => i.href === "/profiles/7/print/cycles")).toBe(true);
+    const items = paletteCommands("/profile/relocation?id=7", profiles);
+    expect(items.some((i) => i.href === "/profile/print/cycles?id=7")).toBe(true);
     expect(items.some((i) => i.href === "/synastry/group")).toBe(true);
-    expect(paletteCommands("/profiles/77x", profiles).some((i) => i.group === "This profile")).toBe(false);
+    expect(paletteCommands("/profile?id=77x", profiles).some((i) => i.group === "This profile")).toBe(false);
   });
 
   it("filters case-insensitively and passes empty queries through", () => {

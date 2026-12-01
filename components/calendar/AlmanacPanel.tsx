@@ -141,8 +141,8 @@ export default function AlmanacPanel({
     window.history.replaceState(null, "", url);
   }
 
-  const intentQuery = intent === "" ? "" : `?intent=${intent}`;
-  const dayLink = (d: string) => `/calendar/${d}${intentQuery}`;
+  const intentQuery = intent === "" ? "" : `&intent=${intent}`;
+  const dayLink = (d: string) => `/calendar/day?date=${d}${intentQuery}`;
   const today = todayStr();
   const intentLabel =
     INTENT_OPTIONS.find((o) => o.value === intent)?.label ?? null;

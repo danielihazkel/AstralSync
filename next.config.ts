@@ -23,6 +23,24 @@ const nextConfig: NextConfig = {
     // app/sw.js/route.ts reads the worker source from disk at runtime.
     "/sw.js": ["lib/pwa/sw.src.js"],
   },
+  // Pages address records by query string (lib/routes.ts) so the Android
+  // static export can contain them; old bookmarks keep working here.
+  async redirects() {
+    return [
+      { source: "/profiles/:id(\\d+)", destination: "/profile?id=:id", permanent: false },
+      {
+        source: "/profiles/:id(\\d+)/:page(edit|birth-time|relocation|print)",
+        destination: "/profile/:page?id=:id",
+        permanent: false,
+      },
+      {
+        source: "/profiles/:id(\\d+)/print/cycles",
+        destination: "/profile/print/cycles?id=:id",
+        permanent: false,
+      },
+      { source: "/calendar/:date(\\d{4}-\\d{2}-\\d{2})", destination: "/calendar/day?date=:date", permanent: false },
+    ];
+  },
   async headers() {
     return [
       {

@@ -1,7 +1,9 @@
-import type { Metadata } from "next";
+"use client";
+
 import Link from "next/link";
-import { getGroupSynastry, type GroupPairSummary } from "@/lib/synastry";
-import { listRelationships } from "@/lib/relationships";
+import { useSearchParams } from "next/navigation";
+import { Suspense } from "react";
+import type { GroupPairSummary } from "@/lib/synastry";
 import {
   RELATIONSHIP_KINDS,
   RELATIONSHIP_KIND_LABELS,
@@ -9,15 +11,10 @@ import {
 } from "@/lib/relationshipMeta";
 import { ASPECT_NAMES, PLANET_NAMES } from "@/components/format";
 import { PLANET_GLYPH_CHARS } from "@/components/chart/glyphs";
+import { useView } from "@/components/view/useView";
+import ViewShell from "@/components/view/ViewShell";
+import type { SynastryGroupPageData } from "@/lib/views/synastryGroupPage";
 import styles from "@/components/synastry/synastry.module.css";
-
-export const metadata: Metadata = {
-  title: "Group synastry",
-  description: "Every pair of saved charts at a glance.",
-};
-
-// Snapshot data lives in the local DB; render per-request.
-export const dynamic = "force-dynamic";
 
 function StrongestCell({ pair }: { pair: GroupPairSummary }) {
   if (!pair.strongest) {
@@ -50,19 +47,42 @@ function StrongestCell({ pair }: { pair: GroupPairSummary }) {
  * is contested, so the grid shows the raw structure and links each cell to
  * the full pair page.
  */
-export default async function GroupSynastryPage({
-  searchParams,
-}: {
-  searchParams: Promise<{ kind?: string }>;
-}) {
-  const { kind: rawKind } = await searchParams;
+export default function GroupSynastryPage() {
+  return (
+    <Suspense>
+      <GroupSynastryView />
+    </Suspense>
+  );
+}
+
+function GroupSynastryView() {
+  const rawKind = useSearchParams().get("kind");
   const kind = (RELATIONSHIP_KINDS as readonly string[]).includes(rawKind ?? "")
     ? (rawKind as RelationshipKind)
     : null;
-  const [group, relationships] = await Promise.all([
-    getGroupSynastry(),
-    listRelationships(),
-  ]);
+  const { state, refresh } = useView<SynastryGroupPageData>(
+    "/api/views/synastry-group",
+  );
+  return (
+    <ViewShell
+      state={state}
+      refresh={refresh}
+      loadingText="Comparing every pair of charts…"
+      title={() => "Group synastry"}
+    >
+      {(d) => <GroupSynastryBody d={d} kind={kind} />}
+    </ViewShell>
+  );
+}
+
+function GroupSynastryBody({
+  d,
+  kind,
+}: {
+  d: SynastryGroupPageData;
+  kind: RelationshipKind | null;
+}) {
+  const { group, relationships } = d;
   const { profiles, pairs } = group;
   const byPair = new Map(pairs.map((p) => [`${p.aId}|${p.bId}`, p]));
   const pairOf = (x: number, y: number) =>
