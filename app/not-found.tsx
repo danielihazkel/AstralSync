@@ -1,4 +1,5 @@
 import NotFoundBody from "@/components/view/NotFoundBody";
+import PageTitle from "@/components/i18n/PageTitle";
 
 export const metadata = { title: "Not found" };
 
@@ -7,6 +8,7 @@ export const metadata = { title: "Not found" };
 export default function NotFound() {
   return (
     <main>
+      <PageTitle title="Nothing here" />
       <NotFoundBody />
     </main>
   );

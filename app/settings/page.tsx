@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import PageTitle from "@/components/i18n/PageTitle";
 import SettingsPanel, { SettingsHeading } from "@/components/settings/SettingsPanel";
 
 export const metadata: Metadata = {
@@ -9,6 +10,7 @@ export const metadata: Metadata = {
 export default function SettingsPage() {
   return (
     <main>
+      <PageTitle title="Settings" />
       <SettingsHeading />
       <SettingsPanel />
     </main>

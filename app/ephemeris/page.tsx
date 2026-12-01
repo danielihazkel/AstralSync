@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import PageTitle from "@/components/i18n/PageTitle";
 import EphemerisTable, {
   EphemerisTitle,
 } from "@/components/ephemeris/EphemerisTable";
@@ -17,6 +18,7 @@ export const metadata: Metadata = {
 export default function EphemerisPage() {
   return (
     <main>
+      <PageTitle title="Ephemeris" />
       <EphemerisTitle />
       <EphemerisTable />
     </main>
