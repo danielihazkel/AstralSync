@@ -33,6 +33,8 @@ export default defineConfig([
     ".next/**",
     "out/**",
     "build/**",
+    // The Capacitor project: Gradle output and the copied web export.
+    "android/**",
     "next-env.d.ts",
     // The service worker targets the worker global scope, not the app's.
     "public/sw.js",

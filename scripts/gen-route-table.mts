@@ -5,7 +5,7 @@
  * [...slug], [[...slug]]) become params; route groups "(x)" are dropped.
  *
  * Usage: node scripts/gen-route-table.mts
- * lib/mobile/routeTable.test.ts fails while the file is stale.
+ * lib/mobile/generated.test.ts fails while the file is stale.
  */
 import { readdirSync, writeFileSync } from "node:fs";
 import path from "node:path";

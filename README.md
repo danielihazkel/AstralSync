@@ -9,7 +9,10 @@ data, stores the result as an immutable snapshot in your own database, and
 never talks to an external service. On top of those stored snapshots it
 derives everything time-based — transits, returns, progressions, forecasts,
 synastry — fresh on every read. It installs as a PWA, and charts you have
-viewed remain readable with no network at all.
+viewed remain readable with no network at all. The same app also builds as
+an **Android app** that keeps everything on the phone and needs no server
+(see [ANDROID.md](ANDROID.md)), and the interface is available in English
+and in Hebrew, right-to-left (Settings → Language).
 
 Everything runs on your machine: the ephemeris math (`astronomy-engine`), the
 Hebrew calendar (`@hebcal/core`), city search (imported GeoNames data),
@@ -194,14 +197,14 @@ and the first chart on an installation is marked primary automatically.
   timeline. All of it
   feeds the **Life Story** reading, which now gets each event's timing
   rather than guessing it from the calendar.
-- **Birth time** (`/profiles/[id]/birth-time`, linked from Details and the
+- **Birth time** (`/profile/birth-time?id=…`, linked from Details and the
   life arc) — what the birth time decides across a window (where the
   Ascendant, MC and Moon change sign), and, with three or more dated life
   events, every candidate time scored against them by solar-arc directions,
   progressed angles and slow transits to the angles, with a clear /
   suggestive / inconclusive verdict and every contact shown. It never edits
   the profile.
-- **Relocation** (`/profiles/[id]/relocation`, linked from Details) — an
+- **Relocation** (`/profile/relocation?id=…`, linked from Details) — an
   astrocartography map of where on Earth each planet was rising, setting,
   culminating or anti-culminating at your birth, and the chart recast for
   any place you pick on the map or by city: the lines within 700 km, the new
@@ -343,11 +346,18 @@ prose is cached.
 
 ### AI synthesis (optional)
 
-`.env.example` ships preconfigured for OpenAI (`READING_LLM=api`,
-`gpt-4o-mini`) — paste your API key into `READING_LLM_API_KEY` to enable it;
-without a key the feature stays off. `READING_LLM` can also be `ollama`
-(local) or `anthropic`; any OpenAI-compatible endpoint works via
-`READING_LLM_BASE_URL`. When enabled it powers: the natal reading synthesis
+The simplest way to turn it on is **Settings → AI interpretations**: pick
+OpenAI or Anthropic, choose a model, paste your API key and press Test. The
+key is stored with the app's own data, is never included in exports, and —
+in the Android app, where there is no server — is sent straight from the
+phone to the provider you chose. Settings made there take precedence over
+the environment.
+
+The environment route still works for the PC app: `.env.example` ships
+preconfigured for OpenAI (`READING_LLM=api`, `gpt-4o-mini`) — paste your API
+key into `READING_LLM_API_KEY` to enable it; without a key the feature stays
+off. `READING_LLM` can also be `ollama` (local) or `anthropic`; any
+OpenAI-compatible endpoint works via `READING_LLM_BASE_URL`. When enabled it powers: the natal reading synthesis
 (once per snapshot, stored permanently, enforced by a database constraint),
 the Mazal synthesis, day/week/month forecasts, the synastry reading, and the
 chart chat, and the Life Story reading. LLM failures never degrade the rest
@@ -375,7 +385,8 @@ Edge, and install via the icon in the address bar (Android: "Add to Home
 screen"). Once installed:
 
 - Every profile page you have **visited** reloads offline, including old
-  `?version=N` history views.
+  `?version=N` history views (the page and the data it was last shown
+  with are both cached).
 - The Today dashboard computes fully offline.
 - Never-visited pages show a branded offline notice instead of a browser
   error.
@@ -401,7 +412,7 @@ content has moved on since.
 
 ```
 app/                  Next.js App Router pages + API routes (incl. app/sw.js/route.ts,
-                      the service worker route, and /profiles/[id]/print)
+                      the service worker route, and /profile/print)
 components/           React components (wizard, chart wheel, panels, Today dashboard)
 content/en/           English interpretation library (1676 Markdown entries)
 content/he/           Hebrew interpretation library (62 Markdown entries)

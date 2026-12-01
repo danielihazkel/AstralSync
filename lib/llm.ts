@@ -32,8 +32,9 @@ import type {
 /**
  * Optional LLM synthesis hook (PRD §5): a single combined reading per
  * snapshot pair, generated once and stored forever in the `reading` table.
- * OFF by default — the app is fully functional without it. Configured
- * entirely through the environment:
+ * OFF by default — the app is fully functional without it. Settings → AI
+ * interpretations (lib/appSettings.ts, resolved in lib/llmConfig.ts) takes
+ * precedence; without it the environment configures everything:
  *
  *   READING_LLM=off | ollama | api | anthropic     unset ⇒ off
  *   READING_LLM_MODEL=<model name>     required when not off
@@ -42,7 +43,7 @@ import type {
  *                                      required for api
  *   READING_LLM_API_KEY=<key>          api and anthropic modes
  *
- * Suggested anthropic model: claude-opus-5.
+ * Suggested models per provider: lib/appSettingsMeta.ts.
  */
 
 export class LlmUnavailableError extends Error {

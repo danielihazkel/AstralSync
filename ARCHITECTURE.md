@@ -58,7 +58,7 @@ AstralSync/
 
 ## 5. Data model (MySQL, PRD §6)
 
-Twelve models; access pattern is "fetch profile and its snapshots by ID" — standard PK/FK indexing only.
+Thirteen models; access pattern is "fetch profile and its snapshots by ID" — standard PK/FK indexing only.
 
 - **`profile`** — display name, optional full birth name + script (`latin|hebrew|other`), birth date, nullable birth time, time certainty, city FK, lat/lng, IANA tz, UTC offset minutes, `offset_overridden`
 - **`geo_city`** — imported once from GeoNames `cities15000` (~30k cities: name, ascii_name, country, admin1, lat/lng, population)
@@ -108,7 +108,7 @@ The math is solved; the text is the product (PRD §5). Content is a first-class,
 | Geocoding | GeoNames in MySQL + geo-tz | Google Maps / Mapbox | Offline, free, no rate limits |
 | Database | MySQL | PostgreSQL | Already installed locally; migrations keep the exit path open |
 | ORM | Prisma | Drizzle | Both fine per PRD; Prisma chosen for maturity + migration tooling |
-| Mobile | PWA | React Native | Native doubles work for zero v1 value |
+| Mobile | PWA, plus the same pages as an offline Android app (Capacitor, static export — `ANDROID.md`) | React Native | One codebase; a second native UI doubles work for no gain |
 | Calculation site | Server-side (API route) | Client-side | Single source of truth for v1; pure-JS engine keeps client-side open for Phase 3 static hosting |
 | Performance | Immutable write-once snapshots | Recompute + optimize | Compute once, read forever; editing creates a new version |
 
@@ -123,6 +123,6 @@ The math is solved; the text is the product (PRD §5). Content is a first-class,
 
 **Since shipped (originally Phase 2+ cuts):** synastry (bi-wheel, overlays, composite, Davison, group grid, saved relationships, AI reading), daily transits (plus the exactitude calendar, orb-window graph and "when is my next X" search), secondary/tertiary progressions and solar arc, solar/lunar/Jupiter/Saturn returns, annual profections, zodiacal releasing, firdaria, eclipses, chart patterns and whole-chart statistics, the Parts of Fortune and Spirit, Vertex/East Point, declinations and antiscia, essential dignities, eight house systems, opt-in minor aspects with per-browser orb settings, the Hebrew/Mazal layer, forecasts, the journal, life events and the Life Story reading, chart chat, the Today dashboard, the sky calendar and day almanac, the electional day picker, local notifications, a command palette, Trash/undo, and printable reports.
 
-**Still out of scope (deliberate cuts):** React Native, user accounts/auth, cloud hosting/CDN, asteroids/Chiron/fixed stars (see `packages/astro-core/src/points.ts` for the Chiron rationale), sidereal zodiacs, UI localization (content structure must not preclude it).
+**Still out of scope (deliberate cuts):** React Native, user accounts/auth, cloud hosting/CDN, asteroids/Chiron/fixed stars (see `packages/astro-core/src/points.ts` for the Chiron rationale), sidereal zodiacs. (UI localization, once listed here, shipped: the interface is available in Hebrew, right-to-left — `lib/i18n`.)
 
 **Phase 4 (public deployment gate):** authentication, hosted database, `@hebcal/core` GPL-2.0 license review, privacy hardening (encryption at rest, retention, GDPR-style deletion), per-route rate limiting, CI, error monitoring, security headers/CSP, client-side calculation re-evaluation. The AI generation routes carry an in-memory, single-process spend cap (`lib/generationLimiter.ts`); a multi-instance deployment needs a shared store. Privacy section §4.6 of the PRD must be revisited before any public deployment — exact birth data is near-identifying personal data; v1 stores it only on the local machine, names are optional, and every profile supports full JSON export and hard delete.

@@ -23,8 +23,12 @@ await loadContentBundle();   // lib/content.ts's loadContentIndex() is synchrono
 await installFetchShim();    // fetch('/api/…') → app/api route handlers, in-page
 ```
 
-Nothing here is wired yet: `next.config.ts` `turbopack.resolveAlias` entries
-and the Capacitor project are the next step.
+This is wired: with `BUILD_TARGET=mobile`, `next.config.ts` aliases the
+modules below through `turbopack.resolveAlias`,
+`components/mobile/MobileRuntime.tsx` runs the two calls above before the
+first render (`lib/mobile/runtimeEntry.mobile.ts`), and
+`scripts/build-mobile.mjs` produces the static export the Capacitor project
+in `android/` wraps. Building and installing: `ANDROID.md`.
 
 **Alias caveat.** `turbopack.resolveAlias` matches import *requests*. Thirteen
 `lib/` files import the database as `./db`, three import `./tz`, and six import

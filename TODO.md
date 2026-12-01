@@ -231,4 +231,4 @@ The per-task log stops at Phase 3e; later work landed as reviewed batches
 
 ## Explicitly out of scope (PRD §7)
 
-React Native / native apps · cloud hosting/CDN · asteroids, fixed stars (minor aspects and progressions, originally listed here, have since shipped) · UI localization (content structure must not preclude it)
+React Native · cloud hosting/CDN · asteroids, fixed stars (minor aspects and progressions, originally listed here, have since shipped; so have UI localization — a Hebrew, right-to-left interface — and an Android app, a Capacitor wrapper around a static export of the same pages rather than a native rewrite)
