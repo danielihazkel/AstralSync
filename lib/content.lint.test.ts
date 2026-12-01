@@ -60,6 +60,11 @@ const HE_COMPLETE_CATEGORIES: ContentCategory[] = [
   "hemisphere",
   "element_lack",
   "modality_lack",
+  "dignity",
+  "chart_pattern",
+  "natal_retrograde",
+  "solar_condition",
+  "out_of_bounds",
 ];
 
 const paragraphsOf = (md: string) => md.split(/\n\s*\n/).filter((p) => p.trim() !== "");

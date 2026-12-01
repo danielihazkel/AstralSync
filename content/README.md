@@ -151,6 +151,21 @@ Kaplan's edition — the same table as `packages/hebrew-core`),
 and planet segments use the `hebrew-core` keys (`HebrewMonthKey`,
 `ClassicalPlanet`).
 
+**Hebrew translations (729 entries under `he/`):** the natal core of the
+English library, translated key for key — `planet_in_sign` ×120,
+`planet_in_house` ×120, `aspect` ×199, `angle_aspect` ×100, `point_in_sign`
+×60, `ascendant_sign` ×12, `mc_sign` ×12, `dignity` ×28, `chart_pattern` ×5,
+`natal_retrograde` ×8, `solar_condition` ×3, `out_of_bounds` ×1,
+`element_dominance` ×4, `modality_dominance` ×3, `life_path` / `destiny` /
+`soul_urge` ×12 each, `chart_shape` ×7, `hemisphere` ×4, `element_lack` ×4
+and `modality_lack` ×3 — everything the natal Reading and the Chart tab's
+Shape & balance show. A reader whose interface is Hebrew gets these in
+Hebrew and every other category (transits, synastry, cycles, moon phases)
+in English until it is translated: the loader falls back entry by entry
+(`loadLocalizedIndex`). Rules, terms and title patterns are in
+[TRANSLATING-he.md](TRANSLATING-he.md); the lint holds each finished
+category complete and checks every translation against its original.
+
 ### Hebrew authoring notes
 
 - Keys stay ASCII (they come from the snapshot); titles and bodies are
