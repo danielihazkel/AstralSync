@@ -12,6 +12,8 @@ import type {
 } from "@astralsync/astro-core";
 import type { ClassicalPlanet, HebrewMonthKey } from "@astralsync/hebrew-core";
 import type { TzWarning } from "@/lib/tz";
+import type { UiLanguage } from "@/lib/appSettingsMeta";
+import { formatCivilDate } from "@/lib/i18n/format";
 
 /** Pure display formatters and label maps shared across the UI. */
 
@@ -174,8 +176,10 @@ export const TZ_WARNING_COPY: Record<TzWarning, string> = {
 };
 
 /** Minutes east of UTC → "UTC+02:00" / "UTC−05:30" / "UTC±00:00". */
-/** 1 → "1st", 2 → "2nd", 3 → "3rd", 4–12 → "th" — houses only. */
-export function ordinalHouse(house: number): string {
+/** 1 → "1st", 2 → "2nd", 3 → "3rd", 4–12 → "th" — houses only. In
+ *  Hebrew the house number reads as a plain cardinal ("בית 10"). */
+export function ordinalHouse(house: number, lang: UiLanguage = "en"): string {
+  if (lang === "he") return String(house);
   const suffix =
     house === 1 ? "st" : house === 2 ? "nd" : house === 3 ? "rd" : "th";
   return `${house}${suffix}`;
@@ -200,9 +204,11 @@ export function formatDegreeInSign(deg: number): string {
   return `${d}°${String(m).padStart(2, "0")}′`;
 }
 
-/** "23°26′ N" / "5°09′ S" for a signed declination (N positive). */
-export function formatDeclination(dec: number): string {
-  return `${formatDegreeInSign(Math.abs(dec))} ${dec < 0 ? "S" : "N"}`;
+/** "23°26′ N" / "5°09′ S" for a signed declination (N positive); Hebrew
+ *  uses צ׳ / ד׳ (north / south). */
+export function formatDeclination(dec: number, lang: UiLanguage = "en"): string {
+  const hemi = lang === "he" ? (dec < 0 ? "ד׳" : "צ׳") : dec < 0 ? "S" : "N";
+  return `${formatDegreeInSign(Math.abs(dec))} ${hemi}`;
 }
 
 const MONTHS = [
@@ -220,9 +226,11 @@ const MONTHS = [
   "December",
 ];
 
-/** "YYYY-MM-DD" → "March 4, 1990" (locale-independent, SSR-safe). */
-export function formatBirthDate(iso: string): string {
+/** "YYYY-MM-DD" → "March 4, 1990" (no time-zone shift, SSR-safe); Hebrew
+ *  → "4 במרץ 1990". */
+export function formatBirthDate(iso: string, lang: UiLanguage = "en"): string {
   const [y, m, d] = iso.split("-").map(Number);
+  if (lang === "he") return formatCivilDate("he", iso);
   return `${MONTHS[m - 1]} ${d}, ${y}`;
 }
 
