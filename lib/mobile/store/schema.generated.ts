@@ -1183,6 +1183,20 @@ export const storeSchema: StoreSchema = {
           "isUpdatedAt": false
         },
         {
+          "name": "lang",
+          "kind": "scalar",
+          "type": "String",
+          "isRequired": true,
+          "isList": false,
+          "isId": false,
+          "isUnique": false,
+          "isUpdatedAt": false,
+          "default": {
+            "kind": "value",
+            "value": "en"
+          }
+        },
+        {
           "name": "createdAt",
           "kind": "scalar",
           "type": "DateTime",
@@ -1234,10 +1248,11 @@ export const storeSchema: StoreSchema = {
           ]
         },
         {
-          "name": "astroSnapshotId_generator",
+          "name": "astroSnapshotId_generator_lang",
           "fields": [
             "astroSnapshotId",
-            "generator"
+            "generator",
+            "lang"
           ]
         }
       ],
@@ -1319,6 +1334,20 @@ export const storeSchema: StoreSchema = {
           "isId": false,
           "isUnique": false,
           "isUpdatedAt": false
+        },
+        {
+          "name": "lang",
+          "kind": "scalar",
+          "type": "String",
+          "isRequired": true,
+          "isList": false,
+          "isId": false,
+          "isUnique": false,
+          "isUpdatedAt": false,
+          "default": {
+            "kind": "value",
+            "value": "en"
+          }
         },
         {
           "name": "createdAt",
@@ -1458,6 +1487,20 @@ export const storeSchema: StoreSchema = {
           "isUpdatedAt": false
         },
         {
+          "name": "lang",
+          "kind": "scalar",
+          "type": "String",
+          "isRequired": true,
+          "isList": false,
+          "isId": false,
+          "isUnique": false,
+          "isUpdatedAt": false,
+          "default": {
+            "kind": "value",
+            "value": "en"
+          }
+        },
+        {
           "name": "createdAt",
           "kind": "scalar",
           "type": "DateTime",
@@ -1509,10 +1552,11 @@ export const storeSchema: StoreSchema = {
           ]
         },
         {
-          "name": "profileAId_profileBId",
+          "name": "profileAId_profileBId_lang",
           "fields": [
             "profileAId",
-            "profileBId"
+            "profileBId",
+            "lang"
           ]
         }
       ],
@@ -1904,6 +1948,20 @@ export const storeSchema: StoreSchema = {
           "isUpdatedAt": false
         },
         {
+          "name": "lang",
+          "kind": "scalar",
+          "type": "String",
+          "isRequired": true,
+          "isList": false,
+          "isId": false,
+          "isUnique": false,
+          "isUpdatedAt": false,
+          "default": {
+            "kind": "value",
+            "value": "en"
+          }
+        },
+        {
           "name": "createdAt",
           "kind": "scalar",
           "type": "DateTime",
@@ -1941,16 +1999,63 @@ export const storeSchema: StoreSchema = {
           ]
         },
         {
-          "name": "profileId_mode_kind_periodStart",
+          "name": "profileId_mode_kind_periodStart_lang",
           "fields": [
             "profileId",
             "mode",
             "kind",
-            "periodStart"
+            "periodStart",
+            "lang"
           ]
         }
       ],
       "autoincrement": "id"
+    },
+    "AppSetting": {
+      "name": "AppSetting",
+      "delegate": "appSetting",
+      "scalars": [
+        {
+          "name": "key",
+          "kind": "scalar",
+          "type": "String",
+          "isRequired": true,
+          "isList": false,
+          "isId": true,
+          "isUnique": false,
+          "isUpdatedAt": false
+        },
+        {
+          "name": "value",
+          "kind": "scalar",
+          "type": "String",
+          "isRequired": true,
+          "isList": false,
+          "isId": false,
+          "isUnique": false,
+          "isUpdatedAt": false
+        },
+        {
+          "name": "updatedAt",
+          "kind": "scalar",
+          "type": "DateTime",
+          "isRequired": true,
+          "isList": false,
+          "isId": false,
+          "isUnique": false,
+          "isUpdatedAt": true
+        }
+      ],
+      "relations": [],
+      "uniques": [
+        {
+          "name": "key",
+          "fields": [
+            "key"
+          ]
+        }
+      ],
+      "autoincrement": null
     }
   },
   "enums": {

@@ -165,7 +165,7 @@ describe("soft delete → trash → restore → purge", () => {
     await prisma().reading.create({
       data: { astroSnapshotId: astro.snapshotId, bodyMd: "first", generator: "llm" },
     });
-    const archiveId = await archiveReading(astro.snapshotId, "llm");
+    const archiveId = await archiveReading(astro.snapshotId, "llm", "en");
     expect((await listTrash()).readings.map((r) => r.excerpt)).toEqual(["first"]);
     await prisma().reading.create({
       data: { astroSnapshotId: astro.snapshotId, bodyMd: "regenerated", generator: "llm" },

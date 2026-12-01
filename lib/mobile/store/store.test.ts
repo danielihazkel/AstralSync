@@ -142,7 +142,7 @@ describe("unique keys and errors", () => {
     const key = { profileId: p.id, mode: "western" as const, kind: "day" as const, periodStart: new Date("2026-03-01T00:00:00Z") };
     await db.forecast.create({ data: { ...key, natalVersion: 1, bodyMd: "x" } });
     const row = await db.forecast.findUnique({
-      where: { profileId_mode_kind_periodStart: { ...key, periodStart: new Date("2026-03-01T00:00:00Z") } },
+      where: { profileId_mode_kind_periodStart_lang: { ...key, periodStart: new Date("2026-03-01T00:00:00Z"), lang: "en" } },
     });
     expect(row?.bodyMd).toBe("x");
     await expectCode(db.forecast.create({ data: { ...key, natalVersion: 2, bodyMd: "y" } }), "P2002");

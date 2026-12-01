@@ -34,7 +34,7 @@ describe("generated mobile tables", () => {
   it("names compound unique keys the way Prisma's where-input does", () => {
     expect(storeSchema.models.AstroSnapshot.uniques.map((u) => u.name)).toContain("profileId_version");
     expect(storeSchema.models.Forecast.uniques.map((u) => u.name)).toContain(
-      "profileId_mode_kind_periodStart",
+      "profileId_mode_kind_periodStart_lang",
     );
   });
 
