@@ -878,6 +878,28 @@ export interface PersonalContext {
  * event list simply omits its section, it never gates generation.
  * Exported for lib/chat.ts, whose system prompt carries the same context.
  */
+/** Output language of a generation ("en" | "he" — lib/appSettings.ts
+ *  UiLanguage; restated here because this module stays DB-free). */
+export type OutputLanguage = "en" | "he";
+
+/**
+ * The Hebrew-output instruction shared by every prompt. The data and the
+ * Western library entries stay English; the model writes Hebrew. Hebrew
+ * second person is gendered and the person's gender is not recorded, so the
+ * prompt asks for neutral constructions rather than a guess.
+ */
+export const HEBREW_OUTPUT_INSTRUCTION = [
+  "Write the entire response in Modern Hebrew (עברית) — fluent and natural, as a native Hebrew-speaking astrologer would write it. Do not include English sentences.",
+  "The data and any English interpretation entries below are source material: convey their meaning in Hebrew; never quote them in English.",
+  "Use the standard Hebrew astrological terms (for example: טלה, שור, תאומים, סרטן; שמש, ירח, מרקורי, ונוס, מאדים, צדק, שבתאי; צמידות, ריבוע, טריגון, אופוזיציה, סקסטייל; אופק עולה, בית עשירי).",
+  "Hebrew second person is gendered and the person's gender is unknown: prefer gender-neutral phrasing (infinitives, impersonal or plural constructions) over guessing.",
+  "Keep the requested Markdown formatting and length; names of people stay as given.",
+].join("\n");
+
+function languageLines(lang: OutputLanguage): string {
+  return lang === "he" ? HEBREW_OUTPUT_INSTRUCTION : "";
+}
+
 export function renderPersonalSections(
   personal: PersonalContext,
 ): [birth: string, numerology: string, events: string] {
@@ -905,6 +927,7 @@ export function buildReadingPrompt(
   resolved: ResolvedReading,
   chart: WheelChart,
   personal: PersonalContext,
+  lang: OutputLanguage = "en",
 ): string {
   const { dominance } = resolved;
   const counts = Object.entries(dominance.counts)
@@ -933,6 +956,7 @@ export function buildReadingPrompt(
       ? "Birth time is unknown (solar chart): do not mention houses or a rising sign."
       : "",
     `Element distribution across the ten planets: ${counts} (dominant: ${dominance.dominant}).`,
+    languageLines(lang),
   ]
     .filter(Boolean)
     .join("\n");
@@ -965,6 +989,7 @@ export function buildHebrewReadingPrompt(
   mazal: StoredMazal,
   gematria: StoredHebrewGematria,
   personal: PersonalContext,
+  lang: OutputLanguage = "en",
 ): string {
   const sections = resolved.sections
     .map((s) => `### ${s.title} (${s.source})\n${s.bodyMd}`)
@@ -976,8 +1001,12 @@ export function buildHebrewReadingPrompt(
     personal.events.length > 0
       ? "The person's recorded life events are also included — you may draw on them for grounding and context; do not simply retell them."
       : "",
-    "The interpretation entries are written in Hebrew: draw on their ideas and translate them — do not quote them untranslated.",
-    "Write the reading entirely in English. Keep key Hebrew terms transliterated (mazal, Sefer Yetzirah, gematria, mispar katan), with a brief gloss where helpful.",
+    lang === "he"
+      ? "The interpretation entries are written in Hebrew: draw on their ideas in your own words rather than quoting them verbatim."
+      : "The interpretation entries are written in Hebrew: draw on their ideas and translate them — do not quote them untranslated.",
+    lang === "he"
+      ? HEBREW_OUTPUT_INSTRUCTION
+      : "Write the reading entirely in English. Keep key Hebrew terms transliterated (mazal, Sefer Yetzirah, gematria, mispar katan), with a brief gloss where helpful.",
     "Weave everything into a single original reading of roughly 300 to 400 words in Markdown",
     "(paragraphs, optional **bold** and *italic*; no headings, no HTML, no links).",
     "Synthesize rather than summarize each entry separately: point out the reinforcements and tensions between them.",
@@ -1012,6 +1041,7 @@ export function buildHebrewReadingPrompt(
 export function buildSynastryReadingPrompt(
   view: SynastryData,
   entries: ContentEntry[],
+  lang: OutputLanguage = "en",
 ): string {
   const aName = view.a.displayName;
   const bName = view.b.displayName;
@@ -1038,6 +1068,7 @@ export function buildSynastryReadingPrompt(
     moonSide
       ? `${moonSide}'s Moon sign is uncertain: hedge any claims that depend on that Moon.`
       : "",
+    languageLines(lang),
   ]
     .filter(Boolean)
     .join("\n");
@@ -1067,6 +1098,7 @@ export function buildLifeStoryPrompt(
   chart: WheelChart,
   numerology: NumeroDerivation | null,
   events: LifeEventPromptItem[],
+  lang: OutputLanguage = "en",
 ): string {
   const instructions = [
     "You are writing one Life Story reading for an astrology and numerology app — an overall read of a person's life so far.",
@@ -1080,6 +1112,7 @@ export function buildLifeStoryPrompt(
     chart.isSolarChart
       ? "Birth time is unknown (solar chart): do not mention houses or a rising sign."
       : "",
+    languageLines(lang),
   ]
     .filter(Boolean)
     .join("\n");
@@ -1136,6 +1169,7 @@ export function buildWesternForecastPrompt(
   chart: WheelChart,
   aspectContext: ForecastAspectContext,
   personal: PersonalContext,
+  lang: OutputLanguage = "en",
 ): string {
   const kind = summary.period.kind;
   const instructions = [
@@ -1161,6 +1195,7 @@ export function buildWesternForecastPrompt(
     summary.natal.moonUncertain
       ? "The natal Moon sign is uncertain: hedge any claims that depend on contacts to the natal Moon."
       : "",
+    languageLines(lang),
   ]
     .filter(Boolean)
     .join("\n");
@@ -1201,6 +1236,7 @@ export function buildHebrewForecastPrompt(
   natalGematria: StoredHebrewGematria,
   monthContext: ContentEntry[],
   personal: PersonalContext,
+  lang: OutputLanguage = "en",
 ): string {
   const kind = summary.period.kind;
   const instructions = [
@@ -1209,10 +1245,14 @@ export function buildHebrewForecastPrompt(
     personal.events.length > 0
       ? "The person's recorded life events are also included for personal context — use them to ground the forecast; do not retell them."
       : "",
-    "The interpretation entries are written in Hebrew: draw on their ideas and translate them — do not quote them untranslated.",
+    lang === "he"
+      ? "The interpretation entries are written in Hebrew: draw on their ideas in your own words rather than quoting them verbatim."
+      : "The interpretation entries are written in Hebrew: draw on their ideas and translate them — do not quote them untranslated.",
     "Relate the period's energies (month mazal, day planets, date gematria) to the natal chart: where they reinforce the person's natal mazal and where they pull against it.",
     "Hebrew dates use the daytime mapping — after sunset the next Hebrew day has already begun; do not present dates as exact to the hour.",
-    "Write the forecast entirely in English. Keep key Hebrew terms transliterated (mazal, Sefer Yetzirah, gematria), with a brief gloss where helpful.",
+    lang === "he"
+      ? HEBREW_OUTPUT_INSTRUCTION
+      : "Write the forecast entirely in English. Keep key Hebrew terms transliterated (mazal, Sefer Yetzirah, gematria), with a brief gloss where helpful.",
     `Weave everything into a single original forecast of roughly ${FORECAST_WORDS[kind]} words in Markdown`,
     "(paragraphs, optional **bold** and *italic*, optional - lists; no headings, no HTML, no links).",
     "Address the reader as \"you\", gender-neutrally. Be concrete and even-handed — openings and frictions both. No promises, no fortune-telling: describe climates and invitations, not fixed outcomes.",

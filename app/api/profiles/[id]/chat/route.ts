@@ -15,6 +15,7 @@ import { getProfileView } from "@/lib/snapshots";
 import { streamGenerationResponse } from "@/lib/streamGeneration";
 import { chatSchema } from "@/lib/validation";
 import { llmClient } from "@/lib/llmConfig";
+import { loadUiLanguage } from "@/lib/appSettings";
 import {
   toNumeroDerivation,
   toStoredHebrewGematria,
@@ -134,6 +135,7 @@ export async function POST(
         }
       : null,
     view.astro.llmReading.bodyMd,
+    await loadUiLanguage(),
   );
 
   return streamGenerationResponse({

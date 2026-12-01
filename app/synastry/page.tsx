@@ -39,6 +39,7 @@ import type { SynastrySide } from "@/lib/synastry";
 import OnThisPage, { type PageSection } from "@/components/OnThisPage";
 import styles from "@/components/synastry/synastry.module.css";
 import { llmClient } from "@/lib/llmConfig";
+import { loadUiLanguage } from "@/lib/appSettings";
 
 // Snapshot data lives in the local DB; render per-request. Synastry is an
 // ephemeral read — recomputed from the two stored charts on every view,
@@ -177,7 +178,11 @@ export default async function SynastryPage({
     view;
 
   // The pair's stored AI reading (order-insensitive slot) + staleness.
-  const storedReading = await getSynastryReading(query.data.a, query.data.b);
+  const storedReading = await getSynastryReading(
+    query.data.a,
+    query.data.b,
+    await loadUiLanguage(),
+  );
   const relationship = await getRelationship(query.data.a, query.data.b);
   const [pairA] = normalizePair(query.data.a, query.data.b);
   const currentA = a.profileId === pairA ? a.version : b.version;

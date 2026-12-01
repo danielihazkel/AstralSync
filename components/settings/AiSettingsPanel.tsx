@@ -6,7 +6,7 @@ import {
   SUGGESTED_MODELS,
   type LlmProvider,
   type PublicAiSettings,
-} from "@/lib/appSettings";
+} from "@/lib/appSettingsMeta";
 import styles from "./settings.module.css";
 
 const PROVIDER_OPTIONS: Array<{ value: LlmProvider; label: string }> = [

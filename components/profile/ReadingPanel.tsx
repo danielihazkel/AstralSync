@@ -7,6 +7,8 @@ import { loadChartSettings } from "@/lib/chartSettings";
 import type { ReadingSlot, ResolvedReading } from "@/lib/content";
 import type { AstroView } from "@/lib/view-types";
 import Markdown from "@/components/Markdown";
+import { useUiLanguage } from "@/components/useUiLanguage";
+import { textDirection } from "@/lib/languageSettings";
 import { useStreamedGeneration } from "@/components/useStreamedGeneration";
 import ChatPanel from "./ChatPanel";
 import DiscardReadingButton from "./DiscardReadingButton";
@@ -75,6 +77,7 @@ export default function ReadingPanel({
   const router = useRouter();
   const [error, setError] = useState<string | null>(null);
   const { busy, streamText, generate: streamGenerate, reset } = useStreamedGeneration();
+  const uiLang = useUiLanguage();
 
   // Node sections come in both variants when mean and true disagree on the
   // sign; show the one matching the wheel pref (loaded post-mount, like
@@ -217,7 +220,7 @@ export default function ReadingPanel({
             Generated once by {llmReading.modelName ?? "a local model"} on{" "}
             {dateOnly(llmReading.createdAt)} — stored with this snapshot.
           </p>
-          <div className={styles.readingBody}>
+          <div className={styles.readingBody} {...textDirection(llmReading.lang)}>
             <Markdown md={llmReading.bodyMd} />
           </div>
           <div className={styles.actionRow}>
@@ -238,7 +241,11 @@ export default function ReadingPanel({
               <p className={styles.readingSource}>
                 {busy ? "Generating…" : "Finishing up…"}
               </p>
-              <div className={styles.readingBody} aria-live="polite">
+              <div
+                className={styles.readingBody}
+                aria-live="polite"
+                {...textDirection(uiLang)}
+              >
                 <Markdown md={streamText} />
               </div>
             </section>

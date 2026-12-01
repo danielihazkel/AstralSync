@@ -32,6 +32,8 @@ import type { EventHebrewInfo } from "@/lib/hebrewAnniversaries";
 import EventSky from "./EventSky";
 import LifeArc, { type LifeArcPeriods } from "./LifeArc";
 import Markdown from "@/components/Markdown";
+import { useUiLanguage } from "@/components/useUiLanguage";
+import { textDirection } from "@/lib/languageSettings";
 import DiscardReadingButton from "@/components/profile/DiscardReadingButton";
 import { announceUndo, restoreFromTrash } from "@/components/undo/undoBus";
 import { useStreamedGeneration } from "@/components/useStreamedGeneration";
@@ -168,6 +170,7 @@ export default function LifeEventsPanel({
   const [genError, setGenError] = useState<string | null>(null);
   const { busy, streamText, generate: streamGenerate, reset } =
     useStreamedGeneration();
+  const uiLang = useUiLanguage();
 
   // Hebrew dates and anniversaries for the day-dated events — computed in
   // the browser by dynamic import (hebcal stays out of the first bundle).
@@ -475,7 +478,7 @@ export default function LifeEventsPanel({
                 it and generate again to include them.
               </p>
             )}
-            <div className={styles.readingBody}>
+            <div className={styles.readingBody} {...textDirection(lifeStoryReading.lang)}>
               <Markdown md={lifeStoryReading.bodyMd} />
             </div>
             <div className={styles.actionRow}>
@@ -491,7 +494,11 @@ export default function LifeEventsPanel({
                 <p className={styles.readingSource}>
                   {busy ? "Generating…" : "Finishing up…"}
                 </p>
-                <div className={styles.readingBody} aria-live="polite">
+                <div
+                  className={styles.readingBody}
+                  aria-live="polite"
+                  {...textDirection(uiLang)}
+                >
                   <Markdown md={streamText} />
                 </div>
               </div>

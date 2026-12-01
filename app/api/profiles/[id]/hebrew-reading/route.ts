@@ -13,6 +13,7 @@ import { birthDataFromProfile } from "@/lib/promptData";
 import { streamGenerationResponse } from "@/lib/streamGeneration";
 import { archiveReading } from "@/lib/trash";
 import { llmClient } from "@/lib/llmConfig";
+import { loadUiLanguage } from "@/lib/appSettings";
 import {
   toNumeroDerivation,
   toStoredHebrewGematria,
@@ -64,6 +65,7 @@ export async function POST(
     return NextResponse.json({ error: "invalid_version" }, { status: 400 });
   }
 
+  const lang = await loadUiLanguage();
   const view = await getProfileView(id, version);
   if (!view) {
     return NextResponse.json({ error: "not_found" }, { status: 404 });
@@ -88,11 +90,17 @@ export async function POST(
   // data, numerology, and any recorded life events — an empty event list
   // generates fine, it just omits its section.
   const events = (await listLifeEvents(id)) ?? [];
-  const prompt = buildHebrewReadingPrompt(resolved, mazal, gematria, {
-    birth: birthDataFromProfile(view.profile),
-    numerology: toNumeroDerivation(view.numero),
-    events,
-  });
+  const prompt = buildHebrewReadingPrompt(
+    resolved,
+    mazal,
+    gematria,
+    {
+      birth: birthDataFromProfile(view.profile),
+      numerology: toNumeroDerivation(view.numero),
+      events,
+    },
+    lang,
+  );
 
   // Shared by both paths: persistence semantics are identical.
   const persist = async (bodyMd: string) => {
@@ -104,6 +112,7 @@ export async function POST(
           numeroSnapshotId: view.numero.snapshotId,
           bodyMd,
           generator: "hebrew_llm",
+          lang,
           modelName: client.modelName,
           contentVersion: resolved.contentVersion,
         },
@@ -114,6 +123,7 @@ export async function POST(
           modelName: reading.modelName,
           contentVersion: reading.contentVersion,
           createdAt: reading.createdAt,
+          lang: reading.lang,
         },
       };
     } catch (e) {
@@ -178,7 +188,11 @@ export async function DELETE(
     return NextResponse.json({ error: "not_found" }, { status: 404 });
   }
   // Into the Trash (undoable) rather than gone — see the natal route.
-  const archiveId = await archiveReading(view.astro.snapshotId, "hebrew_llm");
+  const archiveId = await archiveReading(
+    view.astro.snapshotId,
+    "hebrew_llm",
+    await loadUiLanguage(),
+  );
   if (archiveId === null) {
     return NextResponse.json({ error: "not_found" }, { status: 404 });
   }

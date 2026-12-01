@@ -3,11 +3,12 @@ import { Prisma } from "@prisma/client";
 import { prisma } from "./db";
 import type { CivilDate, ForecastKind, ForecastMode } from "./forecast";
 import type { StoredChart, WheelChart } from "./view-types";
+import type { UiLanguage } from "./appSettings";
 
 /**
  * Prisma glue for AI period forecasts — the impure half of lib/forecast.ts,
  * mirroring the computeTransits/getTransitView split. One row per
- * (profile, mode, kind, periodStart); the unique key is the cost control:
+ * (profile, mode, kind, periodStart, lang); the unique key is the cost control:
  * a period is generated at most once until explicitly discarded.
  */
 
@@ -18,6 +19,8 @@ export interface StoredForecast {
   createdAt: Date;
   /** Astro snapshot version the forecast was generated against. */
   natalVersion: number;
+  /** Language the forecast was written in. */
+  lang: string;
 }
 
 /** `@db.Date` column value for a civil day (UTC midnight, date-only). */
@@ -31,6 +34,7 @@ function serialize(row: {
   contentVersion: string | null;
   createdAt: Date;
   natalVersion: number;
+  lang: string;
 }): StoredForecast {
   return {
     bodyMd: row.bodyMd,
@@ -38,6 +42,7 @@ function serialize(row: {
     contentVersion: row.contentVersion,
     createdAt: row.createdAt,
     natalVersion: row.natalVersion,
+    lang: row.lang,
   };
 }
 
@@ -46,14 +51,16 @@ export async function getForecast(
   mode: ForecastMode,
   kind: ForecastKind,
   periodStart: CivilDate,
+  lang: UiLanguage,
 ): Promise<StoredForecast | null> {
   const row = await prisma.forecast.findUnique({
     where: {
-      profileId_mode_kind_periodStart: {
+      profileId_mode_kind_periodStart_lang: {
         profileId,
         mode,
         kind,
         periodStart: periodStartValue(periodStart),
+        lang,
       },
     },
   });
@@ -70,6 +77,7 @@ export async function createForecast(args: {
   bodyMd: string;
   modelName: string;
   contentVersion: string;
+  lang: UiLanguage;
 }): Promise<StoredForecast> {
   const row = await prisma.forecast.create({
     data: {
@@ -81,6 +89,7 @@ export async function createForecast(args: {
       bodyMd: args.bodyMd,
       modelName: args.modelName,
       contentVersion: args.contentVersion,
+      lang: args.lang,
     },
   });
   return serialize(row);
@@ -92,15 +101,17 @@ export async function deleteForecast(
   mode: ForecastMode,
   kind: ForecastKind,
   periodStart: CivilDate,
+  lang: UiLanguage,
 ): Promise<boolean> {
   try {
     await prisma.forecast.delete({
       where: {
-        profileId_mode_kind_periodStart: {
+        profileId_mode_kind_periodStart_lang: {
           profileId,
           mode,
           kind,
           periodStart: periodStartValue(periodStart),
+          lang,
         },
       },
     });

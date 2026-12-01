@@ -114,6 +114,7 @@ describe("export/import field parity", () => {
       bodyMd: "f",
       modelName: "m",
       contentVersion: "1",
+      lang: "he",
       createdAt: DATE,
     });
     expect(parityOf(forecast, forecastSchema)).toEqual([]);
@@ -127,6 +128,7 @@ describe("export/import field parity", () => {
       generator: "llm",
       modelName: null,
       contentVersion: null,
+      lang: "en",
       createdAt: DATE,
       discardedAt: DATE,
     });
@@ -141,6 +143,7 @@ describe("export/import field parity", () => {
       bodyMd: "s",
       modelName: null,
       contentVersion: null,
+      lang: "en",
       createdAt: DATE,
     });
     expect(parityOf(pair, synastryReadingSchema)).toEqual([]);

@@ -20,6 +20,7 @@ import {
 } from "@/lib/synastry";
 import { synastryQuerySchema } from "@/lib/validation";
 import { llmClient } from "@/lib/llmConfig";
+import { loadUiLanguage } from "@/lib/appSettings";
 
 const NO_STORE = { "Cache-Control": "no-store" };
 
@@ -52,7 +53,7 @@ export async function GET(req: NextRequest) {
       { status: 404, headers: NO_STORE },
     );
   }
-  const reading = await getSynastryReading(a, b);
+  const reading = await getSynastryReading(a, b, await loadUiLanguage());
   const [pairA] = normalizePair(a, b);
   // Stored versions follow the sorted pair; view sides follow query order.
   const currentA = view.a.profileId === pairA ? view.a.version : view.b.version;
@@ -108,7 +109,8 @@ export async function POST(req: NextRequest) {
       { status: 404, headers: NO_STORE },
     );
   }
-  if (await getSynastryReading(a, b)) {
+  const lang = await loadUiLanguage();
+  if (await getSynastryReading(a, b, lang)) {
     return NextResponse.json(
       { error: "already_generated" },
       { status: 409, headers: NO_STORE },
@@ -121,7 +123,7 @@ export async function POST(req: NextRequest) {
     // The tightest angle contacts join the same context list — authored
     // synastry_angle_aspect entries or their natal angle archetypes.
     ...resolveSynastryAngleEntries(view.angleContacts, index),
-  ]);
+  ], lang);
   const [pairA, pairB] = normalizePair(a, b);
   const versionOf = (profileId: number) =>
     view.a.profileId === profileId ? view.a.version : view.b.version;
@@ -137,6 +139,7 @@ export async function POST(req: NextRequest) {
           bodyMd,
           modelName: client.modelName,
           contentVersion: index.version,
+          lang,
         },
       });
       return {
@@ -204,7 +207,11 @@ export async function DELETE(req: NextRequest) {
   try {
     await prisma.synastryReading.delete({
       where: {
-        profileAId_profileBId: { profileAId: pairA, profileBId: pairB },
+        profileAId_profileBId_lang: {
+          profileAId: pairA,
+          profileBId: pairB,
+          lang: await loadUiLanguage(),
+        },
       },
     });
   } catch (e) {

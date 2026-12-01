@@ -35,6 +35,7 @@ import { ensureHebrewSnapshot, getProfileView } from "@/lib/snapshots";
 import { streamGenerationResponse } from "@/lib/streamGeneration";
 import { forecastParamsSchema, type ForecastParams } from "@/lib/validation";
 import { llmClient } from "@/lib/llmConfig";
+import { loadUiLanguage } from "@/lib/appSettings";
 import {
   toNumeroDerivation,
   toStoredHebrewGematria,
@@ -70,6 +71,7 @@ function serializeForecast(f: StoredForecast) {
     contentVersion: f.contentVersion,
     createdAt: f.createdAt,
     natalVersion: f.natalVersion,
+    lang: f.lang,
   };
 }
 
@@ -118,7 +120,8 @@ export async function GET(
   }
 
   const period = periodFor(parsed.kind, parsed.mode, civilFromParam(parsed.date));
-  const forecast = await getForecast(id, parsed.mode, parsed.kind, period.start);
+  const lang = await loadUiLanguage();
+  const forecast = await getForecast(id, parsed.mode, parsed.kind, period.start, lang);
   return NextResponse.json(
     {
       period,
@@ -194,7 +197,8 @@ export async function POST(
   if (parsed instanceof NextResponse) return parsed;
 
   const period = periodFor(parsed.kind, parsed.mode, civilFromParam(parsed.date));
-  const existing = await getForecast(id, parsed.mode, parsed.kind, period.start);
+  const lang = await loadUiLanguage();
+  const existing = await getForecast(id, parsed.mode, parsed.kind, period.start, lang);
   if (existing) {
     return NextResponse.json(
       { error: "already_generated" },
@@ -229,7 +233,7 @@ export async function POST(
     const chart = toWheelChart(view.astro);
     const summary = computeWesternPeriodSummary(chart, view.astro.version, period);
     const entries = westernEntries(summary.topAspects);
-    prompt = buildWesternForecastPrompt(summary, chart, entries, personal);
+    prompt = buildWesternForecastPrompt(summary, chart, entries, personal, lang);
     natalVersion = view.astro.version;
     contentVersion = loadContentIndex().version;
   } else {
@@ -255,6 +259,7 @@ export async function POST(
       toStoredHebrewGematria(view.hebrew),
       entries,
       personal,
+      lang,
     );
     natalVersion = view.astro.version;
     contentVersion = index.version;
@@ -272,6 +277,7 @@ export async function POST(
         bodyMd,
         modelName: client.modelName,
         contentVersion,
+        lang,
       });
       return { done: { period, forecast: serializeForecast(forecast) } };
     } catch (e) {
@@ -334,7 +340,13 @@ export async function DELETE(
   if (parsed instanceof NextResponse) return parsed;
 
   const period = periodFor(parsed.kind, parsed.mode, civilFromParam(parsed.date));
-  const deleted = await deleteForecast(id, parsed.mode, parsed.kind, period.start);
+  const deleted = await deleteForecast(
+    id,
+    parsed.mode,
+    parsed.kind,
+    period.start,
+    await loadUiLanguage(),
+  );
   if (!deleted) {
     return NextResponse.json(
       { error: "not_found" },

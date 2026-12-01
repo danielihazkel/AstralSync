@@ -28,6 +28,7 @@ import DataPanel from "./DataPanel";
 import NotificationsPanel from "./NotificationsPanel";
 import TrashPanel from "./TrashPanel";
 import AiSettingsPanel from "./AiSettingsPanel";
+import LanguagePanel from "./LanguagePanel";
 import {
   browserTimeZone,
   loadHolidaySchedule,
@@ -115,6 +116,11 @@ export default function SettingsPanel() {
             </label>
           ))}
         </div>
+      </section>
+
+      <section className={styles.section} id="language">
+        <h2 className={styles.sectionTitle}>Language</h2>
+        <LanguagePanel />
       </section>
 
       <section className={styles.section} id="ai">

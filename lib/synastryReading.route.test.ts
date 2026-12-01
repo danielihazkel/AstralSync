@@ -12,6 +12,7 @@ import type { WheelChart } from "./view-types";
 // The route reads the pair view + stored reading via Prisma-backed helpers
 // and the LLM from the environment; mock all three so these tests stay
 // offline like the rest. The pure helpers keep their real implementations.
+vi.mock("@/lib/appSettings", () => ({ loadUiLanguage: vi.fn(async () => "en") }));
 vi.mock("@/lib/db", () => ({
   prisma: {
     synastryReading: {
@@ -65,6 +66,7 @@ const STORED = {
   createdAt: new Date("2026-08-13T10:00:00Z"),
   aVersion: 1,
   bVersion: 1,
+  lang: "en",
 };
 
 const client: LlmClient = {
@@ -214,7 +216,9 @@ describe("DELETE /api/synastry/reading", () => {
     const res = await DELETE(request("?a=2&b=1", "DELETE"));
     expect(res.status).toBe(200);
     expect(mockDelete).toHaveBeenCalledWith({
-      where: { profileAId_profileBId: { profileAId: 1, profileBId: 2 } },
+      where: {
+        profileAId_profileBId_lang: { profileAId: 1, profileBId: 2, lang: "en" },
+      },
     });
   });
 

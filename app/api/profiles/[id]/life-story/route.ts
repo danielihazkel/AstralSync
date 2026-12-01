@@ -14,6 +14,7 @@ import { streamGenerationResponse } from "@/lib/streamGeneration";
 import { archiveReading } from "@/lib/trash";
 import { toNumeroDerivation, toWheelChart } from "@/lib/view-types";
 import { llmClient } from "@/lib/llmConfig";
+import { loadUiLanguage } from "@/lib/appSettings";
 
 function parseId(raw: unknown): number | null {
   const id = Number(raw);
@@ -62,6 +63,7 @@ export async function POST(
     return NextResponse.json({ error: "invalid_version" }, { status: 400 });
   }
 
+  const lang = await loadUiLanguage();
   const view = await getProfileView(id, version);
   if (!view) {
     return NextResponse.json({ error: "not_found" }, { status: 404 });
@@ -95,6 +97,7 @@ export async function POST(
     natal,
     toNumeroDerivation(view.numero),
     withLords,
+    lang,
   );
 
   // Shared by both paths: persistence semantics are identical.
@@ -106,6 +109,7 @@ export async function POST(
           numeroSnapshotId: view.numero.snapshotId,
           bodyMd,
           generator: "life_story",
+          lang,
           modelName: client.modelName,
           contentVersion: view.astro.contentVersion,
         },
@@ -116,6 +120,7 @@ export async function POST(
           modelName: reading.modelName,
           contentVersion: reading.contentVersion,
           createdAt: reading.createdAt,
+          lang: reading.lang,
         },
       };
     } catch (e) {
@@ -180,7 +185,11 @@ export async function DELETE(
   if (!view) {
     return NextResponse.json({ error: "not_found" }, { status: 404 });
   }
-  const archiveId = await archiveReading(view.astro.snapshotId, "life_story");
+  const archiveId = await archiveReading(
+    view.astro.snapshotId,
+    "life_story",
+    await loadUiLanguage(),
+  );
   if (archiveId === null) {
     return NextResponse.json({ error: "not_found" }, { status: 404 });
   }

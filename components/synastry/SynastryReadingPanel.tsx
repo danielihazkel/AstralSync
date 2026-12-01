@@ -4,6 +4,8 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import type { StoredSynastryReading } from "@/lib/synastry";
 import Markdown from "@/components/Markdown";
+import { useUiLanguage } from "@/components/useUiLanguage";
+import { textDirection } from "@/lib/languageSettings";
 import { useStreamedGeneration } from "@/components/useStreamedGeneration";
 import DiscardReadingButton from "@/components/profile/DiscardReadingButton";
 import profileStyles from "@/components/profile/profile.module.css";
@@ -37,6 +39,7 @@ export default function SynastryReadingPanel({
   const router = useRouter();
   const [error, setError] = useState<string | null>(null);
   const { busy, streamText, generate: streamGenerate, reset } = useStreamedGeneration();
+  const uiLang = useUiLanguage();
 
   // Once the stored reading arrives (post-refresh), drop the live preview so
   // a later discard doesn't resurrect stale text.
@@ -79,7 +82,7 @@ export default function SynastryReadingPanel({
               — discard and regenerate to reflect the current versions.
             </p>
           )}
-          <div className={profileStyles.readingBody}>
+          <div className={profileStyles.readingBody} {...textDirection(reading.lang)}>
             <Markdown md={reading.bodyMd} />
           </div>
           <div className={profileStyles.actionRow}>
@@ -91,7 +94,11 @@ export default function SynastryReadingPanel({
       ) : (
         <>
           {streamText !== null && (
-            <div className={profileStyles.readingBody} aria-live="polite">
+            <div
+              className={profileStyles.readingBody}
+              aria-live="polite"
+              {...textDirection(uiLang)}
+            >
               <Markdown md={streamText} />
             </div>
           )}

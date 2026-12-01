@@ -30,6 +30,7 @@ import {
   type ReadingGenerator,
 } from "@prisma/client";
 import { prisma } from "./db";
+import { loadUiLanguage } from "./appSettings";
 import { describeSnapshotChange, type SnapshotNoteInput } from "./snapshotNote";
 import { softDeleteProfile } from "./trash";
 import { resolveBirthMoment, timezoneFor, type TzWarning } from "./tz";
@@ -460,6 +461,18 @@ const VIEW_READING_GENERATORS: ReadingGenerator[] = [
   "life_story",
 ];
 
+/** A stored reading as the view serves it. */
+function serializeReading(r: Reading) {
+  return {
+    bodyMd: r.bodyMd,
+    modelName: r.modelName,
+    contentVersion: r.contentVersion,
+    createdAt: r.createdAt,
+    /** Language the text was written in ("en" | "he"). */
+    lang: r.lang,
+  };
+}
+
 function serializeAstro(s: AstroSnapshot & { readings?: Reading[] }) {
   const llm = s.readings?.find((r) => r.generator === "llm") ?? null;
   const story =
@@ -480,24 +493,10 @@ function serializeAstro(s: AstroSnapshot & { readings?: Reading[] }) {
     note: s.note,
     createdAt: s.createdAt,
     /** Stored LLM synthesis for this snapshot, if one was ever generated. */
-    llmReading: llm
-      ? {
-          bodyMd: llm.bodyMd,
-          modelName: llm.modelName,
-          contentVersion: llm.contentVersion,
-          createdAt: llm.createdAt,
-        }
-      : null,
+    llmReading: llm ? serializeReading(llm) : null,
     /** Stored Life Story reading (life events + full birth data), if any —
      *  discardable and regenerable, unlike the write-once llmReading. */
-    lifeStoryReading: story
-      ? {
-          bodyMd: story.bodyMd,
-          modelName: story.modelName,
-          contentVersion: story.contentVersion,
-          createdAt: story.createdAt,
-        }
-      : null,
+    lifeStoryReading: story ? serializeReading(story) : null,
   };
 }
 
@@ -520,14 +519,7 @@ function serializeHebrew(s: HebrewSnapshot, readings?: Reading[]) {
     contentVersion: s.contentVersion,
     createdAt: s.createdAt,
     /** Stored Hebrew LLM synthesis for this snapshot version, if any. */
-    llmReading: llm
-      ? {
-          bodyMd: llm.bodyMd,
-          modelName: llm.modelName,
-          contentVersion: llm.contentVersion,
-          createdAt: llm.createdAt,
-        }
-      : null,
+    llmReading: llm ? serializeReading(llm) : null,
   };
 }
 
@@ -659,7 +651,11 @@ export async function editProfile(
   return getProfileView(id);
 }
 
-/** Read a profile with one snapshot pair — latest by default, or `version`. */
+/**
+ * Read a profile with one snapshot pair — latest by default, or `version`.
+ * Stored AI readings are those in the installation's language (Settings),
+ * so switching to Hebrew offers "Generate" rather than serving English.
+ */
 export async function getProfileView(
   id: number,
   version?: number,
@@ -670,8 +666,9 @@ export async function getProfileView(
   });
   if (!profile) return null;
 
+  const lang = await loadUiLanguage();
   const withReadings = {
-    readings: { where: { generator: { in: VIEW_READING_GENERATORS } } },
+    readings: { where: { generator: { in: VIEW_READING_GENERATORS }, lang } },
   };
   const astro =
     version != null
@@ -987,6 +984,7 @@ export function exportForecast(f: {
   bodyMd: string;
   modelName: string | null;
   contentVersion: string | null;
+  lang: string;
   createdAt: Date;
 }) {
   return {
@@ -997,6 +995,7 @@ export function exportForecast(f: {
     bodyMd: f.bodyMd,
     modelName: f.modelName,
     contentVersion: f.contentVersion,
+    lang: f.lang,
     createdAt: f.createdAt,
   };
 }
@@ -1011,6 +1010,7 @@ export function exportArchivedReading(r: {
   generator: Reading["generator"];
   modelName: string | null;
   contentVersion: string | null;
+  lang: string;
   createdAt: Date;
   discardedAt: Date;
 }) {
@@ -1021,6 +1021,7 @@ export function exportArchivedReading(r: {
     generator: r.generator,
     modelName: r.modelName,
     contentVersion: r.contentVersion,
+    lang: r.lang,
     createdAt: r.createdAt,
     discardedAt: r.discardedAt,
   };
@@ -1037,6 +1038,7 @@ export function exportSynastryReading(r: {
   bodyMd: string;
   modelName: string | null;
   contentVersion: string | null;
+  lang: string;
   createdAt: Date;
 }) {
   return {
@@ -1047,6 +1049,7 @@ export function exportSynastryReading(r: {
     bodyMd: r.bodyMd,
     modelName: r.modelName,
     contentVersion: r.contentVersion,
+    lang: r.lang,
     createdAt: r.createdAt,
   };
 }

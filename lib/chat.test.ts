@@ -171,3 +171,12 @@ describe("composeChatMessages", () => {
     ).toBeNull();
   });
 });
+
+describe("buildChatSystemPrompt in Hebrew", () => {
+  it("asks for Hebrew answers only when the language is he", () => {
+    const he = buildChatSystemPrompt(chart, personal, null, "r", "he");
+    expect(he).toContain("Modern Hebrew");
+    expect(he).toContain("Answer in Hebrew");
+    expect(buildChatSystemPrompt(chart, personal, null, "r")).not.toContain("Modern Hebrew");
+  });
+});

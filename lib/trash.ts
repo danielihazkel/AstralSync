@@ -143,10 +143,13 @@ export async function purgeLifeEvent(eventId: number): Promise<boolean> {
 export async function archiveReading(
   astroSnapshotId: number,
   generator: ReadingGenerator,
+  lang: string,
 ): Promise<number | null> {
   return prisma.$transaction(async (tx) => {
     const reading = await tx.reading.findUnique({
-      where: { astroSnapshotId_generator: { astroSnapshotId, generator } },
+      where: {
+        astroSnapshotId_generator_lang: { astroSnapshotId, generator, lang },
+      },
     });
     if (!reading) return null;
     const archived = await tx.readingArchive.create({
@@ -157,6 +160,7 @@ export async function archiveReading(
         generator: reading.generator,
         modelName: reading.modelName,
         contentVersion: reading.contentVersion,
+        lang: reading.lang,
         createdAt: reading.createdAt,
       },
     });
@@ -187,6 +191,7 @@ export async function restoreReading(
           generator: archived.generator,
           modelName: archived.modelName,
           contentVersion: archived.contentVersion,
+          lang: archived.lang,
           createdAt: archived.createdAt,
         },
       });

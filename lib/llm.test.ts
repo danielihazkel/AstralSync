@@ -14,6 +14,7 @@ import {
   buildHebrewReadingPrompt,
   buildReadingPrompt,
   buildWesternForecastPrompt,
+  HEBREW_OUTPUT_INSTRUCTION,
   llmClientFromEnv,
   llmClientFromSettings,
   LlmUnavailableError,
@@ -1350,5 +1351,27 @@ describe("llmClientFromSettings", () => {
     const c = openAiCompatClient("https://api.openai.com", "o3", "k");
     expect(await c.generate("p")).toBe("ok");
     expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe("Hebrew output (lang: he)", () => {
+  it("every builder asks for Hebrew and none asks for English", () => {
+    const prompts = [
+      buildReadingPrompt(resolved, chart, personal, "he"),
+      buildHebrewReadingPrompt(resolvedHebrew, mazal, gematria, personal, "he"),
+      buildWesternForecastPrompt(westernSummary, chart, aspectEntries, personal, "he"),
+      buildHebrewForecastPrompt(hebrewSummary, mazal, gematria, hebrewEntries, personal, "he"),
+    ];
+    for (const p of prompts) {
+      expect(p).toContain(HEBREW_OUTPUT_INSTRUCTION);
+      expect(p).not.toContain("entirely in English");
+    }
+  });
+
+  it("English stays the default and carries no Hebrew instruction", () => {
+    expect(buildReadingPrompt(resolved, chart, personal)).not.toContain("Modern Hebrew");
+    expect(
+      buildHebrewReadingPrompt(resolvedHebrew, mazal, gematria, personal),
+    ).toContain("entirely in English");
   });
 });

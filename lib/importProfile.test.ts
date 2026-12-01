@@ -603,6 +603,7 @@ describe("remapSynastryReadingRows", () => {
     bodyMd: "Pair.",
     modelName: null,
     contentVersion: null,
+    lang: "en" as const,
     createdAt: "2026-08-12T10:00:00.000Z",
   };
 

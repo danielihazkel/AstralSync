@@ -11,6 +11,7 @@ import type { WheelChart } from "./view-types";
 // Offline like the other route tests: the Prisma-backed store and snapshot
 // modules are mocked; the pure engine, content library, and prompt builders
 // run for real.
+vi.mock("@/lib/appSettings", () => ({ loadUiLanguage: vi.fn(async () => "en") }));
 vi.mock("@/lib/forecastStore", () => ({
   getForecast: vi.fn(),
   createForecast: vi.fn(),
@@ -63,6 +64,7 @@ const stored = {
   contentVersion: "1",
   createdAt: new Date("2026-08-13T06:00:00.000Z"),
   natalVersion: 2,
+  lang: "en",
 };
 
 const hebrewDateParts = {
@@ -214,11 +216,13 @@ describe("GET /api/profiles/[id]/forecast", () => {
     expect(json.period.end).toEqual({ year: 2026, month: 8, day: 15 });
     expect(json.natalVersion).toBe(2);
     expect(json.forecast).toBeNull();
-    expect(mockGetForecast).toHaveBeenCalledWith(1, "western", "week", {
-      year: 2026,
-      month: 8,
-      day: 9,
-    });
+    expect(mockGetForecast).toHaveBeenCalledWith(
+      1,
+      "western",
+      "week",
+      { year: 2026, month: 8, day: 9 },
+      "en",
+    );
   });
 
   it("always returns the computed sky — with no forecast and no model", async () => {
@@ -512,6 +516,7 @@ describe("DELETE /api/profiles/[id]/forecast", () => {
       "hebrew",
       "month",
       expect.objectContaining({ year: 2026 }),
+      "en",
     );
   });
 

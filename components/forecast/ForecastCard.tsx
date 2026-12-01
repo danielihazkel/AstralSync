@@ -2,6 +2,8 @@
 
 import { useCallback, useEffect, useState } from "react";
 import Markdown from "@/components/Markdown";
+import { useUiLanguage } from "@/components/useUiLanguage";
+import { textDirection } from "@/lib/languageSettings";
 import { todayLocalDate } from "@/components/atDate";
 import type { ForecastSky } from "@/lib/forecastSky";
 import PeriodSky from "./PeriodSky";
@@ -29,6 +31,8 @@ interface ForecastResponse {
     contentVersion: string | null;
     createdAt: string;
     natalVersion: number;
+    /** Language the forecast was written in. */
+    lang?: string;
   } | null;
 }
 
@@ -87,6 +91,7 @@ export default function ForecastCard({
     generate: streamGenerate,
     reset,
   } = useStreamedGeneration();
+  const uiLang = useUiLanguage();
   const busy = discarding || generating;
 
   const query = `mode=${mode}&kind=${kind}`;
@@ -201,9 +206,10 @@ export default function ForecastCard({
   }
 
   const { period, natalVersion, sky, forecast } = state.data;
-  // Stored bodies are English by design; pre-render sniffing matches
-  // MazalPanel's fallback in case a model slips into Hebrew.
-  const isHebrewBody = forecast ? /[֐-׿]/.test(forecast.bodyMd) : false;
+  // The stored language decides; sniffing the body still catches a model
+  // that slipped into Hebrew under an English prompt.
+  const bodyLang =
+    forecast && /[֐-׿]/.test(forecast.bodyMd) ? "he" : (forecast?.lang ?? "en");
 
   return (
     <section className={styles.card} aria-label={title}>
@@ -220,11 +226,7 @@ export default function ForecastCard({
               the current chart.
             </p>
           )}
-          <div
-            className={styles.body}
-            lang={isHebrewBody ? "he" : undefined}
-            dir={isHebrewBody ? "rtl" : undefined}
-          >
+          <div className={styles.body} {...textDirection(bodyLang)}>
             <Markdown md={forecast.bodyMd} />
           </div>
           <p className={styles.provenance}>
@@ -276,7 +278,9 @@ export default function ForecastCard({
         <>
           {streamText !== null ? (
             <div className={styles.body} aria-live="polite">
-              <Markdown md={streamText} />
+              <div {...textDirection(uiLang)}>
+                <Markdown md={streamText} />
+              </div>
               <p className={styles.hint}>
                 {generating ? "Generating…" : "Finishing up…"}
               </p>

@@ -187,6 +187,9 @@ export const lifeEventSchema = z.object({
   updatedAt: isoDate,
 });
 
+/** Language of a stored AI text; absent in older files ⇒ English. */
+const generationLang = z.enum(["en", "he"]).default("en");
+
 const readingSchema = z.object({
   astroSnapshotId: z.number().int(),
   numeroSnapshotId: z.number().int().nullish(),
@@ -194,6 +197,8 @@ const readingSchema = z.object({
   generator: z.enum(["template", "llm", "hebrew_llm", "life_story"]),
   modelName: z.string().max(64).nullish(),
   contentVersion: z.string().max(16).nullish(),
+  // Additive: files written before the Hebrew option are all English.
+  lang: generationLang,
   createdAt: isoDate,
 });
 
@@ -207,6 +212,7 @@ export const forecastSchema = z.object({
   bodyMd: z.string(),
   modelName: z.string().max(64).nullish(),
   contentVersion: z.string().max(16).nullish(),
+  lang: generationLang,
   createdAt: isoDate,
 });
 
@@ -222,6 +228,7 @@ export const synastryReadingSchema = z.object({
   bodyMd: z.string(),
   modelName: z.string().max(64).nullish(),
   contentVersion: z.string().max(16).nullish(),
+  lang: generationLang,
   createdAt: isoDate,
 });
 
@@ -391,6 +398,7 @@ export function remapReadingRows(
       generator: r.generator,
       modelName: r.modelName ?? null,
       contentVersion: r.contentVersion ?? null,
+      lang: r.lang,
       createdAt: new Date(r.createdAt),
     };
   });
@@ -425,7 +433,7 @@ export function remapSynastryReadingRows(
     const a = profileIdMap.get(r.profileAId);
     const b = profileIdMap.get(r.profileBId);
     if (a === undefined || b === undefined || a === b) continue;
-    const key = `${Math.min(a, b)}:${Math.max(a, b)}`;
+    const key = `${Math.min(a, b)}:${Math.max(a, b)}:${r.lang}`;
     if (seen.has(key)) continue;
     seen.add(key);
     const swap = a > b;
@@ -437,6 +445,7 @@ export function remapSynastryReadingRows(
       bodyMd: r.bodyMd,
       modelName: r.modelName ?? null,
       contentVersion: r.contentVersion ?? null,
+      lang: r.lang,
       createdAt: new Date(r.createdAt),
     });
   }
@@ -673,6 +682,7 @@ export async function importProfileInTx(
             bodyMd: f.bodyMd,
             modelName: f.modelName ?? null,
             contentVersion: f.contentVersion ?? null,
+            lang: f.lang,
             createdAt: new Date(f.createdAt),
           };
         }),

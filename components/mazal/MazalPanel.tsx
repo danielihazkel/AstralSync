@@ -7,6 +7,8 @@ import type { ResolvedHebrewReading } from "@/lib/hebrewReading";
 import type { HebrewView } from "@/lib/view-types";
 import { toStoredHebrewGematria, toStoredMazal } from "@/lib/view-types";
 import Markdown from "@/components/Markdown";
+import { useUiLanguage } from "@/components/useUiLanguage";
+import { textDirection } from "@/lib/languageSettings";
 import { useStreamedGeneration } from "@/components/useStreamedGeneration";
 import DiscardReadingButton from "@/components/profile/DiscardReadingButton";
 import { PLANET_GLYPH_CHARS, SIGN_GLYPH_CHARS } from "@/components/chart/glyphs";
@@ -58,6 +60,7 @@ export default function MazalPanel({
   const router = useRouter();
   const [genError, setGenError] = useState<string | null>(null);
   const { busy, streamText, generate: streamGenerate, reset } = useStreamedGeneration();
+  const uiLang = useUiLanguage();
   const llmReading = hebrew?.llmReading ?? null;
 
   // Once the stored reading arrives (post-refresh), drop the live preview so
@@ -259,11 +262,13 @@ export default function MazalPanel({
             snapshot.
           </p>
           {/* Stored readings are never regenerated: ones from before the
-              English-prompt switch stay Hebrew, so pick lang/dir per body. */}
+              English-prompt switch are Hebrew text stored as "en", so the
+              body itself also decides. */}
           <div
             className={styles.hebrewBody}
-            lang={/[֐-׿]/.test(hebrew.llmReading.bodyMd) ? "he" : "en"}
-            dir={/[֐-׿]/.test(hebrew.llmReading.bodyMd) ? "rtl" : "ltr"}
+            {...textDirection(
+              /[֐-׿]/.test(hebrew.llmReading.bodyMd) ? "he" : hebrew.llmReading.lang,
+            )}
           >
             <Markdown md={hebrew.llmReading.bodyMd} />
           </div>
@@ -284,7 +289,11 @@ export default function MazalPanel({
               <p className={styles.hebrewSource}>
                 {busy ? "Generating…" : "Finishing up…"}
               </p>
-              <div className={styles.hebrewBody} lang="en" dir="ltr" aria-live="polite">
+              <div
+                className={styles.hebrewBody}
+                aria-live="polite"
+                {...textDirection(uiLang)}
+              >
                 <Markdown md={streamText} />
               </div>
             </section>
@@ -296,7 +305,7 @@ export default function MazalPanel({
               </button>
               <span className={styles.muted}>
                 {" "}
-                Written in English. Runs once for this chart version and is
+                {uiLang === "he" ? "Written in Hebrew." : "Written in English."} Runs once for this chart version and is
                 stored permanently.
               </span>
               {genError && <p className={styles.error}>{genError}</p>}

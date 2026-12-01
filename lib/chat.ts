@@ -1,6 +1,8 @@
 import {
+  HEBREW_OUTPUT_INSTRUCTION,
   renderPersonalSections,
   type ChatMessage,
+  type OutputLanguage,
   type PersonalContext,
 } from "./llm";
 import { renderChartData, renderMazalData } from "./promptData";
@@ -38,6 +40,7 @@ export function buildChatSystemPrompt(
   personal: PersonalContext,
   hebrew: { mazal: StoredMazal; gematria: StoredHebrewGematria } | null,
   readingBodyMd: string,
+  lang: OutputLanguage = "en",
 ): string {
   const instructions = [
     "You are the follow-up chat for one person's natal reading in an astrology and numerology app.",
@@ -50,6 +53,9 @@ export function buildChatSystemPrompt(
     "Address the reader as \"you\", gender-neutrally. Be concrete and even-handed. No promises, no fortune-telling: describe tendencies and invitations, not fixed outcomes.",
     chart.isSolarChart
       ? "Birth time is unknown (solar chart): do not mention houses or a rising sign."
+      : "",
+    lang === "he"
+      ? `${HEBREW_OUTPUT_INSTRUCTION}\nAnswer in Hebrew even when the question is asked in English.`
       : "",
   ]
     .filter(Boolean)

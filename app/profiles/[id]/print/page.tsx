@@ -41,6 +41,7 @@ import ChartPatterns from "@/components/chart/ChartPatterns";
 import ChartStats from "@/components/chart/ChartStats";
 import { computeChartStats } from "@/lib/chartStats";
 import Markdown from "@/components/Markdown";
+import { textDirection } from "@/lib/languageSettings";
 import PrintButton from "@/components/print/PrintButton";
 import styles from "./print.module.css";
 
@@ -287,7 +288,10 @@ export default async function PrintReportPage({
               {view.astro.llmReading.modelName &&
                 ` · ${view.astro.llmReading.modelName}`}
             </p>
-            <div className={styles.readingBody}>
+            <div
+              className={styles.readingBody}
+              {...textDirection(view.astro.llmReading.lang)}
+            >
               <Markdown md={view.astro.llmReading.bodyMd} />
             </div>
           </div>

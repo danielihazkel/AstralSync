@@ -264,13 +264,17 @@ model Reading {
   modelName        String?          @map("model_name") @db.VarChar(64)
   /// Content library version the generation prompt was built from.
   contentVersion   String?          @map("content_version") @db.VarChar(16)
+  /// Language the text was written in ("en" | "he", lib/appSettings.ts).
+  /// Part of the cache key: switching the app to Hebrew never serves the
+  /// English text, and both can be kept side by side.
+  lang             String           @default("en") @db.VarChar(5)
   createdAt        DateTime         @default(now()) @map("created_at")
 
-  // "Generated once": one reading per generator per snapshot pair. The astro
+  // "Generated once": one reading per generator per language per snapshot pair. The astro
   // snapshot id alone identifies the pair (both snapshots share
   // profileId+version); keying on the nullable numero FK would let MySQL
   // admit duplicate rows through repeated NULLs.
-  @@unique([astroSnapshotId, generator])
+  @@unique([astroSnapshotId, generator, lang])
   @@map("reading")
 }
 
@@ -287,6 +291,7 @@ model ReadingArchive {
   generator        ReadingGenerator
   modelName        String?          @map("model_name") @db.VarChar(64)
   contentVersion   String?          @map("content_version") @db.VarChar(16)
+  lang             String           @default("en") @db.VarChar(5)
   /// The original Reading.createdAt.
   createdAt        DateTime         @map("created_at")
   discardedAt      DateTime         @default(now()) @map("discarded_at")
@@ -316,9 +321,11 @@ model SynastryReading {
   modelName      String?  @map("model_name") @db.VarChar(64)
   /// Content library version the generation prompt was built from.
   contentVersion String?  @map("content_version") @db.VarChar(16)
+  /// Language of the text — part of the slot key (see Reading.lang).
+  lang           String   @default("en") @db.VarChar(5)
   createdAt      DateTime @default(now()) @map("created_at")
 
-  @@unique([profileAId, profileBId])
+  @@unique([profileAId, profileBId, lang])
   @@map("synastry_reading")
 }
 
@@ -401,9 +408,11 @@ model Forecast {
   modelName      String?  @map("model_name") @db.VarChar(64)
   /// Content library version the generation prompt was built from.
   contentVersion String?  @map("content_version") @db.VarChar(16)
+  /// Language of the text — part of the slot key (see Reading.lang).
+  lang           String   @default("en") @db.VarChar(5)
   createdAt      DateTime @default(now()) @map("created_at")
 
-  @@unique([profileId, mode, kind, periodStart])
+  @@unique([profileId, mode, kind, periodStart, lang])
   @@map("forecast")
 }
 

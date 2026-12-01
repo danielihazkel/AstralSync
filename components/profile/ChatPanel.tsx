@@ -2,6 +2,8 @@
 
 import { useState } from "react";
 import Markdown from "@/components/Markdown";
+import { useUiLanguage } from "@/components/useUiLanguage";
+import { textDirection } from "@/lib/languageSettings";
 import { useStreamedGeneration } from "@/components/useStreamedGeneration";
 import { localNoonIso, todayLocalDate } from "@/components/atDate";
 import styles from "./profile.module.css";
@@ -33,6 +35,7 @@ export default function ChatPanel({ profileId }: { profileId: number }) {
   const [saved, setSaved] = useState<Set<number>>(() => new Set());
   const [savingIndex, setSavingIndex] = useState<number | null>(null);
   const { busy, streamText, generate, reset } = useStreamedGeneration();
+  const uiLang = useUiLanguage();
 
   // The chat itself is ephemeral; this is the one bridge to persistence —
   // the exchange becomes a journal note for today, tagged "chat", with the
@@ -119,10 +122,12 @@ export default function ChatPanel({ profileId }: { profileId: number }) {
               className={m.role === "user" ? styles.chatUser : styles.chatAssistant}
             >
               {m.role === "user" ? (
-                <p>{m.content}</p>
+                <p dir="auto">{m.content}</p>
               ) : (
                 <>
-                  <Markdown md={m.content} />
+                  <div {...textDirection(uiLang)}>
+                    <Markdown md={m.content} />
+                  </div>
                   <button
                     type="button"
                     className={styles.saveToJournal}
@@ -141,7 +146,9 @@ export default function ChatPanel({ profileId }: { profileId: number }) {
           ))}
           {streamText !== null && (
             <li className={styles.chatAssistant} aria-live="polite">
-              <Markdown md={streamText} />
+              <div {...textDirection(uiLang)}>
+                <Markdown md={streamText} />
+              </div>
             </li>
           )}
         </ol>

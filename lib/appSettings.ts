@@ -1,4 +1,11 @@
 import { prisma } from "./db";
+import {
+  isLlmProvider,
+  isUiLanguage,
+  type AiSettings,
+  type PublicAiSettings,
+  type UiLanguage,
+} from "./appSettingsMeta";
 
 /**
  * Installation-level settings stored in the `app_setting` table: the AI
@@ -15,11 +22,17 @@ import { prisma } from "./db";
  * settings bundle includes it.
  */
 
-export const LLM_PROVIDERS = ["openai", "anthropic", "off"] as const;
-export type LlmProvider = (typeof LLM_PROVIDERS)[number];
-
-export const UI_LANGUAGES = ["en", "he"] as const;
-export type UiLanguage = (typeof UI_LANGUAGES)[number];
+export {
+  DEFAULT_MODEL,
+  LLM_PROVIDERS,
+  SUGGESTED_MODELS,
+  UI_LANGUAGES,
+  isUiLanguage,
+  type AiSettings,
+  type LlmProvider,
+  type PublicAiSettings,
+  type UiLanguage,
+} from "./appSettingsMeta";
 
 const KEY = {
   provider: "llm.provider",
@@ -28,44 +41,9 @@ const KEY = {
   language: "ui.language",
 } as const;
 
-/** Suggested models per provider; the field is free text. */
-export const SUGGESTED_MODELS: Record<Exclude<LlmProvider, "off">, string[]> = {
-  anthropic: ["claude-opus-5-5", "claude-sonnet-5-5", "claude-haiku-5-5"],
-  openai: ["gpt-5", "gpt-5-mini", "gpt-4.1-mini", "gpt-4o-mini"],
-};
-
-export const DEFAULT_MODEL: Record<Exclude<LlmProvider, "off">, string> = {
-  anthropic: "claude-opus-5-5",
-  openai: "gpt-5-mini",
-};
-
-export interface AiSettings {
-  provider: LlmProvider;
-  model: string;
-  apiKey: string;
-}
-
-/** What GET /api/settings/ai returns — never the key itself. */
-export interface PublicAiSettings {
-  /** null ⇔ never configured in the app (the .env hook, if any, applies). */
-  provider: LlmProvider | null;
-  model: string;
-  hasKey: boolean;
-  /** Last four characters of the stored key, for recognition only. */
-  keyHint: string | null;
-}
-
 async function readAll(): Promise<Map<string, string>> {
   const rows = await prisma.appSetting.findMany();
   return new Map(rows.map((r) => [r.key, r.value]));
-}
-
-function isProvider(v: unknown): v is LlmProvider {
-  return (LLM_PROVIDERS as readonly unknown[]).includes(v);
-}
-
-export function isUiLanguage(v: unknown): v is UiLanguage {
-  return (UI_LANGUAGES as readonly unknown[]).includes(v);
 }
 
 /**
@@ -75,7 +53,7 @@ export function isUiLanguage(v: unknown): v is UiLanguage {
 export async function loadAiSettings(): Promise<AiSettings | null> {
   const all = await readAll();
   const provider = all.get(KEY.provider);
-  if (!isProvider(provider)) return null;
+  if (!isLlmProvider(provider)) return null;
   return {
     provider,
     model: all.get(KEY.model) ?? "",
@@ -110,7 +88,7 @@ async function remove(key: string): Promise<void> {
  * stored key, `""`/`null` clears it, anything else replaces it.
  */
 export async function saveAiSettings(input: {
-  provider: LlmProvider;
+  provider: AiSettings["provider"];
   model: string;
   apiKey?: string | null;
 }): Promise<void> {

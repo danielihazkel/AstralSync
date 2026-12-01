@@ -373,16 +373,21 @@ export interface StoredSynastryReading {
   createdAt: Date;
   aVersion: number;
   bVersion: number;
+  /** Language the reading was written in. */
+  lang: string;
 }
 
-/** The stored AI reading for a pair (order-insensitive), or null. */
+/** The stored AI reading for a pair (order-insensitive) in `lang`, or null. */
 export async function getSynastryReading(
   aId: number,
   bId: number,
+  lang: string,
 ): Promise<StoredSynastryReading | null> {
   const [pairA, pairB] = normalizePair(aId, bId);
   const row = await prisma.synastryReading.findUnique({
-    where: { profileAId_profileBId: { profileAId: pairA, profileBId: pairB } },
+    where: {
+      profileAId_profileBId_lang: { profileAId: pairA, profileBId: pairB, lang },
+    },
   });
   if (!row) return null;
   return {
@@ -392,6 +397,7 @@ export async function getSynastryReading(
     createdAt: row.createdAt,
     aVersion: row.aVersion,
     bVersion: row.bVersion,
+    lang: row.lang,
   };
 }
 
