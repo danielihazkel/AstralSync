@@ -36,6 +36,9 @@ export const CORRUPT_SLOT = "corrupt";
 
 export const STORE_FORMAT = 1;
 
+/** Delay between a committed write and its save. */
+export const DEFAULT_DEBOUNCE_MS = 40;
+
 interface SavedTable {
   nextId: number;
   rows: Record<string, unknown>[];
@@ -260,7 +263,11 @@ export class StorePersister {
 
   markDirty(): void {
     this.dirty = true;
-    this.schedule(this.opts.debounceMs ?? 300);
+    // Long enough to fold one request's handful of writes into a single
+    // save, short enough that closing the app right after a change (or a
+    // reload) finds it already on disk — at 300 ms a change made just
+    // before a reload was lost.
+    this.schedule(this.opts.debounceMs ?? DEFAULT_DEBOUNCE_MS);
   }
 
   private schedule(ms: number): void {
