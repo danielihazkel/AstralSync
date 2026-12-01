@@ -16,6 +16,11 @@ export interface AstralNativePlugin {
    * `#rrggbb`.
    */
   setBarColors(options: { status: string; navigation: string }): Promise<void>;
+  /**
+   * Open the system print dialog for the page on screen (it offers "Save
+   * as PDF"). `name` is the print job and default file name.
+   */
+  print(options: { name: string }): Promise<void>;
 }
 
 export const AstralNative = registerPlugin<AstralNativePlugin>("AstralNative");

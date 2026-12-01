@@ -176,6 +176,9 @@ export const common: Record<string, string> = {
   "Life events": "אירועי חיים",
   "New profile": "פרופיל חדש",
 
+  // --- components/print/PrintButton.tsx ---
+  "Printing isn't available on this device.": "ההדפסה אינה זמינה במכשיר הזה.",
+
   // --- lib/connectivity.ts: failures on the device build (no server) ---
   "Could not save — try again.": "השמירה נכשלה — נסו שוב.",
   "Could not update — try again.": "העדכון נכשל — נסו שוב.",

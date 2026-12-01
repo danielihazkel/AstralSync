@@ -1,6 +1,6 @@
 /**
- * Client-only helpers for downloading a rendered chart wheel as a standalone
- * SVG or PNG file. The live SVG leans on CSS Modules and custom properties;
+ * Client-only helpers for turning a rendered chart wheel into a standalone
+ * SVG or PNG file (components/saveFile.ts delivers it). The live SVG leans on CSS Modules and custom properties;
  * a saved file has neither, so computed styles are copied to inline
  * presentation attributes on a clone before serializing.
  */
@@ -87,15 +87,9 @@ export function triggerDownload(url: string, filename: string) {
   a.click();
 }
 
-export function downloadSvg(svg: SVGSVGElement, baseName: string): void {
-  const blob = new Blob([serializeSvg(svg)], { type: "image/svg+xml" });
-  const url = URL.createObjectURL(blob);
-  try {
-    triggerDownload(url, `${sanitizeFileName(baseName)}.svg`);
-  } finally {
-    // Delay revocation so the click's navigation can start.
-    setTimeout(() => URL.revokeObjectURL(url), 10_000);
-  }
+/** The wheel as a standalone SVG file's contents. */
+export function svgBlob(svg: SVGSVGElement): Blob {
+  return new Blob([serializeSvg(svg)], { type: "image/svg+xml" });
 }
 
 /** Rasterize the wheel to a PNG Blob — shared by download and Web Share. */
@@ -130,15 +124,4 @@ export function pngBlob(svg: SVGSVGElement, scale = 2): Promise<Blob> {
     };
     img.src = url;
   });
-}
-
-export async function downloadPng(
-  svg: SVGSVGElement,
-  baseName: string,
-  scale = 2,
-): Promise<void> {
-  const png = await pngBlob(svg, scale);
-  const pngUrl = URL.createObjectURL(png);
-  triggerDownload(pngUrl, `${sanitizeFileName(baseName)}.png`);
-  setTimeout(() => URL.revokeObjectURL(pngUrl), 10_000);
 }

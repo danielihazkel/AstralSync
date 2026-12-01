@@ -1,12 +1,8 @@
 "use client";
 
 import { useEffect, useState, type RefObject } from "react";
-import {
-  downloadPng,
-  downloadSvg,
-  pngBlob,
-  sanitizeFileName,
-} from "./exportSvg";
+import { pngBlob, sanitizeFileName, svgBlob } from "./exportSvg";
+import { saveFile } from "@/components/saveFile";
 import { useT } from "@/components/i18n/useT";
 import styles from "./chart.module.css";
 
@@ -15,8 +11,9 @@ function shareFileName(baseName: string): string {
 }
 
 /** "Download SVG / PNG" row for any wheel that exposes its <svg> via a ref.
- *  A Share button appears only where the Web Share API accepts files
- *  (Android/iOS and some desktop browsers). */
+ *  Both go through saveFile: a download in a browser, the share sheet in
+ *  the Android app. A separate Share button appears only where the Web
+ *  Share API accepts files (mobile browsers and some desktop ones). */
 export default function DownloadChartButton({
   svgRef,
   baseName,
@@ -45,8 +42,8 @@ export default function DownloadChartButton({
     if (!svg) return;
     setError(null);
     try {
-      if (kind === "svg") downloadSvg(svg, baseName);
-      else await downloadPng(svg, baseName);
+      const blob = kind === "svg" ? svgBlob(svg) : await pngBlob(svg);
+      await saveFile(blob, `${baseName}.${kind}`);
     } catch {
       setError(t("Download failed — try the other format."));
     }

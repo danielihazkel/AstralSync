@@ -1,7 +1,10 @@
 package com.astralsync.app;
 
+import android.content.Context;
 import android.graphics.Color;
 import android.os.Build;
+import android.print.PrintAttributes;
+import android.print.PrintManager;
 import android.view.Window;
 
 import com.getcapacitor.Plugin;
@@ -38,6 +41,33 @@ public class AstralNativePlugin extends Plugin {
                 call.resolve();
             } catch (IllegalArgumentException e) {
                 call.reject("Not a colour: " + status + " / " + navigation, e);
+            }
+        });
+    }
+
+    /**
+     * Print the page on screen. A WebView ignores window.print(); the system
+     * print service lays the page out with its print styles and offers
+     * "Save as PDF" among the printers.
+     */
+    @PluginMethod
+    public void print(final PluginCall call) {
+        final String name = call.getString("name", "AstralSync");
+        getActivity().runOnUiThread(() -> {
+            try {
+                PrintManager manager = (PrintManager) getActivity().getSystemService(Context.PRINT_SERVICE);
+                if (manager == null) {
+                    call.reject("Printing is not available");
+                    return;
+                }
+                manager.print(
+                    name,
+                    getBridge().getWebView().createPrintDocumentAdapter(name),
+                    new PrintAttributes.Builder().build()
+                );
+                call.resolve();
+            } catch (RuntimeException e) {
+                call.reject("Printing is not available", e);
             }
         });
     }
